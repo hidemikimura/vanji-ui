@@ -1,8 +1,8 @@
-import { html, signal } from '@hidemikimura/vanji';
+import { html } from '@hidemikimura/vanji';
 import { exclamationTriangle, informationCircle, xCircle, xMark } from '../../icons/heroicons';
 import { renderIcon } from '../../icons/render';
 import { t } from '../../internal/i18n';
-import { cx, pick, read, type Content, type MaybeReactive } from '../../internal/props';
+import { cx, model, pick, read, type Content, type MaybeReactive } from '../../internal/props';
 
 export type BannerVariant = 'info' | 'warning' | 'danger';
 
@@ -11,6 +11,8 @@ export interface BannerProps {
   variant?: MaybeReactive<BannerVariant>;
   /** 閉じるボタンを出す。 */
   dismissible?: boolean;
+  /** 出しているか（既定 true）。書き込めるシグナルを渡すと、閉じるボタンで false が書かれ、true に戻すとまた出る。 */
+  open?: MaybeReactive<boolean>;
   /** 閉じるボタンが押されたとき。false を返すと閉じない。 */
   onDismiss?: () => boolean | void;
   /** 既定のアイコンを差し替える。 */
@@ -36,7 +38,7 @@ const CLOSE =
 
 /** 画面のいちばん上に、幅いっぱいで出す知らせ（保守の予定・障害など）。 */
 export function Banner(props: BannerProps = {}, children?: Content) {
-  const visible = signal(true);
+  const visible = model(props.open, true);
   const variant = () => pick(read(props.variant), VARIANTS, 'info');
   const dismiss = () => {
     if (props.onDismiss?.() === false) return;

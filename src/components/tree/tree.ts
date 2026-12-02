@@ -1,9 +1,10 @@
 import { computed, each, html, signal } from '@hidemikimura/vanji';
 import { chevronRight, minus, check } from '../../icons/heroicons';
 import { renderIcon } from '../../icons/render';
-import { flag, type ControlProps } from '../../internal/control';
+import { ariaInvalid, flag, type ControlProps, type ControlSize } from '../../internal/control';
 import { t } from '../../internal/i18n';
-import { cx, read, type Content, type MaybeReactive, model } from '../../internal/props';
+import { cx, pick, read, type Content, type MaybeReactive, model } from '../../internal/props';
+import { hiddenValues, requiredCarrier } from '../../internal/form-values';
 import { checkState, hasChildren, toggleCheck, visibleNodes, type TreeNode } from './tree-model';
 
 export type { TreeNode } from './tree-model';
@@ -36,7 +37,9 @@ export interface TreeProps extends ControlProps {
   onChange?: (values: string[]) => void;
 }
 
-const ROW = 'flex min-h-8 cursor-pointer items-center gap-1.5 rounded-md pe-2 text-sm select-none outline-none';
+const ROW = 'flex cursor-pointer items-center gap-1.5 rounded-md pe-2 select-none outline-none';
+const ROW_SIZES: Record<ControlSize, string> = { sm: 'min-h-7 text-sm', md: 'min-h-8 text-sm', lg: 'min-h-10 text-base' };
+const TREE_INVALID = 'rounded-control ring-1 ring-inset ring-invalid';
 const TYPEAHEAD_RESET = 500;
 const INDENT_REM = 1.25;
 
@@ -58,6 +61,9 @@ export function Tree(props: TreeProps) {
     return map;
   });
   const focused = signal<string | undefined>(undefined);
+  /** フォームで送る値。single は選んだ値、multiple は付いている値、none は何も送らない。 */
+  const formValues = (): readonly string[] => (selection === 'single' ? (single() ? [single()] : []) : selection === 'multiple' ? many() : []);
+  const rowSize = () => ROW_SIZES[pick(read(props.size), ROW_SIZES, 'md')];
   const tabStop = () => focused() ?? (selection === 'single' && single() ? single() : visible()[0]?.node.value);
   let root!: HTMLElement;
   let typed = '';
@@ -70,7 +76,8 @@ export function Tree(props: TreeProps) {
     rowOf(value)?.focus();
   };
   const setExpanded = (node: TreeNode, open: boolean) => {
-    if (open === expanded().has(node.value)) return;
+    // 木ごと使えないときは、操作で開閉しない
+    if (flag(props.disabled) || open === expanded().has(node.value)) return;
     expandedList.set(open ? [...expandedList(), node.value] : expandedList().filter(v => v !== node.value));
     if (!open) return props.onCollapse?.(node);
     const result = props.onExpand?.(node);
@@ -132,7 +139,10 @@ export function Tree(props: TreeProps) {
       case 'Enter':
       case ' ':
         handled();
-        return select(node);
+        // 選ばない木では、開閉する
+        if (selection !== 'none') return select(node);
+        if (hasChildren(node)) setExpanded(node, !expanded().has(node.value));
+        return;
       case '*':
         handled();
         for (const sibling of list.filter(v => v.parent === current.parent && hasChildren(v.node))) setExpanded(sibling.node, true);
@@ -170,7 +180,7 @@ export function Tree(props: TreeProps) {
       class="outline-none [&:focus-visible>div]:ring-2 [&:focus-visible>div]:ring-focus"
       @focus=${(e: FocusEvent) => e.target === e.currentTarget && focused.set(node().value)}
     ><div
-        class=${cx(ROW, selection === 'single' && single() === node().value ? 'bg-surface-accent text-fg-accent font-medium' : 'text-fg hover:bg-item-hover', node().disabled && 'opacity-(--vj-opacity-disabled)')}
+        class=${cx(ROW, rowSize(), selection === 'single' && single() === node().value ? 'bg-surface-accent text-fg-accent font-medium' : 'text-fg hover:bg-item-hover', node().disabled && 'opacity-(--vj-opacity-disabled)')}
         style=${`padding-inline-start: ${(level - 1) * INDENT_REM + 0.25}rem`}
         @click=${(e: MouseEvent) => {
           e.stopPropagation();
@@ -186,16 +196,24 @@ export function Tree(props: TreeProps) {
         : null}</li>` as Node;
   };
 
+  // ul の中に置けるよう、送る値と required の入力欄は role="none" の li に入れる
+  const formPart = () => html`<li role="none" class="h-0 list-none">
+    ${props.name ? hiddenValues(props.name, formValues, () => flag(props.disabled)) : null}
+    ${requiredCarrier(() => selection !== 'none' && flag(props.required) && !formValues().length, () => flag(props.disabled), 'top-0 start-0')}
+  </li>`;
+
   return html`<ul
     role="tree"
-    class=${cx('vj-tree m-0 list-none p-0', props.guides && '[&_ul[style]]:before:start-(--_guide)', props.class)}
+    class=${cx('vj-tree relative m-0 list-none p-0', props.guides && '[&_ul[style]]:before:start-(--_guide)', flag(props.invalid) && TREE_INVALID, props.class)}
     id=${props.id ?? null}
     aria-multiselectable=${selection === 'multiple' ? 'true' : null}
     aria-label=${read(props.label) ?? null}
     aria-labelledby=${props.labelledBy ?? null}
     aria-describedby=${read(props.describedBy) ?? null}
     aria-disabled=${flag(props.disabled) ? 'true' : null}
+    aria-required=${selection !== 'none' && flag(props.required) ? 'true' : null}
+    aria-invalid=${ariaInvalid(props)}
     ref=${(el: HTMLElement) => (root = el)}
     @keydown=${onKeydown}
-  >${each(nodes(), (node, i) => item(node.value, 1, nodes().length, i + 1), { key: 'value' })}</ul>`;
+  >${each(nodes(), (node, i) => item(node.value, 1, nodes().length, i + 1), { key: 'value' })}${props.name !== undefined || props.required !== undefined ? formPart() : null}</ul>`;
 }

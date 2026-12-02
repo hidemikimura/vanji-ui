@@ -82,7 +82,10 @@ function apiHtml(name: string, md: Markdown): string {
 // ---- トークンの表 ----
 function tokensHtml(): string {
   const css = readFileSync(resolve(repoRoot, 'src/styles/tokens.css'), 'utf8');
-  const rootBlock = css.slice(0, css.indexOf('\n}\n'));
+  // 余白の段階より前（:root の基本の値と、参照する値の 2 つのかたまり）
+  const densityAt = css.indexOf(':where([data-vj-density');
+  if (densityAt < 0) throw new Error('tokens.css: 余白の段階（data-vj-density）が見つかりません');
+  const rootBlock = css.slice(0, densityAt);
   const decls = [...rootBlock.matchAll(/^\s*(--vj-[\w-]+):\s*([^;]+);/gm)].map(m => ({ name: m[1]!, value: m[2]!.trim() }));
   const scaleRe = /^--vj-color-(primary|neutral|success|warning|danger|info)-(\d+)$/;
   const scales = new Map<string, string[]>();

@@ -60,7 +60,8 @@ export function DateInput(props: DateInputProps = {}) {
   const value = model(props.value, '');
   const text = signal('');
   const editing = signal(false);
-  const parseError = signal(false);
+  // 手入力の誤り（読めない・min / max の外）
+  const inputError = signal<'format' | 'range' | null>(null);
   const open = signal(false);
   const picking = signal(false);
   const draft = signal<{ start?: DateTimeParts; end?: DateTimeParts }>({});
@@ -76,9 +77,16 @@ export function DateInput(props: DateInputProps = {}) {
     if (!start) return '';
     return range ? (end ? `${fmt(start)} 〜 ${fmt(end)}` : '') : fmt(start);
   };
+  const inRange = (p: DateTimeParts) => (!props.min || p.date >= props.min) && (!props.max || p.date <= props.max);
+  const errorText = () => {
+    if (inputError() !== 'range') return t('date.invalid', { example: example() });
+    const day = (iso: IsoDate) => formatDateTime({ date: iso }, currentLocale(), false);
+    if (props.min && props.max) return t('date.outOfRange', { min: day(props.min), max: day(props.max) });
+    return props.min ? t('date.tooEarly', { min: day(props.min) }) : t('date.tooLate', { max: day(props.max ?? '') });
+  };
   const example = () => display(range ? `${todayIso()}/${todayIso()}` : withTime ? `${todayIso()}T09:00` : todayIso());
   const setValue = (next: string) => {
-    parseError.set(false);
+    inputError.set(null);
     editing.set(false);
     if (next === value()) return;
     value.set(next);
@@ -99,12 +107,14 @@ export function DateInput(props: DateInputProps = {}) {
     if (!raw) return setValue('');
     if (range) {
       const parsed = parseRange(raw);
-      if (!parsed) return parseError.set(true);
+      if (!parsed) return inputError.set('format');
+      if (!parsed.every(inRange)) return inputError.set('range');
       const [a, b] = order(parsed[0], parsed[1]);
       return setValue(`${toValue(a, withTime)}/${toValue(b, withTime)}`);
     }
     const parsed = parseDateTime(raw);
-    if (!parsed) return parseError.set(true);
+    if (!parsed) return inputError.set('format');
+    if (!inRange(parsed)) return inputError.set('range');
     setValue(toValue(parsed, withTime));
   };
 
@@ -163,6 +173,12 @@ export function DateInput(props: DateInputProps = {}) {
     }
   };
   const onTextInput = (event: Event) => {
+    // pickerOnly は readonly にせず（readonly だと required が検証されない）、beforeinput で文字を止める。
+    // それでも入った文字は、値の表示に戻す
+    if (props.pickerOnly) {
+      input.value = display(value());
+      return;
+    }
     // 先に文字を控えてから編集中にする（逆だと、表示の切り替えで入力中の文字が消える）
     text.set((event.target as HTMLInputElement).value);
     editing.set(true);
@@ -194,24 +210,25 @@ export function DateInput(props: DateInputProps = {}) {
   });
 
   const node = html`<div class=${cx('vj-date-input relative', props.class)}>
-    <div class=${textFrameClass({ ...props, invalid: () => flag(props.invalid) || parseError() }, 'items-center pr-1.5')} ref=${(el: HTMLElement) => (frame = el)}>
+    <div class=${textFrameClass({ ...props, invalid: () => flag(props.invalid) || !!inputError() }, 'items-center pr-1.5')} ref=${(el: HTMLElement) => (frame = el)}>
       <input
         class=${TEXT_NATIVE}
         id=${id}
-        name=${props.name ?? null}
         autocomplete="off"
         placeholder=${props.placeholder ?? example()}
         .value=${editing() ? text() : display(value())}
-        ?readonly=${!!props.pickerOnly}
+        inputmode=${props.pickerOnly ? 'none' : null}
+        aria-readonly=${props.pickerOnly ? 'true' : null}
         ?disabled=${flag(props.disabled)}
         ?required=${flag(props.required)}
         aria-label=${optional(props.label)}
         aria-labelledby=${props.labelledBy ?? null}
-        aria-invalid=${flag(props.invalid) || parseError() ? 'true' : ariaInvalid(props)}
-        aria-describedby=${[optional(props.describedBy), parseError() ? `${id}-error` : null].filter(Boolean).join(' ') || null}
+        aria-invalid=${flag(props.invalid) || inputError() ? 'true' : ariaInvalid(props)}
+        aria-describedby=${[optional(props.describedBy), inputError() ? `${id}-error` : null].filter(Boolean).join(' ') || null}
         aria-haspopup=${props.pickerOnly ? 'dialog' : null}
         aria-expanded=${props.pickerOnly ? String(open()) : null}
         ref=${(el: HTMLInputElement) => (input = el)}
+        @beforeinput=${(e: InputEvent) => props.pickerOnly && e.preventDefault()}
         @input=${onTextInput}
         @change=${commitText}
         @blur=${commitText}
@@ -220,7 +237,8 @@ export function DateInput(props: DateInputProps = {}) {
       />
       <span class=${TEXT_AFFIX}><button type="button" class=${ICON_BUTTON} aria-label=${t('date.openCalendar')} aria-haspopup="dialog" aria-expanded=${String(open())} aria-controls=${popupId} ?disabled=${flag(props.disabled)} ref=${(el: HTMLButtonElement) => (openButton = el)} @click=${() => (open() ? closeCalendar(false) : openCalendar())}>${renderIcon(calendarDays, 'size-5')}</button></span>
     </div>
-    <p id=${`${id}-error`} class="mt-1 text-sm text-fg-danger" ?hidden=${!parseError()}>${t('date.invalid', { example: example() })}</p>
+    ${props.name ? html`<input type="hidden" name=${props.name} .value=${value()} ?disabled=${flag(props.disabled)} />` : null}
+    <p id=${`${id}-error`} class="mt-1 text-sm text-fg-danger" ?hidden=${!inputError()}>${errorText()}</p>
     <div popover="auto" id=${popupId} role="dialog" aria-modal="false" aria-label=${t('date.calendar')} class=${POPUP} ref=${(el: HTMLElement) => (popup = el)} @toggle=${onToggle}>
       ${calendar}
       <p class="m-0 mt-2 text-sm text-fg-accent" aria-live="polite">${picking() ? t('date.pickEnd') : ''}</p>
@@ -234,6 +252,9 @@ export function DateInput(props: DateInputProps = {}) {
       </div>
     </div>
   </div>`;
+
+  // 誤りのある入力のままではフォームを送れないようにする
+  effect(() => input.setCustomValidity(inputError() ? errorText() : ''));
 
   effect(() => {
     const isOpen = open();

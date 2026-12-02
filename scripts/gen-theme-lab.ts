@@ -8,8 +8,10 @@ import { scanDecls } from '../theme-lab/src/merge.ts';
 
 const root = resolve(import.meta.dirname, '..');
 const tokensCss = readFileSync(resolve(root, 'src/styles/tokens.css'), 'utf8');
-// 最初の :root { … } だけ（後ろの余白の段階のかたまりは含めない）
-const rootBlock = tokensCss.slice(0, tokensCss.indexOf('\n}\n') + 3);
+// :root の基本の値と、参照する値の 2 つのかたまり（後ろの余白の段階のかたまりは含めない）
+const densityAt = tokensCss.indexOf(':where([data-vj-density');
+if (densityAt < 0) throw new Error('tokens.css: 余白の段階（data-vj-density）が見つかりません');
+const rootBlock = tokensCss.slice(0, densityAt);
 const tokens = new Map(scanDecls(rootBlock).map(d => [d.name, d.value.replace(/\s+/g, ' ')]));
 
 const HEADER = `/*

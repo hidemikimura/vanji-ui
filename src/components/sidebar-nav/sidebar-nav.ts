@@ -1,4 +1,4 @@
-import { html, signal } from '@hidemikimura/vanji';
+import { html, signal, untrack } from '@hidemikimura/vanji';
 import { chevronDown } from '../../icons/heroicons';
 import { renderIcon } from '../../icons/render';
 import { t } from '../../internal/i18n';
@@ -69,15 +69,18 @@ export function SidebarNav(props: SidebarNavProps) {
   const group = (entry: NavGroup) => {
     const panelId = uid('nav-group');
     const open = signal(entry.open ?? entry.items.some(item => isCurrent(item)));
-    const expanded = () => open() && !compact();
+    // 細い表示では、中のリンクはいつも見える（開閉しない）
+    const expanded = () => open() || compact();
     return html`<li>
-      <button type="button" class=${cx(LINK, IDLE, 'cursor-pointer bg-transparent')} aria-expanded=${expanded() ? 'true' : 'false'} aria-controls=${panelId} title=${compact() ? entry.label : null} @click=${() => open.set(!open())}>
+      <button type="button" class=${cx(LINK, IDLE, 'cursor-pointer bg-transparent')} aria-expanded=${expanded() ? 'true' : 'false'} aria-controls=${panelId} title=${compact() ? entry.label : null} @click=${() => !compact() && open.set(!open())}>
         ${leading(entry.icon, entry.label)}<span class=${compact() ? 'sr-only' : 'min-w-0 flex-1 truncate text-left'}>${read(entry.label)}</span>
         <span class=${compact() ? 'hidden' : cx(ICON, 'transition-transform', open() && 'rotate-180')} aria-hidden="true">${renderIcon(chevronDown, 'size-4')}</span>
       </button>
-      <ul id=${panelId} class=${compact() ? 'm-0 flex list-none flex-col gap-0.5 p-0' : expanded() ? 'm-0 mt-0.5 flex list-none flex-col gap-0.5 p-0 ps-3' : 'hidden'} aria-label=${compact() ? entry.label : null}>${entry.items.map(link)}</ul>
+      <ul id=${panelId} class=${compact() ? 'm-0 flex list-none flex-col gap-0.5 p-0' : open() ? 'm-0 mt-0.5 flex list-none flex-col gap-0.5 p-0 ps-3' : 'hidden'} aria-label=${compact() ? entry.label : null}>${entry.items.map(link)}</ul>
     </li>`;
   };
 
-  return html`<nav class=${cx('vj-sidebar-nav', props.class)} aria-label=${props.label ?? t('nav.label')}><ul class="m-0 flex list-none flex-col gap-0.5 p-0">${props.items.map(entry => (isGroup(entry) ? group(entry) : link(entry)))}</ul></nav>`;
+  // 項目は 1 回だけ作る。current・compact の変化は、それぞれの穴だけが追う
+  const entries = untrack(() => props.items.map(entry => (isGroup(entry) ? group(entry) : link(entry))));
+  return html`<nav class=${cx('vj-sidebar-nav', props.class)} aria-label=${props.label ?? t('nav.label')}><ul class="m-0 flex list-none flex-col gap-0.5 p-0">${entries}</ul></nav>`;
 }

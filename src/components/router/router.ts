@@ -1,4 +1,5 @@
 import { signal, type ReadSignal } from '@hidemikimura/vanji';
+import { t } from '../../internal/i18n';
 import type { Content } from '../../internal/props';
 import { clearChunkRecovery, isChunkLoadError, recoverFromChunkError } from './chunk-error';
 import { compilePath, matchPath, type CompiledPath, type Params } from './match';
@@ -50,6 +51,10 @@ export interface RouterOptions {
   notFound?: (ctx: RouteContext) => Content;
   /** load が失敗したとき（render の失敗は含まない）。 */
   error?: (error: unknown, ctx: RouteContext) => Content;
+  /** notFound のときのページのタイトル（document.title）。既定は「ページが見つかりません」。 */
+  notFoundTitle?: string | ((ctx: RouteContext) => string);
+  /** error のときのページのタイトル（document.title）。既定は「ページを読み込めませんでした」。 */
+  errorTitle?: string | ((error: unknown, ctx: RouteContext) => string);
   /** アプリが置かれているパス（'/admin' など）。外のリンクはブラウザに任せる。 */
   base?: string;
   /** スクロールが window ではなく内側の要素で起きるときの、その要素のセレクター。履歴ごとに位置を保存・復元する。 */
@@ -82,7 +87,7 @@ export interface Router {
   current: ReadSignal<RouterState | undefined>;
   /** load の実行中。 */
   busy: ReadSignal<boolean>;
-  /** アプリの中で移動する（終わるまで待てる）。 */
+  /** アプリの中で移動する（終わるまで待てる）。'/' で始まるパスで base の外のものには base を付ける。 */
   navigate: (href: string, options?: NavigateOptions) => Promise<void>;
   /** ページを作り直さず、URL の検索文字列だけを差し替える（値が null・undefined・'' なら消す）。 */
   setQuery: (params: Record<string, string | number | null | undefined>, options?: { replace?: boolean }) => Promise<void>;
@@ -126,6 +131,14 @@ export function createRouter(options: RouterOptions): Router {
   const container = () => (options.scrollContainer ? document.querySelector(options.scrollContainer) : null);
   const inBase = (url: URL) => !base || url.pathname === base || url.pathname.startsWith(`${base}/`);
   const stripBase = (pathname: string) => (base && pathname.startsWith(base) ? pathname.slice(base.length) || '/' : pathname);
+  // '/' で始まるパスはアプリの中のパスとみなし、base を付ける。すでに base の下のもの（router.href の結果）はそのまま
+  const withBase = (href: string) => {
+    if (!base || !href.startsWith('/') || href.startsWith('//')) return href;
+    const pathname = href.split(/[?#]/)[0];
+    return pathname === base || pathname.startsWith(`${base}/`) ? href : base + href;
+  };
+  // いちばん新しい resolve の番号。古い遷移が busy を書き換えないようにする
+  let generation = 0;
 
   const show = (state: RouterState, queryOnly: boolean) => {
     current.set(state);
@@ -133,13 +146,23 @@ export function createRouter(options: RouterOptions): Router {
   };
 
   const resolve = async (url: URL, opts: ResolveOptions): Promise<void> => {
+    const id = ++generation;
+    // 中止された load が残っていても、いまの遷移に合わせて戻す
+    const settle = () => {
+      if (id === generation) busy.set(false);
+    };
     const found = compiled.map(c => ({ route: c.route, params: matchPath(c.path, stripBase(url.pathname)) })).find(c => c.params);
     const ctx: RouteContext = { params: found?.params ?? {}, query: url.searchParams, url, navigationType: opts.navigationType, data: opts.data, state: opts.state };
     const previous = current();
     if (opts.queryOnly && previous && previous.route === found?.route) {
+      settle();
       return show({ ...previous, ctx: { ...previous.ctx, query: url.searchParams, url, navigationType: opts.navigationType } }, true);
     }
-    if (!found) return show({ ctx, view: () => options.notFound?.(ctx) ?? null }, false);
+    if (!found) {
+      settle();
+      document.title = typeof options.notFoundTitle === 'function' ? options.notFoundTitle(ctx) : (options.notFoundTitle ?? t('router.notFound'));
+      return show({ ctx, view: () => options.notFound?.(ctx) ?? null }, false);
+    }
     const route = found.route;
     let loaded: unknown;
     if (route.load) {
@@ -147,14 +170,15 @@ export function createRouter(options: RouterOptions): Router {
       try {
         loaded = await route.load({ ...ctx, signal: opts.signal });
       } catch (error) {
+        settle();
         if (opts.signal.aborted) return;
-        busy.set(false);
         if (!options.noChunkReload && isChunkLoadError(error) && recoverFromChunkError(url)) return;
+        document.title = typeof options.errorTitle === 'function' ? options.errorTitle(error, ctx) : (options.errorTitle ?? t('router.error'));
         return show({ route, ctx, error, view: () => options.error?.(error, ctx) ?? null }, false);
       }
+      settle();
       if (opts.signal.aborted) return;
-      busy.set(false);
-    }
+    } else settle();
     clearChunkRecovery();
     const full: RouteContext = { ...ctx, loaded };
     if (route.title) document.title = typeof route.title === 'function' ? route.title(full) : route.title;
@@ -187,7 +211,7 @@ export function createRouter(options: RouterOptions): Router {
   };
 
   const navigate = async (href: string, opts: NavigateOptions = {}): Promise<void> => {
-    const url = new URL(href, location.href);
+    const url = new URL(withBase(href), location.href);
     if (!navigation) {
       location.assign(url.href);
       return;

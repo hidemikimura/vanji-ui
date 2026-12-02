@@ -97,6 +97,67 @@ describe('DateInput', () => {
     expect($(host, 'button[aria-label="カレンダーを開く"]').getAttribute('aria-expanded')).toBe('true');
   });
 
+  test('submits the ISO value with a hidden input, not the display text', () => {
+    const form = document.createElement('form');
+    document.body.append(form);
+    const value = signal('2026-09-29');
+    const host = render(() => DateInput({ value, name: 'due' }));
+    form.append(host);
+    expect($(host, 'input:not([type=hidden])').hasAttribute('name')).toBe(false);
+    expect(new FormData(form).getAll('due')).toEqual(['2026-09-29']);
+    value.set('');
+    expect(new FormData(form).getAll('due')).toEqual(['']);
+  });
+
+  test('typed dates outside min / max are invalid', () => {
+    const value = signal('2026-09-15');
+    const onChange = vi.fn();
+    const host = render(() => DateInput({ value, onChange, min: '2026-09-10', max: '2026-09-20' }));
+    const input = $<HTMLInputElement>(host, 'input');
+    const typeText = (text: string) => {
+      input.value = text;
+      input.dispatchEvent(new Event('input'));
+      input.dispatchEvent(new Event('change'));
+    };
+    typeText('2026/09/21');
+    expect(value()).toBe('2026-09-15');
+    expect(onChange).not.toHaveBeenCalled();
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+    expect(input.checkValidity()).toBe(false);
+    expect(host.textContent).toContain('2026/09/10 〜 2026/09/20 の日付を入力してください');
+    typeText('2026/09/20');
+    expect(value()).toBe('2026-09-20');
+    expect(input.getAttribute('aria-invalid')).toBeNull();
+    expect(input.checkValidity()).toBe(true);
+  });
+
+  test('typed ranges are checked against min / max too', () => {
+    const value = signal('');
+    const host = render(() => DateInput({ value, range: true, min: '2026-09-10' }));
+    const input = $<HTMLInputElement>(host, 'input');
+    input.value = '2026/09/01 〜 2026/09/12';
+    input.dispatchEvent(new Event('input'));
+    input.dispatchEvent(new Event('change'));
+    expect(value()).toBe('');
+    expect(host.textContent).toContain('2026/09/10 以降の日付を入力してください');
+  });
+
+  test('pickerOnly + required blocks submit until a date is chosen, without allowing typing', () => {
+    const form = document.createElement('form');
+    document.body.append(form);
+    const value = signal('');
+    const host = render(() => DateInput({ value, pickerOnly: true, required: true, name: 'due' }));
+    form.append(host);
+    const input = $<HTMLInputElement>(host, 'input:not([type=hidden])');
+    expect(form.checkValidity()).toBe(false);
+    expect(input.getAttribute('aria-readonly')).toBe('true');
+    const typing = new InputEvent('beforeinput', { data: 'x', inputType: 'insertText', bubbles: true, cancelable: true });
+    input.dispatchEvent(typing);
+    expect(typing.defaultPrevented).toBe(true);
+    value.set('2026-09-29');
+    expect(form.checkValidity()).toBe(true);
+  });
+
   test('min / max disable days', () => {
     const host = render(() => DateInput({ value: '2026-09-15', min: '2026-09-10', max: '2026-09-20' }));
     $<HTMLButtonElement>(host, 'button[aria-label="カレンダーを開く"]').click();

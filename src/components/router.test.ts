@@ -118,6 +118,75 @@ describe('router (Navigation API)', () => {
     expect(router!.busy()).toBe(false);
   });
 
+  test('busy goes back to false when a load is aborted by a navigation to a page without load', async () => {
+    mountRouter({
+      routes: [
+        { path: '/', render: () => 'home' },
+        { path: '/plain', render: () => 'plain' },
+        { path: '/slow', load: ({ signal }) => new Promise((_, reject) => signal.addEventListener('abort', () => reject(signal.reason))), render: () => 'slow' },
+      ],
+    });
+    await tick();
+    void router!.navigate('/slow');
+    expect(router!.busy()).toBe(true);
+    await router!.navigate('/plain');
+    await tick();
+    expect(router!.busy()).toBe(false);
+  });
+
+  test('busy goes back to false when a load is aborted by a navigation left to the browser', async () => {
+    const host = mountRouter({
+      routes: [
+        { path: '/', render: () => html`<a href="/files/a.pdf" data-router-ignore>pdf</a>` },
+        { path: '/slow', load: () => new Promise<void>(resolve => setTimeout(resolve, 10)), render: () => 'slow' },
+      ],
+    });
+    await tick();
+    void router!.navigate('/slow');
+    expect(router!.busy()).toBe(true);
+    $<HTMLAnchorElement>(host, 'a').click();
+    await new Promise(r => setTimeout(r, 20));
+    expect(router!.busy()).toBe(false);
+  });
+
+  test('not found and error pages set document.title (default text or the title options)', async () => {
+    document.title = '前のページ';
+    mountRouter({ routes: [{ path: '/', render: () => 'home', title: 'ホーム' }, { path: '/bad', load: async () => Promise.reject(new Error('boom')), render: () => 'x' }] });
+    await tick();
+    await router!.navigate('/nowhere');
+    expect(document.title).toBe('ページが見つかりません');
+    await router!.navigate('/bad');
+    expect(document.title).toBe('ページを読み込めませんでした');
+    router!.dispose();
+    router = createRouter({
+      routes: [{ path: '/bad', load: async () => Promise.reject(new Error('boom')), render: () => 'x' }],
+      notFoundTitle: ({ url }) => `${url.pathname} はありません`,
+      errorTitle: error => `失敗: ${(error as Error).message}`,
+    });
+    await router.navigate('/nowhere');
+    expect(document.title).toBe('/nowhere はありません');
+    await router.navigate('/bad');
+    expect(document.title).toBe('失敗: boom');
+  });
+
+  test('navigate adds base to root-relative paths, but not twice', async () => {
+    history.replaceState(null, '', '/admin/');
+    uninstall();
+    ({ navigation, uninstall } = installFakeNavigation());
+    const seen: string[] = [];
+    router = createRouter({ base: '/admin', routes: [{ path: '/', render: () => 'home' }, { path: '/users/:id', name: 'user', render: () => 'user' }], onChange: ({ params }) => seen.push(params.id) });
+    await router.navigate('/users/1');
+    expect(location.pathname).toBe('/admin/users/1');
+    await router.navigate(router.href('user', { id: 2 }));
+    expect(location.pathname).toBe('/admin/users/2');
+    await router.navigate('/admin');
+    expect(location.pathname).toBe('/admin');
+    await router.navigate('/users/3?tab=a');
+    expect(location.pathname + location.search).toBe('/admin/users/3?tab=a');
+    expect(seen).toEqual([undefined, '1', '2', undefined, '3']);
+    expect(navigation.fullNavigations).toEqual([]);
+  });
+
   test('setQuery changes the URL without rebuilding the page', async () => {
     const renders = signal(0);
     const onChange = vi.fn();

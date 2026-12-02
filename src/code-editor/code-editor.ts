@@ -13,7 +13,7 @@ import { refreshVariables, variableChips, variableCompletions, type EditorVariab
 export type { EditorVariable } from './variables';
 export type CodeEditorLanguage = 'text' | 'html' | 'json';
 
-export interface CodeEditorProps extends ControlProps {
+export interface CodeEditorProps extends Omit<ControlProps, 'size'> {
   /** 値。書き込めるシグナルを渡すと双方向。 */
   value?: MaybeReactive<string>;
   /** 空のときに出す文言。 */

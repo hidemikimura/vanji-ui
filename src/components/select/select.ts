@@ -11,7 +11,7 @@ export interface SelectOption {
   disabled?: boolean;
 }
 
-export interface SelectProps extends ControlProps {
+export interface SelectProps extends Omit<ControlProps, 'labelledBy'> {
   /** 選んでいる値。書き込めるシグナルを渡すと双方向。 */
   value?: MaybeReactive<string>;
   /** 選択肢（{ value, label, disabled? } の配列）。 */

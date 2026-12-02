@@ -2,7 +2,7 @@ import { html } from '@hidemikimura/vanji';
 import { ariaInvalid, flag, optional, textFrameClass, TEXT_AFFIX, TEXT_NATIVE, type ControlProps } from '../../internal/control';
 import { read, writeBack, type Content, type MaybeReactive } from '../../internal/props';
 
-export interface InputProps extends ControlProps {
+export interface InputProps extends Omit<ControlProps, 'labelledBy'> {
   /** 値。書き込めるシグナルを渡すと、入力に合わせて書き換わる（双方向）。 */
   value?: MaybeReactive<string>;
   /** 入力の種類（既定 text）。日付は DateInput を使う。 */

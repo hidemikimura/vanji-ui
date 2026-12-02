@@ -6,6 +6,7 @@ import { t } from '../../internal/i18n';
 import { followLayout, setPopoverOpen } from '../../internal/overlay';
 import { placeFloating } from '../../internal/position';
 import { cx, read, uid, type MaybeReactive, model } from '../../internal/props';
+import { hiddenValues } from '../../internal/form-values';
 import { matchText, type MatchMode } from '../../internal/text-match';
 import { chipList } from './chips';
 
@@ -44,7 +45,7 @@ export interface ComboboxProps extends ControlProps {
   loadMinLength?: number;
   /** 一覧にない文字を項目として追加できる。onCreate で項目を作る（省略すると文字がそのまま値）。 */
   creatable?: boolean;
-  /** 一覧にない文字から項目を作る（サーバーに登録して値を受け取るなど）。 */
+  /** 一覧にない文字から項目を作る（サーバーに登録して値を受け取るなど）。失敗したら例外を投げるか、拒否された Promise を返す（項目は追加されない）。 */
   onCreate?: (text: string) => ComboboxOption | Promise<ComboboxOption>;
   /** 選べる数の上限（multiple）。 */
   maxItems?: number;
@@ -82,6 +83,8 @@ export function Combobox(props: ComboboxProps) {
   const loading = signal(false);
   const loadError = signal(false);
   const created = signal<readonly ComboboxOption[]>([]);
+  const creating = signal(false);
+  const createError = signal<string | null>(null);
   const known = new Map<string, ComboboxOption>();
 
   const allOptions = computed(() => {
@@ -136,12 +139,23 @@ export function Combobox(props: ComboboxProps) {
     commit();
   };
   const create = async (text: string) => {
-    const option = props.onCreate ? await props.onCreate(text) : { value: text, label: text };
-    created.update(list => [...list, option]);
-    choose(option);
+    creating.set(true);
+    createError.set(null);
+    try {
+      const option = props.onCreate ? await props.onCreate(text) : { value: text, label: text };
+      created.update(list => [...list, option]);
+      choose(option);
+    } catch {
+      // 作れなかったときは追加せず、一覧と読み上げで知らせる
+      const message = t('combobox.createError', { text });
+      createError.set(message);
+      announcement.set(message);
+    } finally {
+      creating.set(false);
+    }
   };
   const pick = (row: Row | undefined) => {
-    if (!row || isDisabled(row)) return;
+    if (!row || isDisabled(row) || creating()) return;
     if (row.kind === 'option') choose(row.option);
     else if (row.kind === 'create') void create(row.text);
   };
@@ -189,6 +203,8 @@ export function Combobox(props: ComboboxProps) {
     const text = (event.target as HTMLInputElement).value;
     editing.set(true);
     query.set(text);
+    createError.set(null);
+    announcement.set('');
     active.set(-1);
     open.set(true);
     props.onSearch?.(text);
@@ -262,7 +278,8 @@ export function Combobox(props: ComboboxProps) {
 
   const inputValue = () => (props.multiple || editing() ? query() : labelOf(single()));
   const status = () => {
-    if (loading()) return t('combobox.loading');
+    if (loading() || creating()) return t('combobox.loading');
+    if (createError()) return createError();
     if (loadError()) return t('combobox.loadError');
     if (props.load && query().length < (props.loadMinLength ?? 0)) return t('combobox.typeToSearch', { min: props.loadMinLength ?? 0 });
     if (!choices().length) return t('combobox.noResults');
@@ -283,7 +300,6 @@ export function Combobox(props: ComboboxProps) {
       <input
         class=${cx(TEXT_NATIVE, 'min-w-16')}
         id=${id}
-        name=${props.name ?? null}
         role="combobox"
         autocomplete="off"
         aria-autocomplete="list"
@@ -306,7 +322,8 @@ export function Combobox(props: ComboboxProps) {
       ${props.clearable ? html`<button type="button" tabindex="-1" class=${cx(ICON_BUTTON, !selected().length && 'invisible')} aria-label=${t('combobox.clear')} @click=${clear}>${renderIcon(xMark, 'size-4')}</button>` : null}
       <button type="button" tabindex="-1" class=${ICON_BUTTON} aria-label=${t('combobox.toggle')} @click=${() => (open.set(!open()), input.focus())}>${renderIcon(chevronUpDown, 'size-5')}</button>
     </div>
-    <div popover="manual" id=${listId} role="listbox" class=${LIST} aria-multiselectable=${props.multiple ? 'true' : null} ref=${(el: HTMLElement) => (list = el)} @pointerdown=${(e: PointerEvent) => e.preventDefault()}>${each(rows(), row =>
+    ${props.name ? hiddenValues(props.name, () => (props.multiple ? many() : [single()]), () => flag(props.disabled)) : null}
+    <div popover="manual" id=${listId} role="listbox" class=${LIST} aria-multiselectable=${props.multiple ? 'true' : null} aria-busy=${loading() || creating() ? 'true' : null} ref=${(el: HTMLElement) => (list = el)} @pointerdown=${(e: PointerEvent) => e.preventDefault()}>${each(rows(), row =>
       row.kind === 'group'
         ? html`<div role="presentation" class="px-2.5 pt-2 pb-1 text-xs font-semibold text-fg-muted">${row.label}</div>`
         : html`<div
@@ -321,6 +338,9 @@ export function Combobox(props: ComboboxProps) {
     <span class="sr-only" role="status" aria-live="polite">${announcement() || (open() && choices().length ? t('combobox.results', { count: choices().length }) : '')}</span>
     ${props.multiple ? html`<span id=${`${id}-chip-hint`} class="sr-only">${props.reorderable ? t('combobox.reorderHint') : t('combobox.chipHint')}</span>` : null}
   </div>`;
+
+  // 送るのは隠し入力の値なので、選ばずに文字だけ入れたときも必須を満たさないようにする
+  effect(() => input.setCustomValidity(flag(props.required) && !selected().length && query() ? t('combobox.required') : ''));
 
   effect(() => {
     const isOpen = open() && !flag(props.disabled);

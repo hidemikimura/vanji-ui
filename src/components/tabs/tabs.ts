@@ -58,22 +58,32 @@ export function Tabs(props: TabsProps) {
     if (changed) props.onChange?.(item.value);
   };
 
+  // from の位置から step の向きに、最初の有効なタブを探す（端は反対の端へ回る）。from の位置のタブは含めない
+  const nextEnabled = (from: number, step: 1 | -1): TabItem | undefined => {
+    const count = props.items.length;
+    for (let i = 1; i <= count; i++) {
+      const item = props.items[(((from + step * i) % count) + count) % count];
+      if (!item.disabled) return item;
+    }
+    return undefined;
+  };
+
   const onKeydown = (event: KeyboardEvent) => {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     const tab = (event.target as Element).closest('[role="tab"]');
-    const enabled = props.items.filter(item => !item.disabled);
-    const index = enabled.findIndex(item => tabId(item) === tab?.id);
+    // 無効なタブ（クリックでフォーカスが入る）からでも、並びの位置から次の有効なタブへ移る
+    const index = props.items.findIndex(item => tabId(item) === tab?.id);
     if (index < 0) return;
     const prevKey = vertical ? 'ArrowUp' : 'ArrowLeft';
     const nextKey = vertical ? 'ArrowDown' : 'ArrowRight';
     let next: TabItem | undefined;
-    if (event.key === nextKey) next = enabled[(index + 1) % enabled.length];
-    else if (event.key === prevKey) next = enabled[(index - 1 + enabled.length) % enabled.length];
-    else if (event.key === 'Home') next = enabled[0];
-    else if (event.key === 'End') next = enabled.at(-1);
+    if (event.key === nextKey) next = nextEnabled(index, 1);
+    else if (event.key === prevKey) next = nextEnabled(index, -1);
+    else if (event.key === 'Home') next = nextEnabled(-1, 1);
+    else if (event.key === 'End') next = nextEnabled(props.items.length, -1);
     else if ((event.key === 'Enter' || event.key === ' ') && props.activation === 'manual') {
       event.preventDefault();
-      select(enabled[index], false);
+      select(props.items[index], false);
       return;
     } else return;
     event.preventDefault();

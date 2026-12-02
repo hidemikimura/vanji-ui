@@ -2,7 +2,7 @@ import { html } from '@hidemikimura/vanji';
 import { ariaInvalid, flag, optional, toggleLabelClass, TOGGLE_TEXT, type ControlProps, type ControlSize } from '../../internal/control';
 import { cx, pick, read, writeBack, type Content, type MaybeReactive } from '../../internal/props';
 
-export interface SwitchProps extends ControlProps {
+export interface SwitchProps extends Omit<ControlProps, 'labelledBy'> {
   /** オンかどうか。書き込めるシグナルを渡すと双方向。 */
   checked?: MaybeReactive<boolean>;
   /** フォームで送る値（既定 on。オンのときだけ送られる）。 */

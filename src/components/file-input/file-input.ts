@@ -1,9 +1,9 @@
-import { each, html, onCleanup, signal } from '@hidemikimura/vanji';
+import { each, effect, html, onCleanup, onMount, signal, untrack } from '@hidemikimura/vanji';
 import { arrowPath, arrowUpTray, document as documentIcon, xMark } from '../../icons/heroicons';
 import { renderIcon } from '../../icons/render';
 import { flag, optional, type ControlProps } from '../../internal/control';
 import { t } from '../../internal/i18n';
-import { cx, isWritable, read, uid, type MaybeReactive } from '../../internal/props';
+import { cx, model, uid, type MaybeReactive } from '../../internal/props';
 import { formatBytes, screenFiles, type RejectReason } from './file-rules';
 import { entryOf, filesInFolder, type DirectoryEntryLike } from './folder';
 
@@ -28,8 +28,8 @@ export interface UploadContext {
   onProgress: (percent: number) => void;
 }
 
-export interface FileInputProps extends ControlProps {
-  /** 選んだファイル。書き込めるシグナルを渡すと双方向（断ったファイルは入らない）。 */
+export interface FileInputProps extends Omit<ControlProps, 'size'> {
+  /** 選んだファイル。書き込めるシグナルを渡すと双方向（断ったファイルは入らない）。外から書き換えると、一覧もそれに合わせる。 */
   files?: MaybeReactive<readonly File[]>;
   /** <input accept> と同じ書き方（'.pdf,image/*'）。 */
   accept?: string;
@@ -45,9 +45,9 @@ export interface FileInputProps extends ControlProps {
   upload?: (file: File, ctx: UploadContext) => Promise<string>;
   /** 受け付けたファイルが変わったとき。 */
   onChange?: (files: File[]) => void;
-  /** 条件に合わず断ったファイルと理由（type・size・count）。 */
+  /** 条件に合わず断ったファイルと理由（type・size・count・folder）。folder のときの file は、フォルダー名の空のファイル。 */
   onReject?: (file: File, reason: RejectReason) => void;
-  /** アップロードの状態が変わったとき（全部の項目）。 */
+  /** 項目が変わるたび（追加・削除・アップロードの開始・進み・完了・失敗）。全部の項目を渡す。 */
   onUploadChange?: (entries: readonly FileEntry[]) => void;
 }
 
@@ -67,21 +67,45 @@ const REJECT_MESSAGE: Record<RejectReason, 'file.rejectType' | 'file.rejectSize'
 export function FileInput(props: FileInputProps = {}) {
   const id = props.id ?? uid('file');
   let nextId = 1;
-  const entries = signal<readonly FileEntry[]>((read(props.files) ?? []).map(file => ({ id: nextId++, file, status: 'ready', progress: 0 })));
+  const selected = model<readonly File[]>(props.files, []);
+  const readyEntry = (file: File): FileEntry => ({ id: nextId++, file, status: 'ready', progress: 0 });
+  const entries = signal<readonly FileEntry[]>(untrack(selected).map(readyEntry));
   const dragging = signal(false);
+  /** 断ったファイルの読み上げ（次に追加するときに消す）。 */
+  const announcement = signal('');
   const controllers = new Map<number, AbortController>();
   const previews = new Map<number, string>();
   let picker!: HTMLInputElement;
   let carrier!: HTMLInputElement;
+  let browse!: HTMLButtonElement;
 
   const kept = () => entries().filter(e => e.status !== 'rejected');
   const files = () => kept().map(e => e.file);
-  const update = (entryId: number, patch: Partial<FileEntry>) => entries.update(list => list.map(e => (e.id === entryId ? { ...e, ...patch } : e)));
+  /** 項目を変える。変わるたびに onUploadChange で知らせる。 */
+  const change = (fn: (list: readonly FileEntry[]) => readonly FileEntry[]) => {
+    const next = fn(untrack(entries));
+    entries.set(next);
+    props.onUploadChange?.(next);
+  };
+  const update = (entryId: number, patch: Partial<FileEntry>) => change(list => list.map(e => (e.id === entryId ? { ...e, ...patch } : e)));
   const notify = () => {
-    const list = files();
-    if (isWritable<readonly File[]>(props.files)) props.files.set(list);
+    const list = untrack(files);
+    selected.set(list);
     props.onChange?.(list);
-    props.onUploadChange?.(entries());
+    syncCarrier();
+  };
+  /** 外から files が書き換わったら、一覧を合わせる（同じファイルの項目は残す。断った項目は消す）。 */
+  const adopt = (next: readonly File[]) => {
+    const current = untrack(kept);
+    if (current.length === next.length && current.every((e, i) => e.file === next[i])) return;
+    // 同じファイルが 2 度あっても、項目は 1 つずつ使う
+    const pool = [...current];
+    const reused = next.map(file => {
+      const index = pool.findIndex(e => e.file === file);
+      return index < 0 ? readyEntry(file) : pool.splice(index, 1)[0];
+    });
+    for (const old of untrack(entries)) if (!reused.includes(old)) release(old.id);
+    change(() => reused);
     syncCarrier();
   };
   /** 送信用の <input type=file> に、いまのファイルを入れる（upload がないとき）。 */
@@ -98,15 +122,15 @@ export function FileInput(props: FileInputProps = {}) {
     controllers.set(entry.id, controller);
     update(entry.id, { status: 'uploading', progress: 0 });
     props.upload(entry.file, { signal: controller.signal, path: entry.file.name, onProgress: percent => update(entry.id, { progress: Math.round(Math.min(100, Math.max(0, percent))) }) }).then(
-      value => !controller.signal.aborted && (update(entry.id, { status: 'done', progress: 100, value }), props.onUploadChange?.(entries())),
-      () => !controller.signal.aborted && (update(entry.id, { status: 'error' }), props.onUploadChange?.(entries())),
+      value => !controller.signal.aborted && update(entry.id, { status: 'done', progress: 100, value }),
+      () => !controller.signal.aborted && update(entry.id, { status: 'error' }),
     );
   };
 
   /** folders: 追加できなかったフォルダーの名前（multiple でない・読めなかった）。 */
   const add = (incoming: readonly File[], folders: readonly string[] = []) => {
     if (flag(props.disabled)) return;
-    const base = props.multiple ? kept() : [];
+    const base = props.multiple ? untrack(kept) : [];
     const { accepted, rejected } = screenFiles(props.multiple ? incoming : incoming.slice(0, 1), {
       accept: props.accept,
       maxSize: props.maxSize,
@@ -115,11 +139,15 @@ export function FileInput(props: FileInputProps = {}) {
     });
     const make = (file: File, status: UploadStatus, reason?: RejectReason): FileEntry => ({ id: nextId++, file, status, progress: 0, reason });
     const added = accepted.map(file => make(file, props.upload ? 'waiting' : 'ready'));
-    const refused = [...rejected.map(r => make(r.file, 'rejected', r.reason))];
-    for (const name of folders) refused.push(make(new File([], name), 'rejected', 'folder'));
-    if (!props.multiple) for (const old of kept()) release(old.id);
-    entries.update(list => [...(props.multiple ? list : list.filter(e => e.status === 'rejected')), ...added, ...refused]);
-    for (const r of rejected) props.onReject?.(r.file, r.reason);
+    const refused = [...rejected, ...folders.map(name => ({ file: new File([], name), reason: 'folder' as const }))];
+    // 1 つだけのときは、受け付けたファイルがあれば置き換える（断ったものだけなら、今のファイルは残す）
+    const replaced = !props.multiple && added.length > 0;
+    if (replaced) for (const old of untrack(kept)) release(old.id);
+    // 前回の断った表示は、新しい操作で消す
+    const refusedEntries = refused.map(r => make(r.file, 'rejected', r.reason));
+    change(list => [...(replaced ? [] : list.filter(e => e.status !== 'rejected')), ...added, ...refusedEntries]);
+    announcement.set(refusedEntries.map(e => t('file.rejected', { name: nameOf(e), reason: statusText(e) })).join(' '));
+    for (const r of refused) props.onReject?.(r.file, r.reason);
     if (added.length) notify();
     for (const entry of added) startUpload(entry);
   };
@@ -132,12 +160,19 @@ export function FileInput(props: FileInputProps = {}) {
   };
   const remove = (entry: FileEntry) => {
     release(entry.id);
-    entries.update(list => list.filter(e => e.id !== entry.id));
+    change(list => list.filter(e => e.id !== entry.id));
     if (entry.status !== 'rejected') notify();
-    picker.focus();
+    browse.focus();
   };
+  // 最初の files も、フォームで送られるようにする
+  onMount(syncCarrier);
   onCleanup(() => {
     for (const entryId of [...controllers.keys(), ...previews.keys()]) release(entryId);
+  });
+
+  effect(() => {
+    const next = selected();
+    untrack(() => adopt(next));
   });
 
   const onPick = () => {
@@ -209,7 +244,7 @@ export function FileInput(props: FileInputProps = {}) {
       @drop=${onDrop}
     >
       <span class="text-fg-muted">${renderIcon(arrowUpTray, 'size-6')}</span>
-      <p class="m-0 text-fg">${dragging() ? t('file.dropActive') : t('file.drop')} <button type="button" class=${LINK_BUTTON} id=${id} aria-label=${optional(props.label)} aria-labelledby=${props.labelledBy ? `${props.labelledBy} ${id}` : null} aria-describedby=${optional(props.describedBy)} aria-invalid=${flag(props.invalid) ? 'true' : null} ?disabled=${flag(props.disabled)} @click=${() => picker.click()}>${t('file.browse')}</button></p>
+      <p class="m-0 text-fg">${dragging() ? t('file.dropActive') : t('file.drop')} <button type="button" class=${LINK_BUTTON} id=${id} ref=${(el: HTMLButtonElement) => (browse = el)} aria-label=${optional(props.label)} aria-labelledby=${props.labelledBy ? `${props.labelledBy} ${id}` : null} aria-describedby=${optional(props.describedBy)} aria-invalid=${flag(props.invalid) ? 'true' : null} ?disabled=${flag(props.disabled)} @click=${() => picker.click()}>${t('file.browse')}</button></p>
       ${hints ? html`<p class="m-0 text-xs text-fg-muted">${hints}</p>` : null}
       <input type="file" class="hidden" tabindex="-1" aria-hidden="true" accept=${props.accept ?? null} ?multiple=${!!props.multiple} ref=${(el: HTMLInputElement) => (picker = el)} @change=${onPick} />
       ${props.upload ? null : html`<input type="file" class="hidden" tabindex="-1" aria-hidden="true" name=${props.name ?? null} ?multiple=${!!props.multiple} ?required=${flag(props.required) && !files().length} ref=${(el: HTMLInputElement) => (carrier = el)} />`}
@@ -224,6 +259,7 @@ export function FileInput(props: FileInputProps = {}) {
       ${entry.status === 'error' ? html`<button type="button" class=${ICON_BUTTON} aria-label=${t('file.retry', { name: nameOf(entry) })} @click=${() => startUpload(entry)}>${renderIcon(arrowPath, 'size-4')}</button>` : null}
       <button type="button" class=${ICON_BUTTON} aria-label=${entry.status === 'uploading' ? t('file.cancel', { name: nameOf(entry) }) : t('file.remove', { name: nameOf(entry) })} @click=${() => remove(entry)}>${renderIcon(xMark, 'size-4')}</button>
     </li>`, { key: 'id' })}</ul>
+    <span class="sr-only" role="status" aria-live="polite">${announcement()}</span>
     ${props.upload && props.name ? html`<span class="hidden">${each(kept().filter(e => e.status === 'done'), entry => html`<input type="hidden" name=${props.name} value=${entry.value ?? ''} />`, { key: 'id' })}</span>` : null}
   </div>`;
 }

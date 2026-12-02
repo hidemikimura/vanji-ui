@@ -62,6 +62,7 @@ mount(App, document.getElementById('app')!);
 `ctx` には、`params`・`query`（`URLSearchParams`）・`url`・`navigationType`（`push`・`replace`・`reload`・`traverse`。最初の表示は `undefined`）・`data`・`state`・`loaded` があります。`load` には、さらに `signal`（別の遷移に置き換わると中止される。`fetch` に渡す）が渡ります。
 
 - どのルートにも合わないときは `notFound(ctx)` を、`load` が失敗したときは `error(error, ctx)` を表示します。指定しないときは、何も表示しません。
+- そのときのページのタイトルは `notFoundTitle`・`errorTitle`（文字列、または関数）で決めます。既定は「ページが見つかりません」「ページを読み込めませんでした」です（[言語の切り替え](../../guide/i18n/)に従います）。
 - `render` に渡る `ctx` は、そのページを作ったときの値です。`setQuery` で変わる検索文字列は、`router.current()` から読みます（下の「検索文字列だけを差し替える」）。
 
 ## 読み込み（load）
@@ -119,7 +120,7 @@ const page = computed(() => Number(router.current()?.ctx.query.get('page') ?? 1)
 
 ## base・スクロール
 
-- **`base`**: アプリが `/admin` の下にあるときは `base: '/admin'` を渡します。ルートの `path` には `base` を付けません（`'/users/:id'`）。`router.href()` は `base` を付けた URL を返します。`navigate()` は渡した URL のまま移るので、`router.href()` の結果か、`base` を付けた URL を渡します。
+- **`base`**: アプリが `/admin` の下にあるときは `base: '/admin'` を渡します。ルートの `path` には `base` を付けません（`'/users/:id'`）。`router.href()` は `base` を付けた URL を返します。`navigate()` は、`/` で始まるパスをアプリの中のパスとみなし、`base` を付けます（`router.navigate('/users/1')` は `/admin/users/1` へ）。すでに `base` の下にあるパス（`router.href()` の結果など）には付けません。完全な URL や `users/1` のような相対パスは、そのまま使います。
 - **スクロール**: 新しい遷移は先頭へ、戻る・進むは前の位置へ戻ります（ページの中身が入ったあと）。リロード・別のサイトから戻ってきたときも、前の位置へ戻します。
 - **`scrollContainer`**: スクロールが window ではなく内側の要素で起きるレイアウトでは、その要素のセレクター（`'#main'` など）を渡します。位置は履歴のエントリーごとに保存されます。[App Shell](../app-shell/) は本文が window でスクロールするので、要りません。
 

@@ -2,7 +2,7 @@ import { html } from '@hidemikimura/vanji';
 import { ariaInvalid, flag, optional, textFrameClass, TEXT_NATIVE, type ControlProps } from '../../internal/control';
 import { cx, read, writeBack, type MaybeReactive } from '../../internal/props';
 
-export interface TextareaProps extends ControlProps {
+export interface TextareaProps extends Omit<ControlProps, 'labelledBy'> {
   /** 値。書き込めるシグナルを渡すと双方向。 */
   value?: MaybeReactive<string>;
   /** 空のときに薄く出す文言。 */

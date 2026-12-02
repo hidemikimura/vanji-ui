@@ -87,6 +87,61 @@ describe('Combobox', () => {
     expect(value()).toBe('北海道');
   });
 
+  test('submits the selected value with a hidden input, not the display text', () => {
+    const form = document.createElement('form');
+    document.body.append(form);
+    const host = render(() => Combobox({ options, value: 'osaka', name: 'pref' }));
+    form.append(host);
+    const input = $<HTMLInputElement>(host, 'input[role=combobox]');
+    expect(input.hasAttribute('name')).toBe(false);
+    expect(new FormData(form).getAll('pref')).toEqual(['osaka']);
+  });
+
+  test('multiple submits one entry per value', () => {
+    const form = document.createElement('form');
+    document.body.append(form);
+    const values = signal<readonly string[]>(['tokyo', 'osaka']);
+    const host = render(() => Combobox({ options, values, multiple: true, name: 'prefs' }));
+    form.append(host);
+    expect(new FormData(form).getAll('prefs')).toEqual(['tokyo', 'osaka']);
+    values.set(['chiba']);
+    expect(new FormData(form).getAll('prefs')).toEqual(['chiba']);
+    values.set([]);
+    expect(new FormData(form).getAll('prefs')).toEqual([]);
+  });
+
+  test('required stays invalid while only unselected text is typed', () => {
+    const value = signal('');
+    const host = render(() => Combobox({ options, value, required: true }));
+    const input = $<HTMLInputElement>(host, 'input[role=combobox]');
+    expect(input.checkValidity()).toBe(false);
+    type(input, '東');
+    expect(input.checkValidity()).toBe(false);
+    value.set('tokyo');
+    expect(input.checkValidity()).toBe(true);
+  });
+
+  test('a rejected onCreate adds nothing and shows an error', async () => {
+    const value = signal('');
+    const onCreate = vi.fn(() => Promise.reject(new Error('server down')));
+    const host = render(() => Combobox({ options, value, creatable: true, onCreate }));
+    const input = $<HTMLInputElement>(host, 'input');
+    type(input, '北海道');
+    const create = () => [...host.querySelectorAll<HTMLElement>('[role=option]')].at(-1)!;
+    create().click();
+    expect(host.querySelector('[role=listbox]')?.getAttribute('aria-busy')).toBe('true');
+    create().click();
+    expect(onCreate).toHaveBeenCalledTimes(1);
+    await new Promise(resolve => setTimeout(resolve));
+    expect(value()).toBe('');
+    expect(visibleOptions(host)).not.toContain('北海道');
+    expect(host.querySelector('[role=listbox]')?.hasAttribute('aria-busy')).toBe(false);
+    expect(host.querySelector('[role=listbox]')?.textContent).toContain('「北海道」を追加できませんでした');
+    expect(host.querySelector('[role=status]')?.textContent).toContain('「北海道」を追加できませんでした');
+    create().click();
+    expect(onCreate).toHaveBeenCalledTimes(2);
+  });
+
   test('load fetches options after a delay and aborts stale requests', async () => {
     vi.useFakeTimers();
     const load = vi.fn(async (q: string) => [{ value: q, label: `結果:${q}` }]);

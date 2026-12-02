@@ -1,5 +1,7 @@
 /* デザイントークン。jimble-ui の tokens.css / density.css と同じ値で、接頭辞を --vj- にしたもの。
-   上書きは :root { --vj-color-primary-600: …; } のように書く。ダーク表示は <html style="color-scheme: dark"> など color-scheme で切り替える。 */
+   上書きは :root { --vj-color-primary-600: …; } のように書く。ダーク表示は <html style="color-scheme: dark"> など color-scheme で切り替える。
+   基本の値（色の段階・倍率など）と、ほかの変数を参照する値（意味の色・角丸など）の 2 つに分けて書く。 */
+/* 基本の値 */
 :root {
   --vj-color-primary-50: oklch(96.2% 0.018 272.314);
   --vj-color-primary-100: oklch(93% 0.034 272.788);
@@ -67,6 +69,40 @@
   --vj-color-info-800: oklch(44.3% 0.11 240.79);
   --vj-color-info-900: oklch(39.1% 0.09 240.876);
   --vj-color-info-950: oklch(29.3% 0.066 243.157);
+  --vj-color-text-on-primary: #ffffff;
+  --vj-spacing: 0.25rem;
+  --vj-radius-scale: 1;
+  --vj-radius-full: 9999px;
+  --vj-control-height-sm: 2rem;
+  --vj-control-height-md: 2.25rem;
+  --vj-control-height-lg: 2.5rem;
+  --vj-shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --vj-shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+  --vj-shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  --vj-shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+  --vj-focus-ring-width: 2px;
+  --vj-font-sans: system-ui, "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", Meiryo, sans-serif;
+  --vj-font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --vj-font-weight-normal: 400;
+  --vj-font-weight-medium: 500;
+  --vj-font-weight-semibold: 600;
+  --vj-font-weight-bold: 700;
+  --vj-font-size-scale: 1;
+  --vj-duration-fast: 100ms;
+  --vj-duration-base: 150ms;
+  --vj-duration-slow: 250ms;
+  --vj-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --vj-z-sticky: 10;
+  --vj-z-drawer: 20;
+  --vj-opacity-disabled: 0.5;
+  --vj-opacity-loading: 0.6;
+}
+
+/* ほかの変数を参照する値。var() は宣言した要素で解決され、子には解決した値が受け継がれる。
+   data-vj-theme の要素でも宣言し直して、その要素の段階・倍率から計算し直す（値は何でもよい）。
+   :where() で詳細度 0 なので、テーマや利用側が書いた値が優先する。 */
+:root,
+:where([data-vj-theme]) {
   --vj-color-surface: light-dark(#ffffff, var(--vj-color-neutral-900));
   --vj-color-surface-muted: light-dark(var(--vj-color-neutral-50), var(--vj-color-neutral-950));
   --vj-color-surface-sunken: light-dark(var(--vj-color-neutral-100), var(--vj-color-neutral-800));
@@ -78,7 +114,6 @@
   --vj-color-text-muted: light-dark(var(--vj-color-neutral-500), var(--vj-color-neutral-400));
   --vj-color-text-placeholder: light-dark(var(--vj-color-neutral-500), var(--vj-color-neutral-400));
   --vj-color-text-disabled: light-dark(var(--vj-color-neutral-400), var(--vj-color-neutral-500));
-  --vj-color-text-on-primary: #ffffff;
   --vj-color-text-link: light-dark(var(--vj-color-primary-600), var(--vj-color-primary-400));
   --vj-color-ring: light-dark(var(--vj-color-neutral-300), var(--vj-color-neutral-700));
   --vj-color-ring-control: light-dark(var(--vj-color-neutral-500), var(--vj-color-neutral-500));
@@ -112,46 +147,20 @@
   --vj-color-text-info-strong: light-dark(var(--vj-color-info-800), var(--vj-color-info-200));
   --vj-color-icon-info: light-dark(var(--vj-color-info-600), var(--vj-color-info-400));
   --vj-color-primary: var(--vj-color-primary-600);
-  --vj-spacing: 0.25rem;
-  --vj-radius-scale: 1;
   --vj-radius-sm: calc(0.25rem * var(--vj-radius-scale));
   --vj-radius-md: calc(0.375rem * var(--vj-radius-scale));
   --vj-radius-lg: calc(0.5rem * var(--vj-radius-scale));
   --vj-radius-xl: calc(0.75rem * var(--vj-radius-scale));
-  --vj-radius-full: 9999px;
   --vj-radius-control: var(--vj-radius-lg);
   --vj-radius-card: var(--vj-radius-lg);
   --vj-radius-overlay: var(--vj-radius-xl);
-  --vj-control-height-sm: 2rem;
-  --vj-control-height-md: 2.25rem;
-  --vj-control-height-lg: 2.5rem;
-  --vj-shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.05);
-  --vj-shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
-  --vj-shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
-  --vj-shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
   --vj-shadow-raised: var(--vj-shadow-sm);
   --vj-shadow-overlay: var(--vj-shadow-lg);
-  --vj-focus-ring-width: 2px;
-  --vj-font-sans: system-ui, "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", Meiryo, sans-serif;
-  --vj-font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  --vj-font-weight-normal: 400;
-  --vj-font-weight-medium: 500;
-  --vj-font-weight-semibold: 600;
-  --vj-font-weight-bold: 700;
-  --vj-font-size-scale: 1;
   --vj-font-size-xs: calc(0.75rem * var(--vj-font-size-scale));
   --vj-font-size-sm: calc(0.875rem * var(--vj-font-size-scale));
   --vj-font-size-base: calc(1rem * var(--vj-font-size-scale));
   --vj-font-size-lg: calc(1.125rem * var(--vj-font-size-scale));
   --vj-font-size-xl: calc(1.25rem * var(--vj-font-size-scale));
-  --vj-duration-fast: 100ms;
-  --vj-duration-base: 150ms;
-  --vj-duration-slow: 250ms;
-  --vj-ease-standard: cubic-bezier(0.2, 0, 0, 1);
-  --vj-z-sticky: 10;
-  --vj-z-drawer: 20;
-  --vj-opacity-disabled: 0.5;
-  --vj-opacity-loading: 0.6;
 }
 
 /* 余白の段階（密度）。<html data-vj-density="comfortable"> のように付ける。 */

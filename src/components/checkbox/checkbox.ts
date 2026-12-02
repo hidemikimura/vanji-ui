@@ -4,7 +4,7 @@ import { renderIcon } from '../../icons/render';
 import { ariaInvalid, flag, optional, toggleLabelClass, TOGGLE_TEXT, type ControlProps, type ControlSize } from '../../internal/control';
 import { cx, pick, read, writeBack, type Content, type MaybeReactive } from '../../internal/props';
 
-export interface CheckboxProps extends ControlProps {
+export interface CheckboxProps extends Omit<ControlProps, 'labelledBy'> {
   /** チェックの状態。書き込めるシグナルを渡すと双方向。 */
   checked?: MaybeReactive<boolean>;
   /** 一部だけ選ばれている表示（すべて選択のチェックボックスなど）。 */

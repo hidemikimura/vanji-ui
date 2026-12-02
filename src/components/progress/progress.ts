@@ -1,4 +1,5 @@
 import { html } from '@hidemikimura/vanji';
+import { t } from '../../internal/i18n';
 import { cx, pick, read, type MaybeReactive } from '../../internal/props';
 
 export type ProgressVariant = 'primary' | 'success' | 'warning' | 'danger';
@@ -8,7 +9,7 @@ export interface ProgressProps {
   value?: MaybeReactive<number | undefined>;
   /** 最大の値（既定 100）。 */
   max?: number;
-  /** 何の進み具合か。棒の上に出し、読み上げの名前にもなる。 */
+  /** 何の進み具合か。棒の上に出し、読み上げの名前にもなる。省略すると、読み上げの名前は「進み具合」。 */
   label?: MaybeReactive<string | undefined>;
   /** 棒の色（既定 primary）。 */
   variant?: MaybeReactive<ProgressVariant>;
@@ -46,7 +47,7 @@ export function Progress(props: ProgressProps = {}) {
     aria-valuemin="0"
     aria-valuemax=${String(max)}
     aria-valuenow=${value() === undefined ? null : String(value())}
-    aria-label=${label()}
+    aria-label=${label() ?? t('progress.label')}
     data-indeterminate=${value() === undefined ? '' : null}
   >
     <div class=${showHeader() ? 'flex items-baseline justify-between gap-3 text-sm' : 'hidden'} aria-hidden="true">

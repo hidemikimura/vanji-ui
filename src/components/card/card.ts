@@ -1,5 +1,5 @@
 import { html } from '@hidemikimura/vanji';
-import { cx, type Content } from '../../internal/props';
+import { cx, type Content, read } from '../../internal/props';
 
 export interface CardProps {
   header?: Content;
@@ -21,15 +21,15 @@ const STICKY_BG = 'bg-(--vj-card-sticky-bg,var(--vj-color-surface))';
 export function Card(props: CardProps = {}, children?: Content) {
   const header = props.header
     ? html`<div class=${cx(props.stickyHeader && `sticky top-(--vj-card-sticky-offset,0) z-(--vj-z-sticky) ${STICKY_BG} [border-top-left-radius:inherit] [border-top-right-radius:inherit]`)}>
-        <div class=${PADDING}>${props.header}</div>
+        <div class=${PADDING}>${read(props.header)}</div>
         <div class=${DIVIDER} aria-hidden="true"></div>
       </div>`
     : null;
   const footer = props.footer
     ? html`<div class=${cx(props.stickyFooter && `sticky bottom-(--vj-card-sticky-offset,0) z-(--vj-z-sticky) ${STICKY_BG} [border-bottom-left-radius:inherit] [border-bottom-right-radius:inherit]`)}>
         <div class=${DIVIDER} aria-hidden="true"></div>
-        <div class=${PADDING}>${props.footer}</div>
+        <div class=${PADDING}>${read(props.footer)}</div>
       </div>`
     : null;
-  return html`<div class=${cx(BASE, props.class)}>${header}<div class=${PADDING}>${children}</div>${footer}</div>`;
+  return html`<div class=${cx(BASE, props.class)}>${header}<div class=${PADDING}>${read(children)}</div>${footer}</div>`;
 }

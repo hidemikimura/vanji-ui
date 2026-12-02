@@ -1,0 +1,125 @@
+import { effect, html, onCleanup, signal } from '@hidemikimura/vanji';
+import { xMark } from '../../icons/heroicons';
+import { renderIcon } from '../../icons/render';
+import { t } from '../../internal/i18n';
+import { focusFirst, followLayout, isPopoverOpen, setPopoverOpen } from '../../internal/overlay';
+import { placeFloating, type Placement } from '../../internal/position';
+import { cx, isWritable, read, uid, type Content, type MaybeReactive } from '../../internal/props';
+
+/** 閉じた理由。outside = 外側のクリック、tab = フォーカスが外に出た。 */
+export type PopoverCloseReason = 'escape' | 'outside' | 'tab' | 'close-button' | 'api';
+
+export interface PopoverProps {
+  /** 開くボタン（Button など）。押すと開閉する。 */
+  trigger: Content;
+  /** 開いているか。書き込めるシグナルを渡すと双方向。 */
+  open?: MaybeReactive<boolean>;
+  placement?: Placement;
+  heading?: Content;
+  /** 見出しを出さないときのパネルの名前。 */
+  label?: string;
+  hideCloseButton?: boolean;
+  onOpen?: () => void;
+  onClose?: (reason: PopoverCloseReason) => void;
+  class?: string;
+}
+
+const PANEL =
+  'vj-popover-panel fixed inset-auto m-0 border-0 bg-surface-overlay text-sm text-fg shadow-overlay ring-1 ring-inset ring-line outline outline-1 outline-transparent max-h-[min(32rem,80dvh)] overflow-auto [width:var(--vj-popover-width,20rem)] max-w-[calc(100vw-1rem)] [border-radius:var(--vj-popover-radius,var(--vj-radius-overlay))] [padding:var(--vj-popover-padding,calc(var(--vj-spacing)*4))] focus-visible:outline-2 focus-visible:outline-focus';
+const CLOSE =
+  'inline-flex size-7 shrink-0 items-center justify-center rounded-md cursor-pointer text-fg-muted hover:bg-surface-sunken outline outline-1 outline-transparent focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus';
+
+/** トリガー（最初の要素）に、開くものの種類と開閉の状態を伝える。 */
+export const syncTrigger = (anchor: HTMLElement, haspopup: string, expanded: boolean): HTMLElement | undefined => {
+  const el = anchor.firstElementChild as HTMLElement | null;
+  const target = el?.matches('button, a, [tabindex]') ? el : (el?.querySelector<HTMLElement>('button, a, [tabindex]') ?? undefined);
+  target?.setAttribute('aria-haspopup', haspopup);
+  target?.setAttribute('aria-expanded', String(expanded));
+  return target;
+};
+
+/** ボタンの近くに開く、操作できる小さなパネル（モーダルではない）。 */
+export function Popover(props: PopoverProps, children?: Content) {
+  const state = isWritable<boolean>(props.open) ? props.open : signal(!!read(props.open));
+  const headingId = uid('popover-heading');
+  let anchor!: HTMLElement;
+  let panel!: HTMLElement;
+  let body!: HTMLElement;
+  let wasOpenOnPointerDown = false;
+  let reason: PopoverCloseReason = 'outside';
+  let returnFocus = false;
+  let opened = false;
+
+  const close = (why: PopoverCloseReason, focusTrigger: boolean) => {
+    if (!state()) return;
+    reason = why;
+    returnFocus = focusTrigger;
+    state.set(false);
+  };
+  const onKeydown = (event: KeyboardEvent) => {
+    if (event.key !== 'Escape' || event.isComposing || !state()) return;
+    event.preventDefault();
+    close('escape', true);
+  };
+  const onToggle = (event: Event) => {
+    // 外側のクリックなど、ブラウザが閉じたとき
+    if ((event as ToggleEvent).newState === 'closed' && state()) close('outside', false);
+  };
+  const onFocusOut = (event: FocusEvent) => {
+    const next = event.relatedTarget as Node | null;
+    if (next && !panel.contains(next) && !anchor.contains(next)) close('tab', false);
+  };
+  const onPanelClick = (event: MouseEvent) => {
+    const closer = (event.target as Element).closest?.('[data-popover-close]');
+    if (closer && panel.contains(closer)) close('close-button', true);
+  };
+
+  const node = html`<span class=${cx('vj-popover inline-flex', props.class)}>
+    <span
+      class="inline-flex"
+      ref=${(el: HTMLElement) => (anchor = el)}
+      @pointerdown=${() => (wasOpenOnPointerDown = state())}
+      @click=${() => (wasOpenOnPointerDown ? close('api', true) : state.set(!state()))}
+    >${read(props.trigger)}</span>
+    <div
+      popover="auto"
+      role="dialog"
+      tabindex="-1"
+      class=${PANEL}
+      aria-labelledby=${props.heading ? headingId : null}
+      aria-label=${props.heading ? null : props.label ?? null}
+      ref=${(el: HTMLElement) => (panel = el)}
+      @toggle=${onToggle}
+      @keydown=${onKeydown}
+      @focusout=${onFocusOut}
+      @click=${onPanelClick}
+    >
+      ${props.heading
+        ? html`<div class="mb-3 flex items-start gap-2"><div id=${headingId} class="min-w-0 flex-1 text-base font-semibold leading-7">${read(props.heading)}</div>${props.hideCloseButton ? null : html`<button type="button" class=${CLOSE} aria-label=${t('dialog.close')} @click=${() => close('close-button', true)}>${renderIcon(xMark, 'size-4')}</button>`}</div>`
+        : null}
+      <div ref=${(el: HTMLElement) => (body = el)}>${read(children)}</div>
+    </div>
+  </span>`;
+
+  effect(() => {
+    const open = state();
+    const trigger = syncTrigger(anchor, 'dialog', open);
+    if (open === opened) return;
+    opened = open;
+    if (open) {
+      setPopoverOpen(panel, true);
+      placeFloating(panel, anchor, props.placement ?? 'bottom-start');
+      focusFirst(body, panel);
+      props.onOpen?.();
+      const stop = followLayout(() => placeFloating(panel, anchor, props.placement ?? 'bottom-start'));
+      onCleanup(stop);
+      return;
+    }
+    if (isPopoverOpen(panel)) setPopoverOpen(panel, false);
+    if (returnFocus) trigger?.focus();
+    props.onClose?.(reason);
+    reason = 'outside';
+    returnFocus = false;
+  });
+  return node;
+}

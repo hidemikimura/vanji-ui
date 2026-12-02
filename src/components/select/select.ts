@@ -48,7 +48,7 @@ export function Select(props: SelectProps) {
       .value=${read(props.value) ?? ''}
       ref=${ref}
       @change=${onChange}
-    >${each(options(), o => html`<option value=${o.value} ?disabled=${o.disabled}>${o.label}</option>`, { key: 'value' })}</select>
+    >${each(options(), o => html`<option value=${read(o.value)} ?disabled=${o.disabled}>${read(o.label)}</option>`, { key: 'value' })}</select>
     <span class=${cx(TEXT_AFFIX, 'pointer-events-none -ml-6')}>${renderIcon(chevronUpDown, 'size-5')}</span>
   </div>`;
 }

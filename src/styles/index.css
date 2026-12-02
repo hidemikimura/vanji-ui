@@ -103,3 +103,13 @@
     color-scheme: light;
   }
 }
+
+/* Progress の不確定表示（transform だけを動かす） */
+@keyframes vj-indeterminate {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}

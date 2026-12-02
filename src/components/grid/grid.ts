@@ -25,5 +25,5 @@ export const gridTemplate = (columns: number | undefined, minColumnWidth: string
 export function Grid(props: GridProps = {}, children?: Content) {
   const style = () =>
     `grid-template-columns: ${gridTemplate(read(props.columns), read(props.minColumnWidth))}; gap: ${gapValue(read(props.gap))}`;
-  return html`<div class=${cx('vj-grid grid', props.class)} style=${style()}>${children}</div>`;
+  return html`<div class=${cx('vj-grid grid', props.class)} style=${style()}>${read(children)}</div>`;
 }

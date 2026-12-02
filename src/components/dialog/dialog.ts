@@ -41,11 +41,24 @@ const PADDING = 'p-(--vj-dialog-padding,calc(var(--vj-spacing)*4))';
 const CLOSE =
   'inline-flex size-8 shrink-0 items-center justify-center rounded-md cursor-pointer text-fg-muted hover:bg-surface-sunken outline outline-1 outline-transparent focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus';
 
+/** モーダルの見た目（<dialog> と中の面のクラス）。Dialog と Drawer で違う。 */
+export interface ModalLook {
+  dialog: string;
+  panel: string;
+  /** 本文の入れ物のクラス（既定は余白つき）。 */
+  body?: string;
+}
+
 /**
  * モーダルダイアログ（ネイティブの <dialog>）。
  * `Dialog({ open, heading: '削除しますか？', footer: … }, body)`。中の `data-dialog-close` の要素を押すと閉じる。
  */
 export function Dialog(props: DialogProps, children?: Content) {
+  return modal(props, children, { dialog: cx(DIALOG, SIZES[pick(props.size, SIZES, 'md')]), panel: PANEL });
+}
+
+/** Dialog / Drawer に共通の、開閉・フォーカス・Esc・背景クリック・スクロールの固定。 */
+export function modal(props: DialogProps, children: Content | undefined, look: ModalLook) {
   const titleId = uid('dialog-title');
   const bodyId = uid('dialog-body');
   let dialog!: HTMLDialogElement;
@@ -109,13 +122,13 @@ export function Dialog(props: DialogProps, children?: Content) {
   const header =
     hasHeading || !props.hideCloseButton
       ? html`<div class=${cx('flex items-start gap-3', PADDING)}>
-          <h2 id=${titleId} class="min-w-0 flex-1 text-base font-semibold leading-8">${props.heading ?? null}</h2>
+          <h2 id=${titleId} class="min-w-0 flex-1 text-base font-semibold leading-8">${read(props.heading) ?? null}</h2>
           ${props.hideCloseButton ? null : html`<button type="button" class=${CLOSE} aria-label=${t('dialog.close')} @click=${() => requestClose('action')}>${renderIcon(xMark, 'size-5')}</button>`}
         </div>`
       : null;
 
   const node = html`<dialog
-    class=${cx(DIALOG, SIZES[pick(props.size, SIZES, 'md')], props.class)}
+    class=${cx(look.dialog, props.class)}
     role=${props.alert ? 'alertdialog' : null}
     aria-labelledby=${hasHeading ? titleId : null}
     aria-label=${!hasHeading && props.label ? props.label : null}
@@ -128,10 +141,10 @@ export function Dialog(props: DialogProps, children?: Content) {
     @compositionstart=${() => (composing = true)}
     @compositionend=${() => (composing = false)}
   >
-    <div class=${PANEL}>
+    <div class=${look.panel}>
       ${header}
-      <div id=${bodyId} class=${cx('min-h-0 overflow-auto text-sm', PADDING, header ? 'pt-0' : '')}>${children}</div>
-      ${props.footer ? html`<div class=${cx('flex flex-wrap justify-end gap-2 pt-0', PADDING)}>${props.footer}</div>` : null}
+      <div id=${bodyId} class=${look.body ?? cx('min-h-0 overflow-auto text-sm', PADDING, header ? 'pt-0' : '')}>${read(children)}</div>
+      ${props.footer ? html`<div class=${cx('flex flex-wrap justify-end gap-2 pt-0', PADDING)}>${read(props.footer)}</div>` : null}
     </div>
   </dialog>`;
 

@@ -39,8 +39,8 @@ export function Tabs(props: TabsProps) {
   };
   const vertical = props.orientation === 'vertical';
   const baseId = uid('tabs');
-  const tabId = (item: TabItem) => `${baseId}-tab-${item.value}`;
-  const panelId = (item: TabItem) => `${baseId}-panel-${item.value}`;
+  const tabId = (item: TabItem) => `${baseId}-tab-${read(item.value)}`;
+  const panelId = (item: TabItem) => `${baseId}-panel-${read(item.value)}`;
   let tablist!: HTMLElement;
 
   const select = (item: TabItem, focus: boolean) => {
@@ -97,7 +97,7 @@ export function Tabs(props: TabsProps) {
         tabindex=${current() === item.value ? '0' : '-1'}
         class=${cx(TAB, current() === item.value ? (vertical ? SELECTED_V : SELECTED_H) : IDLE, item.disabled && DISABLED)}
         @click=${() => select(item, false)}
-      >${item.label}</button>`, { key: 'value' })}</div>
+      >${read(item.label)}</button>`, { key: 'value' })}</div>
     <div class=${cx('min-w-0 flex-1', !vertical && 'pt-4')}>${each(items(), item => html`<div
         role="tabpanel"
         id=${panelId(item)}
@@ -105,6 +105,6 @@ export function Tabs(props: TabsProps) {
         tabindex="0"
         class="outline-none focus-visible:outline-2 focus-visible:outline-focus rounded-sm"
         ?hidden=${current() !== item.value}
-      >${item.panel}</div>`, { key: 'value' })}</div>
+      >${read(item.panel)}</div>`, { key: 'value' })}</div>
   </div>`;
 }

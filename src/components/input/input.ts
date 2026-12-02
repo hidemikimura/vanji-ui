@@ -37,7 +37,7 @@ export function Input(props: InputProps = {}) {
   const onKeydown = (event: KeyboardEvent) => props.onKeydown?.(event);
   const ref = (el: HTMLInputElement) => props.ref?.(el);
   return html`<div class=${textFrameClass(props, 'vj-input items-center')}>
-    ${props.prefix ? html`<span class=${TEXT_AFFIX}>${props.prefix}</span>` : null}
+    ${props.prefix ? html`<span class=${TEXT_AFFIX}>${read(props.prefix)}</span>` : null}
     <input
       class=${TEXT_NATIVE}
       id=${props.id ?? null}
@@ -64,6 +64,6 @@ export function Input(props: InputProps = {}) {
       @change=${onChange}
       @keydown=${onKeydown}
     />
-    ${props.suffix ? html`<span class=${TEXT_AFFIX}>${props.suffix}</span>` : null}
+    ${props.suffix ? html`<span class=${TEXT_AFFIX}>${read(props.suffix)}</span>` : null}
   </div>`;
 }

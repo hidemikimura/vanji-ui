@@ -29,5 +29,5 @@ const BASE =
 export function Badge(props: BadgeProps = {}, children?: Content) {
   return html`<span
     class=${cx(BASE, VARIANTS[pick(read(props.variant), VARIANTS, 'neutral')], SIZES[pick(read(props.size), SIZES, 'md')], props.class)}
-  >${props.dot ? html`<span aria-hidden="true" class="size-1.5 shrink-0 rounded-full [background-color:var(--vj-badge-dot-color,currentColor)]"></span>` : null}${props.prefix ? html`<span class="inline-flex">${props.prefix}</span>` : null}<span>${read(children)}</span></span>`;
+  >${props.dot ? html`<span aria-hidden="true" class="size-1.5 shrink-0 rounded-full [background-color:var(--vj-badge-dot-color,currentColor)]"></span>` : null}${props.prefix ? html`<span class="inline-flex">${read(props.prefix)}</span>` : null}<span>${read(children)}</span></span>`;
 }

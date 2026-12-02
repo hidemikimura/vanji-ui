@@ -1,0 +1,103 @@
+import { signal } from '@hidemikimura/vanji';
+import { describe, expect, test, vi } from 'vitest';
+import { matchText, normalizeText } from '../internal/text-match';
+import { $, render } from '../test-utils';
+import { Combobox, type ComboboxOption } from './combobox/combobox';
+
+const options: ComboboxOption[] = [
+  { value: 'tokyo', label: '東京', keywords: 'とうきょう tokyo', group: '関東' },
+  { value: 'chiba', label: '千葉', keywords: 'ちば', group: '関東' },
+  { value: 'osaka', label: '大阪', keywords: 'おおさか', group: '関西' },
+  { value: 'kyoto', label: '京都', keywords: 'きょうと', group: '関西', disabled: true },
+];
+const type = (input: HTMLInputElement, text: string) => {
+  input.value = text;
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+};
+const key = (el: Element, k: string) => el.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
+const visibleOptions = (host: HTMLElement) => [...host.querySelectorAll('[role=option]')].map(o => o.textContent?.replace('✓', '').trim());
+
+describe('text match', () => {
+  test('ignores width, case and kana differences', () => {
+    expect(normalizeText('ＴｏＫｙｏ　トウキョウ')).toBe('tokyoとうきょう');
+    expect(matchText('トウ', '東京', 'とうきょう')).toBe(true);
+    expect(matchText('ky', '東京', 'tokyo', 'starts-with')).toBe(false);
+    expect(matchText('', 'x')).toBe(true);
+  });
+});
+
+describe('Combobox', () => {
+  test('filters by keywords, groups results and selects with the keyboard', () => {
+    const value = signal('');
+    const onChange = vi.fn();
+    const host = render(() => Combobox({ options, value, onChange, label: '都道府県' }));
+    const input = $<HTMLInputElement>(host, 'input');
+    expect(input.getAttribute('role')).toBe('combobox');
+    type(input, 'きょう');
+    expect(input.getAttribute('aria-expanded')).toBe('true');
+    expect(visibleOptions(host)).toEqual(['東京', '京都']);
+    expect(host.querySelector('[role=presentation]')?.textContent).toBe('関東');
+    key(input, 'ArrowDown');
+    expect(input.getAttribute('aria-activedescendant')).toBe(host.querySelector('[role=option]')?.id);
+    key(input, 'ArrowDown');
+    expect(input.getAttribute('aria-activedescendant')).toBe(host.querySelector('[role=option]')?.id);
+    key(input, 'Enter');
+    expect(value()).toBe('tokyo');
+    expect(onChange).toHaveBeenCalledWith('tokyo', ['tokyo']);
+    expect(input.value).toBe('東京');
+    expect(input.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  test('shows the selected label from a signal and clears', () => {
+    const value = signal('osaka');
+    const host = render(() => Combobox({ options, value, clearable: true }));
+    const input = $<HTMLInputElement>(host, 'input');
+    expect(input.value).toBe('大阪');
+    $<HTMLButtonElement>(host, 'button[aria-label="選択を解除"]').click();
+    expect(value()).toBe('');
+    expect(input.value).toBe('');
+  });
+
+  test('multiple selection with chips, max items and Backspace', () => {
+    const values = signal<readonly string[]>([]);
+    const host = render(() => Combobox({ options, values, multiple: true, maxItems: 2 }));
+    const input = $<HTMLInputElement>(host, 'input');
+    input.click();
+    const click = (label: string) => ([...host.querySelectorAll<HTMLElement>('[role=option]')].find(o => o.textContent?.includes(label)) as HTMLElement).click();
+    click('東京');
+    click('大阪');
+    expect(values()).toEqual(['tokyo', 'osaka']);
+    expect(host.textContent).toContain('選べるのは 2 件までです');
+    click('千葉');
+    expect(values()).toEqual(['tokyo', 'osaka']);
+    expect(host.querySelectorAll('[role=list] button').length).toBe(2);
+    key(input, 'Backspace');
+    expect(values()).toEqual(['tokyo']);
+  });
+
+  test('creatable adds a new option', async () => {
+    const value = signal('');
+    const host = render(() => Combobox({ options, value, creatable: true }));
+    const input = $<HTMLInputElement>(host, 'input');
+    type(input, '北海道');
+    const create = [...host.querySelectorAll<HTMLElement>('[role=option]')].at(-1)!;
+    expect(create.textContent).toContain('「北海道」を追加');
+    create.click();
+    await Promise.resolve();
+    expect(value()).toBe('北海道');
+  });
+
+  test('load fetches options after a delay and aborts stale requests', async () => {
+    vi.useFakeTimers();
+    const load = vi.fn(async (q: string) => [{ value: q, label: `結果:${q}` }]);
+    const host = render(() => Combobox({ load, loadDelay: 100 }));
+    const input = $<HTMLInputElement>(host, 'input');
+    type(input, 'a');
+    type(input, 'ab');
+    await vi.advanceTimersByTimeAsync(100);
+    expect(load).toHaveBeenCalledTimes(1);
+    expect(load.mock.calls[0][0]).toBe('ab');
+    expect(visibleOptions(host)).toEqual(['結果:ab']);
+    vi.useRealTimers();
+  });
+});

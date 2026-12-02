@@ -38,3 +38,36 @@ export const hidePopover = (el: HTMLElement): void => {
 /** いま focus のある要素（あとで戻すため）。 */
 export const activeElement = (): HTMLElement | null =>
   document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
+
+/** popover を開閉し、状態を data-open にも書く（Popover API のない環境でも状態を読めるように）。 */
+export const setPopoverOpen = (el: HTMLElement, open: boolean): void => {
+  if (open) {
+    el.dataset.open = '';
+    showPopover(el);
+  } else {
+    delete el.dataset.open;
+    hidePopover(el);
+  }
+};
+export const isPopoverOpen = (el: HTMLElement): boolean => el.dataset.open !== undefined;
+
+const FOCUSABLE = 'a[href], button, input, select, textarea, summary, [tabindex], [contenteditable=""], [contenteditable="true"]';
+
+/** 中の最初の操作できる要素（autofocus を優先）に focus を移す。なければ fallback（既定は container 自身）。 */
+export function focusFirst(container: HTMLElement, fallback: HTMLElement = container): void {
+  const candidates = [...container.querySelectorAll<HTMLElement>(`[autofocus], ${FOCUSABLE}`)].filter(
+    el => !(el as HTMLButtonElement).disabled && el.tabIndex >= 0 && el !== container,
+  );
+  const target = candidates.find(el => el.hasAttribute('autofocus')) ?? candidates[0] ?? fallback;
+  target.focus();
+}
+
+/** 開いている間、スクロール・画面の大きさの変化で位置を直す。止める関数を返す。 */
+export function followLayout(update: () => void): () => void {
+  window.addEventListener('scroll', update, true);
+  window.addEventListener('resize', update);
+  return () => {
+    window.removeEventListener('scroll', update, true);
+    window.removeEventListener('resize', update);
+  };
+}

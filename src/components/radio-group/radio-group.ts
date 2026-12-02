@@ -59,14 +59,14 @@ export function RadioGroup(props: RadioGroupProps) {
         type="radio"
         class="peer sr-only"
         name=${name}
-        value=${o.value}
+        value=${read(o.value)}
         .checked=${read(props.value) === o.value}
         ?disabled=${disabled(o)}
         ?required=${flag(props.required)}
         @change=${onChange}
       />
       ${segmented
-        ? html`<span class=${cx(SEGMENT_ITEM, SEGMENT[size()])}>${o.label}</span>`
-        : html`<span class=${cx(CIRCLE, DOT[size()])} aria-hidden="true"><span class="invisible size-1.5 rounded-full bg-fg-on-primary"></span></span><span class="flex flex-col"><span class=${cx('select-none text-fg', TOGGLE_TEXT[size()])}>${o.label}</span>${o.description ? html`<span class="text-sm text-fg-muted">${o.description}</span>` : null}</span>`}
+        ? html`<span class=${cx(SEGMENT_ITEM, SEGMENT[size()])}>${read(o.label)}</span>`
+        : html`<span class=${cx(CIRCLE, DOT[size()])} aria-hidden="true"><span class="invisible size-1.5 rounded-full bg-fg-on-primary"></span></span><span class="flex flex-col"><span class=${cx('select-none text-fg', TOGGLE_TEXT[size()])}>${read(o.label)}</span>${o.description ? html`<span class="text-sm text-fg-muted">${read(o.description)}</span>` : null}</span>`}
     </label>`, { key: 'value' })}</div>`;
 }

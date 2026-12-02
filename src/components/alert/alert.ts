@@ -66,9 +66,9 @@ export function Alert(props: AlertProps = {}, children?: Content) {
     <span class=${cx('mt-0.5 inline-flex shrink-0', STATUS_ICON_COLORS[variant()])}>${icon()}</span>
     <div class="min-w-0 flex-1 text-sm">
       <span class="sr-only">${t(STATUS_LABELS[variant()])}: </span>
-      ${props.title ? html`<div class="font-semibold">${props.title}</div>` : null}
-      <div class=${props.title ? 'mt-1' : ''}>${children}</div>
-      ${props.actions ? html`<div class="mt-3 flex gap-2">${props.actions}</div>` : null}
+      ${props.title ? html`<div class="font-semibold">${read(props.title)}</div>` : null}
+      <div class=${props.title ? 'mt-1' : ''}>${read(children)}</div>
+      ${props.actions ? html`<div class="mt-3 flex gap-2">${read(props.actions)}</div>` : null}
     </div>
     ${props.dismissible ? html`<button type="button" class=${CLOSE} aria-label=${t('alert.dismiss')} @click=${dismiss}>${renderIcon(xMark, 'size-5')}</button>` : null}
   </div>`;

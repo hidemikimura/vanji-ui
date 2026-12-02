@@ -6,6 +6,12 @@
     "outDir": "dist/types",
     "rootDir": "src"
   },
-  "include": ["src"],
-  "exclude": ["src/**/*.test.ts", "src/test-utils.ts"]
+  "include": [
+    "src"
+  ],
+  "exclude": [
+    "src/**/*.test.ts",
+    "src/test-utils.ts",
+    "src/test-navigation.ts"
+  ]
 }

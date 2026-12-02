@@ -41,5 +41,5 @@ export function Stack(props: StackProps = {}, children?: Content) {
       props.wrap && 'flex-wrap',
       props.class,
     );
-  return html`<div class=${classes()} style=${`gap: ${gapValue(read(props.gap))}`}>${children}</div>`;
+  return html`<div class=${classes()} style=${`gap: ${gapValue(read(props.gap))}`}>${read(children)}</div>`;
 }

@@ -10,17 +10,17 @@ export default defineConfig({
     sourcemap: true,
     minify: false,
     lib: {
-      entry: { index: 'src/index.ts', 'icons/index': 'src/icons/index.ts' },
+      entry: { index: 'src/index.ts', 'icons/index': 'src/icons/index.ts', 'code-editor/index': 'src/code-editor/index.ts' },
       formats: ['es'],
     },
     rolldownOptions: {
-      external: [/^@hidemikimura\/vanji(\/.*)?$/],
+      external: [/^@hidemikimura\/vanji(\/.*)?$/, /^@codemirror\//],
       output: { preserveModules: true, preserveModulesRoot: 'src', entryFileNames: '[name].js' },
     },
   },
   test: {
     environment: 'jsdom',
     include: ['src/**/*.test.ts'],
-    coverage: { include: ['src/**/*.ts'], exclude: ['src/**/*.test.ts', 'src/test-utils.ts'] },
+    coverage: { include: ['src/**/*.ts'], exclude: ['src/**/*.test.ts', 'src/test-utils.ts', 'src/test-navigation.ts'] },
   },
 });

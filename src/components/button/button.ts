@@ -82,7 +82,7 @@ export function Button(props: ButtonProps = {}, children?: Content) {
   const ref = (el: HTMLElement) => props.ref?.(el);
   const spinner = () =>
     loading() ? html`<span class="inline-flex">${Spinner({ size: 'sm', decorative: true })}<span class="sr-only">${t('common.loading')}</span></span>` : null;
-  const inner = html`${spinner()}${props.prefix ? html`<span class="inline-flex">${props.prefix}</span>` : null}<span class="inline-flex items-center">${read(children)}</span>${props.suffix ? html`<span class="inline-flex">${props.suffix}</span>` : null}`;
+  const inner = html`${spinner()}${props.prefix ? html`<span class="inline-flex">${read(props.prefix)}</span>` : null}<span class="inline-flex items-center">${read(children)}</span>${props.suffix ? html`<span class="inline-flex">${read(props.suffix)}</span>` : null}`;
 
   if (props.href !== undefined) {
     const rel = props.rel ?? (props.target === '_blank' ? 'noopener' : undefined);

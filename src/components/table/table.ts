@@ -1,4 +1,4 @@
-import { computed, each, html } from '@hidemikimura/vanji';
+import { computed, each, html, onCleanup, signal } from '@hidemikimura/vanji';
 import { arrowDown, arrowUp, chevronUpDown } from '../../icons/heroicons';
 import { renderIcon } from '../../icons/render';
 import { t } from '../../internal/i18n';
@@ -6,6 +6,7 @@ import { cx, read, writeBack, type Content, type MaybeReactive } from '../../int
 import { Checkbox } from '../checkbox/checkbox';
 import { Spinner } from '../spinner/spinner';
 import { nextSort, type SortState } from './sort';
+import { rangeBetween, visibleRange, windowItems, type WindowItem } from './virtual';
 
 export type RowKey = string | number;
 
@@ -43,11 +44,18 @@ export interface TableProps<T> {
   selected?: MaybeReactive<readonly RowKey[]>;
   onSelectionChange?: (keys: RowKey[]) => void;
   onRowClick?: (row: T, event: MouseEvent) => void;
+  /**
+   * 1 行の高さ（px）。指定すると仮想スクロールになり、見えている行とその前後だけを描く（数万行でも軽い）。
+   * 行の高さはすべて同じで、長い文字は省略する。表の高さは maxHeight、見出しは上に固定される。
+   */
+  rowHeight?: number;
+  /** 表の最大の高さ（CSS の長さ）。仮想スクロールでは既定 var(--vj-table-max-height, 24rem)。 */
+  maxHeight?: string;
   class?: string;
 }
 
 const ALIGN = { start: 'text-left', center: 'text-center', end: 'text-right' } as const;
-const CELL = 'px-3 py-2 align-middle';
+const CELL = 'px-3 align-middle';
 const HEAD = 'px-3 py-2 text-left text-xs font-semibold text-fg-muted whitespace-nowrap bg-surface-muted';
 const SORT_BUTTON =
   'inline-flex items-center gap-1 rounded-sm font-[inherit] text-[length:inherit] cursor-pointer hover:text-fg outline outline-1 outline-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus';
@@ -69,9 +77,16 @@ export function Table<T>(props: TableProps<T>) {
     writeBack(props.selected, keys);
     props.onSelectionChange?.(keys);
   };
+  /** Shift を押しながら選ぶと、前に選んだ行からの範囲をまとめて付け外しする。 */
+  let anchor: RowKey | undefined;
+  let shiftPressed = false;
   const toggleRow = (key: RowKey, checked: boolean) => {
     const current = read(props.selected) ?? [];
-    setSelection(checked ? [...current.filter(k => k !== key), key] : current.filter(k => k !== key));
+    const keys = shiftPressed && anchor !== undefined ? rangeBetween(allKeys(), anchor, key) : [key];
+    shiftPressed = false;
+    anchor = key;
+    const without = current.filter(k => !keys.includes(k));
+    setSelection(checked ? [...without, ...keys] : without);
   };
   const allKeys = () => rows().map(keyOf);
   const allSelected = () => allKeys().length > 0 && allKeys().every(key => selected().has(key));
@@ -97,32 +112,102 @@ export function Table<T>(props: TableProps<T>) {
   const cellContent = (column: TableColumn<T>, row: T): Content =>
     column.cell ? column.cell(row) : ((row as Record<string, unknown>)[column.key] as Content);
 
+  const virtual = props.rowHeight !== undefined && props.rowHeight > 0;
+  const rowHeight = props.rowHeight ?? 0;
+  const sticky = props.stickyHeader || virtual;
+  const scrollTop = signal(0);
+  const viewport = signal(0);
+  const range = computed(() => (virtual ? visibleRange(rows().length, rowHeight, scrollTop(), viewport()) : { start: 0, end: rows().length }));
+  /** フォーカスのある行（範囲の外へスクロールしても描いておく）。 */
+  const focusedKey = signal<string | undefined>(undefined);
+  // 行の入れ物は、同じ行・同じ位置なら同じものを使い回す（変わると、その行の中身を作り直すことになるため）
+  let itemCache = new Map<T, WindowItem<T>>();
+  const items = computed(() => {
+    const list = rows();
+    const next = new Map<T, WindowItem<T>>();
+    const rowItem = (row: T, index: number): WindowItem<T> => {
+      const cached = itemCache.get(row);
+      const item = cached?.kind === 'row' && cached.index === index ? cached : { kind: 'row' as const, key: `r:${String(keyOf(row))}`, row, index };
+      next.set(row, item);
+      return item;
+    };
+    const key = focusedKey();
+    const focusedIndex = key === undefined ? undefined : list.findIndex(row => String(keyOf(row)) === key);
+    const result = virtual ? windowItems(list, range(), rowHeight, focusedIndex, rowItem) : list.map(rowItem);
+    itemCache = next;
+    return result;
+  });
+  const rowOf = (item: WindowItem<T>) => (item as Extract<WindowItem<T>, { kind: 'row' }>).row;
+  const indexOf = (item: WindowItem<T>) => (item as Extract<WindowItem<T>, { kind: 'row' }>).index;
+  const onFocusIn = (event: FocusEvent) => {
+    const tr = (event.target as Element).closest?.('tr[data-key]') as HTMLElement | null;
+    focusedKey.set(tr?.dataset.key);
+  };
+  const onFocusOut = (event: FocusEvent) => {
+    const next = event.relatedTarget as Element | null;
+    if (!next?.closest?.('tbody')) focusedKey.set(undefined);
+  };
+
+  let scroller!: HTMLElement;
+  let frame = 0;
+  const onScroll = () => {
+    if (!virtual || frame) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      scrollTop.set(scroller.scrollTop);
+    });
+  };
+  if (virtual) {
+    onCleanup(() => cancelAnimationFrame(frame));
+    if (typeof ResizeObserver === 'function') {
+      const observer = new ResizeObserver(() => viewport.set(scroller.clientHeight));
+      queueMicrotask(() => scroller && observer.observe(scroller));
+      onCleanup(() => observer.disconnect());
+    }
+  }
+  /** 行の上の区切り線（border だと行の高さが変わるので、影で描く）。 */
+  const rowClass = (row: T, index: number) =>
+    cx(
+      index > 0 && '[&>td]:shadow-[inset_0_1px_0_0_var(--vj-color-ring-divider)]',
+      props.striped && index % 2 === 1 && 'bg-surface-muted',
+      props.onRowClick && 'cursor-pointer hover:bg-item-hover',
+      selected().has(keyOf(row)) && 'bg-surface-accent',
+    );
+  const cellClass = (column: TableColumn<T>) => cx(CELL, virtual ? 'overflow-hidden text-ellipsis whitespace-nowrap py-0' : 'py-2', column.align && ALIGN[column.align]);
+
   const headerCell = (column: TableColumn<T>) => html`<th
     scope="col"
-    class=${cx(HEAD, column.align && ALIGN[column.align], props.stickyHeader && 'sticky top-0 z-(--vj-z-sticky)')}
-    style=${column.width ? `width: ${column.width}` : null}
+    class=${cx(HEAD, column.align && ALIGN[column.align], sticky && 'sticky top-0 z-(--vj-z-sticky)')}
     aria-sort=${ariaSort(column)}
   >${column.sortable ? html`<button type="button" class=${SORT_BUTTON} @click=${() => onSortClick(column)}>${column.header}${sortIcon(column)}</button>` : column.header}</th>`;
 
   const selectHeader = props.selectable
-    ? html`<th scope="col" class=${cx(HEAD, 'w-10', props.stickyHeader && 'sticky top-0 z-(--vj-z-sticky)')}>${Checkbox({ checked: () => allSelected(), indeterminate: () => someSelected(), label: () => t('table.selectAll'), onChange: toggleAll })}</th>`
+    ? html`<th scope="col" class=${cx(HEAD, sticky && 'sticky top-0 z-(--vj-z-sticky)')}>${Checkbox({ checked: () => allSelected(), indeterminate: () => someSelected(), label: () => t('table.selectAll'), onChange: toggleAll })}</th>`
     : null;
 
-  return html`<div class=${cx('vj-table relative overflow-auto rounded-card bg-surface ring-1 ring-inset ring-line-card', props.class)} aria-busy=${loading() ? 'true' : null}>
-    <table class="w-full border-collapse text-sm text-fg" aria-label=${props.label ?? null}>
+  return html`<div
+    class=${cx('vj-table relative overflow-auto rounded-card bg-surface ring-1 ring-inset ring-line-card', props.class)}
+    style=${virtual || props.maxHeight ? `max-height: ${props.maxHeight ?? 'var(--vj-table-max-height, 24rem)'}` : null}
+    aria-busy=${loading() ? 'true' : null}
+    data-virtual=${virtual ? '' : null}
+    ref=${(el: HTMLElement) => (scroller = el)}
+    @scroll=${onScroll}
+  >
+    <table class=${cx('w-full border-collapse text-sm text-fg', virtual && 'table-fixed')} aria-label=${props.label ?? null} aria-rowcount=${String(rows().length + 1)}>
+      <colgroup>${props.selectable ? html`<col style="width: 2.75rem" />` : null}${props.columns.map(column => html`<col style=${column.width ? `width: ${column.width}` : null} />`)}</colgroup>
       <thead class="shadow-[inset_0_-1px_0_0_var(--vj-color-ring-divider)]">
-        <tr>${selectHeader}${each(columns(), column => headerCell(column), { key: 'key' })}</tr>
+        <tr aria-rowindex="1">${selectHeader}${each(columns(), column => headerCell(column), { key: 'key' })}</tr>
       </thead>
-      <tbody>${each(rows(), row => html`<tr
-          class=${cx(
-            'border-t border-line-divider first:border-t-0',
-            props.striped && 'even:bg-surface-muted',
-            props.onRowClick && 'cursor-pointer hover:bg-item-hover',
-            selected().has(keyOf(row)) && 'bg-surface-accent',
-          )}
-          aria-selected=${props.selectable ? String(selected().has(keyOf(row))) : null}
-          @click=${(event: MouseEvent) => props.onRowClick?.(row, event)}
-        >${props.selectable ? html`<td class=${cx(CELL, 'w-10')} @click=${(event: MouseEvent) => event.stopPropagation()}>${Checkbox({ checked: () => selected().has(keyOf(row)), label: () => t('table.selectRow', { name: rowName(row) }), onChange: checked => toggleRow(keyOf(row), checked) })}</td>` : null}${each(columns(), column => html`<td class=${cx(CELL, column.align && ALIGN[column.align])}>${cellContent(column, row)}</td>`, { key: 'key' })}</tr>`, { key: keyOf })}${rows().length === 0 && !loading() ? html`<tr><td colspan=${columnCount} class="px-4 py-8 text-center text-sm text-fg-muted">${props.empty ?? t('table.empty')}</td></tr>` : null}</tbody>
+      <tbody @focusin=${onFocusIn} @focusout=${onFocusOut}>${each(items(), item =>
+        item.kind === 'gap'
+          ? html`<tr aria-hidden="true" style=${`height: ${item.height}px`}><td colspan=${columnCount} class="p-0"></td></tr>`
+          : html`<tr
+          data-key=${String(keyOf(rowOf(item)))}
+          class=${rowClass(rowOf(item), indexOf(item))}
+          style=${virtual ? `height: ${rowHeight}px` : null}
+          aria-rowindex=${String(indexOf(item) + 2)}
+          @click=${(event: MouseEvent) => props.onRowClick?.(rowOf(item), event)}
+        >${props.selectable ? html`<td class=${cx(CELL, virtual ? 'py-0' : 'py-2')} @click=${(event: MouseEvent) => ((shiftPressed = event.shiftKey), event.stopPropagation())}>${Checkbox({ checked: () => selected().has(keyOf(rowOf(item))), label: () => t('table.selectRow', { name: rowName(rowOf(item)) }), onChange: checked => toggleRow(keyOf(rowOf(item)), checked) })}</td>` : null}${each(columns(), column => html`<td class=${cellClass(column)}>${cellContent(column, rowOf(item))}</td>`, { key: 'key' })}</tr>`, { key: 'key' })}${rows().length === 0 && !loading() ? html`<tr><td colspan=${columnCount} class="px-4 py-8 text-center text-sm text-fg-muted">${props.empty ?? t('table.empty')}</td></tr>` : null}</tbody>
     </table>
     ${loading() ? html`<div class="pointer-events-none absolute inset-0 grid place-items-center bg-surface/60">${Spinner({ size: 'lg', variant: 'primary' })}</div>` : null}
   </div>`;

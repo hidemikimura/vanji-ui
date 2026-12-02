@@ -126,12 +126,12 @@ describe('Tooltip', () => {
   });
 
   test('position flips to the other side when there is no room', () => {
-    const anchor = { top: 4, bottom: 24, left: 100, right: 140, width: 40, height: 20 };
+    const anchor = { top: 4, left: 100, width: 40, height: 20 };
     const viewport = { width: 800, height: 600 };
     const pos = tooltipPosition(anchor, { width: 60, height: 20 }, 'top', viewport);
     expect(pos.top).toBe(30);
     expect(pos.left).toBe(90);
-    const right = tooltipPosition({ ...anchor, top: 300, bottom: 320 }, { width: 60, height: 20 }, 'right', viewport);
+    const right = tooltipPosition({ ...anchor, top: 300 }, { width: 60, height: 20 }, 'right', viewport);
     expect(right.left).toBe(146);
   });
 });

@@ -1,0 +1,186 @@
+import { computed, each, effect, html, onCleanup, signal } from '@hidemikimura/vanji';
+import { magnifyingGlass } from '../../icons/heroicons';
+import { renderIcon } from '../../icons/render';
+import { t } from '../../internal/i18n';
+import { cx, isWritable, read, uid, type Content, type MaybeReactive } from '../../internal/props';
+import { matchText, normalizeText } from '../../internal/text-match';
+import { modal } from '../dialog/dialog';
+
+export interface Command {
+  value: string;
+  label: string;
+  /** 読みなど、検索で一致させる追加の語。 */
+  keywords?: string;
+  group?: string;
+  icon?: Content;
+  /** 表示するショートカット（'⌘K' など。押しても動かない）。 */
+  shortcut?: string;
+  /** 選ぶとこのアドレスへ移動する。 */
+  href?: string;
+  disabled?: boolean;
+  onSelect?: () => void;
+}
+
+export interface CommandPaletteProps {
+  /** 開いているか。書き込めるシグナルを渡すと双方向。 */
+  open: MaybeReactive<boolean>;
+  commands?: MaybeReactive<readonly Command[]>;
+  /** サーバーで探す。入力が止まってから呼ぶ。 */
+  load?: (query: string, signal: AbortSignal) => readonly Command[] | Promise<readonly Command[]>;
+  loadDelay?: number;
+  loadMinLength?: number;
+  /** 開閉のショートカット（'mod+k' など。mod は macOS で ⌘、ほかで Ctrl）。 */
+  hotkey?: string;
+  label?: string;
+  placeholder?: string;
+  /** 選ばれたとき。false を返すと閉じない・移動しない。 */
+  onSelect?: (value: string, command: Command) => boolean | void;
+  /** href の移動の仕方（ルーターと組み合わせるとき）。既定は location.assign。 */
+  navigate?: (href: string) => void;
+}
+
+const LOOK = {
+  dialog: 'vj-command-palette mx-auto mt-[12dvh] mb-auto w-[min(calc(100vw-2rem),36rem)] max-w-none overflow-visible border-0 bg-transparent p-0 text-fg backdrop:bg-backdrop',
+  panel: 'flex max-h-[min(32rem,70dvh)] flex-col overflow-hidden bg-surface-overlay shadow-overlay ring-1 ring-inset ring-line [border-radius:var(--vj-radius-overlay)]',
+  body: 'flex min-h-0 flex-col',
+};
+const OPTION = 'flex cursor-pointer items-center gap-3 rounded-md px-3 py-2 text-sm select-none';
+const DEFAULT_LOAD_DELAY = 250;
+const isMac = () => typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
+
+/** 'mod+k' のような指定にキーが合うか。 */
+export function matchesHotkey(hotkey: string, event: Pick<KeyboardEvent, 'key' | 'metaKey' | 'ctrlKey' | 'altKey' | 'shiftKey'>, mac = isMac()): boolean {
+  const parts = hotkey.toLowerCase().split('+').map(p => p.trim());
+  const keyName = parts.at(-1);
+  const has = (name: string) => parts.includes(name);
+  const mod = has('mod');
+  const wantMeta = has('meta') || (mod && mac);
+  const wantCtrl = has('ctrl') || (mod && !mac);
+  return event.key.toLowerCase() === keyName && event.metaKey === wantMeta && event.ctrlKey === wantCtrl && event.altKey === has('alt') && event.shiftKey === has('shift');
+}
+
+/** 名前の先頭に一致するものを先に並べる。 */
+export function rankCommands(commands: readonly Command[], query: string): Command[] {
+  const q = normalizeText(query);
+  const hits = commands.filter(c => matchText(query, c.label, c.keywords));
+  if (!q) return hits;
+  const starts = (c: Command) => normalizeText(c.label).startsWith(q);
+  return [...hits.filter(starts), ...hits.filter(c => !starts(c))];
+}
+
+/** コマンドパレット。どこからでも、ページや操作を名前で探して実行する。 */
+export function CommandPalette(props: CommandPaletteProps) {
+  const id = uid('command');
+  const open = isWritable<boolean>(props.open) ? props.open : signal(!!read(props.open));
+  const query = signal('');
+  const active = signal(0);
+  const loaded = signal<readonly Command[] | null>(null);
+  const loading = signal(false);
+  const loadError = signal(false);
+  const results = computed(() => (props.load ? [...(loaded() ?? [])] : rankCommands(read(props.commands) ?? [], query())));
+  const enabled = () => results().filter(c => !c.disabled);
+  const optionId = (command: Command) => `${id}-${results().indexOf(command)}`;
+  let input!: HTMLInputElement;
+
+  const run = (command: Command | undefined) => {
+    if (!command || command.disabled) return;
+    command.onSelect?.();
+    if (props.onSelect?.(command.value, command) === false) return;
+    open.set(false);
+    if (command.href) (props.navigate ?? (href => location.assign(href)))(command.href);
+  };
+  const move = (delta: number) => {
+    const list = enabled();
+    if (!list.length) return;
+    const current = list.indexOf(results()[active()]);
+    const next = list[(current + delta + list.length) % list.length];
+    active.set(results().indexOf(next));
+    document.getElementById(optionId(next))?.scrollIntoView?.({ block: 'nearest' });
+  };
+  const onKeydown = (event: KeyboardEvent) => {
+    if (event.isComposing) return;
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      move(event.key === 'ArrowDown' ? 1 : -1);
+    } else if (event.key === 'Enter') {
+      event.preventDefault();
+      run(results()[active()]);
+    }
+  };
+
+  if (props.hotkey) {
+    const hotkey = props.hotkey;
+    const onDocumentKeydown = (event: KeyboardEvent) => {
+      if (!matchesHotkey(hotkey, event)) return;
+      event.preventDefault();
+      open.set(!open());
+    };
+    document.addEventListener('keydown', onDocumentKeydown);
+    onCleanup(() => document.removeEventListener('keydown', onDocumentKeydown));
+  }
+  if (props.load) {
+    const load = props.load;
+    effect(() => {
+      const q = query();
+      if (!open()) return;
+      if (q.length < (props.loadMinLength ?? 0)) return loaded.set([]);
+      const controller = new AbortController();
+      const timer = setTimeout(() => {
+        loading.set(true);
+        loadError.set(false);
+        Promise.resolve(load(q, controller.signal)).then(
+          list => !controller.signal.aborted && (loaded.set(list), loading.set(false), active.set(0)),
+          () => !controller.signal.aborted && (loadError.set(true), loading.set(false)),
+        );
+      }, props.loadDelay ?? DEFAULT_LOAD_DELAY);
+      onCleanup(() => (clearTimeout(timer), controller.abort()));
+    });
+  }
+  // 開くたびに検索語を空にし、最初の候補を選ぶ
+  effect(() => {
+    if (!open()) return;
+    query.set('');
+    active.set(0);
+    queueMicrotask(() => input?.focus());
+  });
+
+  const groupHeading = (command: Command) => {
+    const list = results();
+    const index = list.indexOf(command);
+    return command.group && list[index - 1]?.group !== command.group ? command.group : '';
+  };
+  const status = () => (loading() ? t('combobox.loading') : loadError() ? t('commandPalette.loadError') : !results().length ? t('commandPalette.empty') : '');
+
+  const body = html`<div class="flex min-h-0 flex-col">
+    <div class="flex items-center gap-2 border-b border-line-divider px-4">
+      <span class="text-fg-muted">${renderIcon(magnifyingGlass, 'size-5')}</span>
+      <input
+        class="h-12 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-fg-placeholder"
+        role="combobox"
+        aria-expanded="true"
+        aria-controls=${`${id}-list`}
+        aria-autocomplete="list"
+        aria-activedescendant=${results()[active()] ? optionId(results()[active()]) : null}
+        aria-label=${props.label ?? t('commandPalette.label')}
+        placeholder=${props.placeholder ?? t('commandPalette.placeholder')}
+        autocomplete="off"
+        .value=${query()}
+        ref=${(el: HTMLInputElement) => (input = el)}
+        @input=${(e: Event) => (query.set((e.target as HTMLInputElement).value), active.set(0))}
+        @keydown=${onKeydown}
+      />
+    </div>
+    <div id=${`${id}-list`} role="listbox" aria-label=${props.label ?? t('commandPalette.label')} class="min-h-0 flex-1 overflow-auto p-2">${each(results(), command => html`<div class="contents">${groupHeading(command) ? html`<div role="presentation" class="px-3 pt-2 pb-1 text-xs font-semibold text-fg-muted">${groupHeading(command)}</div>` : null}<div
+        role="option"
+        id=${optionId(command)}
+        aria-selected=${results()[active()] === command ? 'true' : 'false'}
+        aria-disabled=${command.disabled ? 'true' : null}
+        class=${cx(OPTION, results()[active()] === command ? 'bg-surface-accent text-fg-accent' : 'text-fg', command.disabled && 'cursor-not-allowed opacity-(--vj-opacity-disabled)')}
+        @click=${() => run(command)}
+        @pointermove=${() => !command.disabled && results()[active()] !== command && active.set(results().indexOf(command))}
+      >${command.icon ? html`<span class="inline-flex shrink-0 text-fg-muted">${command.icon}</span>` : null}<span class="min-w-0 flex-1 truncate">${read(command.label)}</span>${command.shortcut ? html`<kbd class="rounded bg-surface-sunken px-1.5 font-mono text-xs text-fg-muted">${command.shortcut}</kbd>` : null}<span class="text-xs text-fg-muted" aria-hidden="true">${results()[active()] === command ? (command.href ? t('commandPalette.navigate') : t('commandPalette.run')) : ''}</span></div></div>`, { key: 'value' })}<p class=${status() ? 'm-0 px-3 py-6 text-center text-sm text-fg-muted' : 'hidden'}>${status()}</p></div>
+    <span class="sr-only" role="status" aria-live="polite">${results().length ? t('commandPalette.results', { count: results().length }) : ''}</span>
+  </div>`;
+
+  return modal({ open, label: props.label ?? t('commandPalette.label'), hideCloseButton: true }, body, LOOK);
+}

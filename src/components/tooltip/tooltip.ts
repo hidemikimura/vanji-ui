@@ -1,5 +1,6 @@
 import { effect, html, onCleanup, signal } from '@hidemikimura/vanji';
 import { hidePopover, showPopover } from '../../internal/overlay';
+import { floatingPosition, placeFloating, type Box } from '../../internal/position';
 import { cx, read, uid, type Content, type MaybeReactive } from '../../internal/props';
 
 export type TooltipPlacement = 'top' | 'bottom' | 'left' | 'right';
@@ -15,35 +16,15 @@ export interface TooltipProps {
 }
 
 const GAP = 6;
-const MARGIN = 8;
 const HIDE_DELAY = 120;
 const POPUP =
   'vj-tooltip pointer-events-auto fixed m-0 border-0 px-2.5 py-1.5 text-xs font-medium leading-5 shadow-md [background-color:var(--vj-tooltip-bg,var(--vj-color-surface-inverse))] [color:var(--vj-tooltip-text,var(--vj-color-text-on-primary))] outline outline-1 outline-transparent [border-radius:var(--vj-tooltip-radius,var(--vj-radius-md))]';
 
-type Rect = Pick<DOMRect, 'top' | 'left' | 'right' | 'bottom' | 'width' | 'height'>;
-
 /** トリガーの周りに、画面からはみ出さない位置を計算する（入らなければ反対側へ）。 */
-export function tooltipPosition(anchor: Rect, popup: { width: number; height: number }, placement: TooltipPlacement, viewport: { width: number; height: number }) {
-  const opposite: Record<TooltipPlacement, TooltipPlacement> = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' };
-  const at = (side: TooltipPlacement) => {
-    switch (side) {
-      case 'top':
-        return { top: anchor.top - popup.height - GAP, left: anchor.left + (anchor.width - popup.width) / 2 };
-      case 'bottom':
-        return { top: anchor.bottom + GAP, left: anchor.left + (anchor.width - popup.width) / 2 };
-      case 'left':
-        return { top: anchor.top + (anchor.height - popup.height) / 2, left: anchor.left - popup.width - GAP };
-      case 'right':
-        return { top: anchor.top + (anchor.height - popup.height) / 2, left: anchor.right + GAP };
-    }
-  };
-  const fits = (p: { top: number; left: number }) =>
-    p.top >= MARGIN && p.left >= MARGIN && p.top + popup.height <= viewport.height - MARGIN && p.left + popup.width <= viewport.width - MARGIN;
-  const first = at(placement);
-  const chosen = fits(first) ? first : fits(at(opposite[placement])) ? at(opposite[placement]) : first;
-  const clamp = (value: number, size: number, max: number) => Math.min(Math.max(value, MARGIN), Math.max(MARGIN, max - size - MARGIN));
-  return { top: clamp(chosen.top, popup.height, viewport.height), left: clamp(chosen.left, popup.width, viewport.width) };
-}
+export const tooltipPosition = (anchor: Box, popup: { width: number; height: number }, placement: TooltipPlacement, viewport: { width: number; height: number }) => {
+  const { top, left } = floatingPosition(anchor, popup, placement, viewport, GAP);
+  return { top, left };
+};
 
 /** 補足の説明を、マウスを重ねる・フォーカスしたときに出す。`Tooltip({ text: '削除' }, Button({ iconOnly: true, … }))` */
 export function Tooltip(props: TooltipProps, trigger: Content) {
@@ -99,10 +80,7 @@ export function Tooltip(props: TooltipProps, trigger: Content) {
       return;
     }
     showPopover(popup);
-    const anchor = (target() ?? wrapper).getBoundingClientRect();
-    const pos = tooltipPosition(anchor, popup.getBoundingClientRect(), props.placement ?? 'top', { width: window.innerWidth, height: window.innerHeight });
-    popup.style.top = `${pos.top}px`;
-    popup.style.left = `${pos.left}px`;
+    placeFloating(popup, target() ?? wrapper, props.placement ?? 'top', GAP);
   });
 
   const node = html`<span

@@ -1,6 +1,6 @@
 {
   "name": "@hidemikimura/vanji-ui",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "管理画面向け UI コンポーネントライブラリ（vanji + Tailwind CSS v4）。jimble-ui の vanji 版",
   "license": "MIT",
   "author": "hidemikimura",
@@ -19,6 +19,10 @@
     "./icons": {
       "types": "./dist/types/icons/index.d.ts",
       "default": "./dist/icons/index.js"
+    },
+    "./code-editor": {
+      "types": "./dist/types/code-editor/index.d.ts",
+      "default": "./dist/code-editor/index.js"
     },
     "./style.css": "./dist/vanji-ui.css",
     "./package.json": "./package.json"
@@ -53,9 +57,23 @@
     "prepublishOnly": "npm run typecheck && npm test && npm run build"
   },
   "peerDependencies": {
-    "@hidemikimura/vanji": ">=0.1.0 <0.2.0"
+    "@hidemikimura/vanji": ">=0.1.0 <0.2.0",
+    "@codemirror/autocomplete": "^6.0.0",
+    "@codemirror/commands": "^6.0.0",
+    "@codemirror/lang-html": "^6.0.0",
+    "@codemirror/lang-json": "^6.0.0",
+    "@codemirror/language": "^6.0.0",
+    "@codemirror/state": "^6.0.0",
+    "@codemirror/view": "^6.0.0"
   },
   "devDependencies": {
+    "@codemirror/autocomplete": "^6.20.4",
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/lang-html": "^6.4.12",
+    "@codemirror/lang-json": "^6.0.2",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.2",
     "@hidemikimura/vanji": "^0.1.0",
     "@tailwindcss/cli": "^4.3.5",
     "@tailwindcss/vite": "^4.3.5",
@@ -65,5 +83,28 @@
     "typescript": "^5.9.3",
     "vite": "^8.4.0",
     "vitest": "^5.1.2"
+  },
+  "peerDependenciesMeta": {
+    "@codemirror/autocomplete": {
+      "optional": true
+    },
+    "@codemirror/commands": {
+      "optional": true
+    },
+    "@codemirror/lang-html": {
+      "optional": true
+    },
+    "@codemirror/lang-json": {
+      "optional": true
+    },
+    "@codemirror/language": {
+      "optional": true
+    },
+    "@codemirror/state": {
+      "optional": true
+    },
+    "@codemirror/view": {
+      "optional": true
+    }
   }
 }

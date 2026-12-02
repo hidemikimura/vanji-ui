@@ -39,30 +39,68 @@ mount(App, document.getElementById('app')!);
 
 ## 部品
 
+jimble-ui のすべての部品（46 種）があります。
+
+### 枠組み・ナビゲーション
+
 | 部品 | 例 |
 | --- | --- |
-| `Button` | `Button({ variant: 'danger', loading: saving, onClick }, '削除')`。`href` でリンク、`iconOnly` + `label` でアイコンだけ |
-| `Badge` | `Badge({ variant: 'success', dot: true }, '公開中')` |
-| `Card` | `Card({ header, footer, stickyHeader }, body)` |
-| `Stack` / `Grid` | `Stack({ direction: 'horizontal', gap: 2 }, [a, b])`、`Grid({ minColumnWidth: '14rem' }, items)`（gap は 4px の何倍か） |
-| `Icon` | `Icon({ icon: home })`、または `registerIcons([home])` のあと `Icon({ name: 'home' })`。アイコンは `@hidemikimura/vanji-ui/icons`（Heroicons 105 個） |
-| `Spinner` | `Spinner({ size: 'lg', variant: 'primary' })` |
-| `Alert` | `Alert({ variant: 'warning', title, actions, dismissible: true }, body)` |
-| `Field` | `Field({ label, hint, error, required }, f => Input({ ...f, value }))`。ラベル・説明・誤りを `for` / `aria-describedby` / `aria-invalid` で結び付ける |
-| `Input` / `Textarea` | `Input({ value, type: 'email', prefix, suffix })`、`Textarea({ value, autosize: true })` |
-| `Select` | `Select({ value, options: [{ value, label }], placeholder: true })`（ネイティブの `<select>`） |
-| `Checkbox` / `Switch` | `Checkbox({ checked, indeterminate }, '同意する')`、`Switch({ checked }, '通知')` |
-| `RadioGroup` | `RadioGroup({ value, options, orientation: 'horizontal', appearance: 'segmented' })` |
+| `AppShell` | `AppShell({ header, sidebar: ({ compact }) => SidebarNav({ items, compact }), banner, sidebarCollapsible: true }, main)`。48rem 未満ではサイドバーがドロワーになる |
+| `SidebarNav` | `SidebarNav({ items: [{ label, href, icon }, { label, items: [...] }], current: () => location.pathname })` |
+| `createRouter` / `RouterView` | `const router = createRouter({ routes: [{ path: '/users/:id', load, render, title }] })`、`RouterView(router)`。Navigation API。同じオリジンのリンク・戻る・進むをアプリの中の移動にし、`load` の中止・タイトル・フォーカス・スクロールの復元（戻る・進む・リロード）、`setQuery`、`scrollContainer`、古いチャンクの自動復旧 |
+| `PageHeader` / `Breadcrumb` | `PageHeader({ heading, description, breadcrumb: Breadcrumb({ items }), actions })` |
 | `Tabs` | `Tabs({ value, items: [{ value, label, panel }] })`。矢印キー・Home / End、`activation: 'manual'` |
-| `Table` | `Table({ columns, rows, sort, selectable: true, selected })`。並べ替えは `sortRows(rows, sort)` |
-| `Dialog` | `Dialog({ open, heading, footer, onCloseRequest }, body)`。ネイティブの `<dialog>`。Esc・背景・閉じるボタンで `open` に false が書かれる |
+| `Pagination` | `Pagination({ page, total, pageSize })`。`hrefTemplate: '?page={page}'` でリンク |
+| `Stepper` | `Stepper({ steps, value, navigable: true, onChange })`（狭いと縦に並ぶ） |
+| `Stack` / `Grid` | `Stack({ direction: 'horizontal', gap: 2 }, [a, b])`、`Grid({ minColumnWidth: '14rem' }, items)`（gap は 4px の何倍か） |
+
+### 表示
+
+| 部品 | 例 |
+| --- | --- |
+| `Card` | `Card({ header, footer, stickyHeader }, body)` |
+| `Badge` / `Tag` | `Badge({ variant: 'success', dot: true }, '公開中')`、`TagGroup({ label }, tags.map(t => Tag({ removable: true, onRemove }, t)))` |
+| `Avatar` / `AvatarGroup` | `Avatar({ name: '山田 太郎', src })`、`AvatarGroup({ people, max: 3 })` |
+| `Alert` / `Banner` | `Alert({ variant: 'warning', title, actions, dismissible: true }, body)`、`Banner({ variant: 'danger' }, '障害が発生しています')` |
 | `toast` | `toast.success('保存しました')`、`toast({ message, action: { label: '元に戻す', onClick } })` |
+| `Progress` / `Spinner` / `Skeleton` | `Progress({ value, label, showValue: true })`（value なしで不確定）、`Skeleton({ lines: 3 })` |
+| `EmptyState` | `EmptyState({ heading, description, icon, actions })` |
+| `DescriptionList` | `DescriptionList({ items: [{ label: '名前', value: '山田' }] })` |
+| `Table` | `Table({ columns, rows, sort, selectable: true, selected })`。並べ替えは `sortRows(rows, sort)`。Shift + クリックで範囲を選ぶ。`rowHeight: 40` で仮想スクロール（見えている行とその前後だけを描くので、数万行でも軽い。見出しは固定、表の高さは `maxHeight` か `--vj-table-max-height`） |
+| `Tree` | `Tree({ nodes, selection: 'multiple', values, onExpand })`（WAI-ARIA tree。`lazy` の子は `onExpand` で読み込む）。`checkedValues: 'leaves'` で子の無い項目だけを値にする |
+| `Kanban` | `Kanban({ columns, cards, renderCard, onMove })`。ドラッグ（タッチは長押し）・移動ボタン・Alt + 矢印キー |
+| `Icon` | `Icon({ icon: home })`、または `registerIcons([home])` のあと `Icon({ name: 'home' })`。アイコンは `@hidemikimura/vanji-ui/icons`（Heroicons 105 個） |
+
+### 入力
+
+| 部品 | 例 |
+| --- | --- |
+| `Field` | `Field({ label, hint, error, required }, f => Input({ ...f, value }))`。ラベル・説明・誤りを `for` / `aria-describedby` / `aria-invalid` で結び付ける |
+| `Button` | `Button({ variant: 'danger', loading: saving, onClick }, '削除')`。`href` でリンク、`iconOnly` + `label` でアイコンだけ |
+| `Input` / `Textarea` | `Input({ value, type: 'email', prefix, suffix })`、`Textarea({ value, autosize: true })` |
+| `Select` | `Select({ value, options, placeholder: true })`（ネイティブの `<select>`） |
+| `Combobox` | `Combobox({ value, options: [{ value, label, keywords, group }], clearable: true })`。`multiple`・`maxItems`・`creatable`・`load`（サーバー検索）。`reorderable` でチップを並べ替え（ドラッグ・Alt + ← →）。かな・全角半角を区別しない |
+| `Checkbox` / `Switch` / `RadioGroup` | `Checkbox({ checked, indeterminate }, '同意する')`、`RadioGroup({ value, options, appearance: 'segmented' })` |
+| `DateInput` | `DateInput({ value })`・`range: true`・`time: true`・`months: 2`・`min` / `max`。`2026/9/29`・`20260929`・`2026年9月29日` でも入力できる。カレンダーの見出しで年・月を直接選べる。`Calendar` 単体もある |
+| `ColorInput` | `ColorInput({ value, alpha: true, presets })`（`#rrggbb`。色相・彩度・明度のスライダー） |
+| `FileInput` | `FileInput({ files, multiple: true, accept: '.pdf,image/*', maxSize, preview: true, upload })`。`upload` で進捗・中止・再試行。`multiple` ならフォルダーのドロップで中のファイルを `docs/a.pdf` のような相対パスで追加（隠しファイルは除く） |
+| `DualListbox` | `DualListbox({ options, values, moveAll: true, reorderable: true })`。右の一覧はドラッグ・Alt + ↑↓・「上へ」「下へ」で並べ替え |
+| `CodeEditor` | `import { CodeEditor } from '@hidemikimura/vanji-ui/code-editor'`。`CodeEditor({ value, language: 'json', variables: [{ name }] })`。CodeMirror 6（`@codemirror/*` を別に入れる） |
+
+### オーバーレイ
+
+| 部品 | 例 |
+| --- | --- |
+| `Dialog` / `Drawer` | `Dialog({ open, heading, footer, onCloseRequest }, body)`、`Drawer({ open, placement: 'start' }, body)`。ネイティブの `<dialog>` |
+| `Popover` | `Popover({ trigger: Button({}, '絞り込み'), heading }, body)` |
+| `DropdownMenu` | `DropdownMenu({ trigger, items: [{ value, label }, { separator: true }, { label, items: [...] }], onSelect })`（サブメニュー・文字の頭で移動） |
 | `Tooltip` | `Tooltip({ text: '削除' }, Button({ iconOnly: true, label: '削除' }, icon))` |
+| `CommandPalette` | `CommandPalette({ open, commands, hotkey: 'mod+k', navigate: href => router.navigate(href) })` |
 
 ### 規約
 
-- **props の値は「固定値」か「シグナル / getter」**（`MaybeReactive<T>`）。シグナルを渡すと、その部分だけが更新されます。部品の関数は 1 回しか実行されません（vanji の規則どおり）
-- **双方向**: `value` / `checked` / `open` / `selected` / `sort` に `signal()` を渡すと、操作に合わせて部品が書き換えます。読み取り専用の getter を渡したときは、`onInput` / `onChange` などで自分で書き換えます
+- **props の値は「固定値」か「シグナル / getter」**（`MaybeReactive<T>`）。シグナルを渡すと、その部分だけが更新されます。中身（`header` や子など）も `() => \`${count()} 件\`` のような getter で渡せます。部品の関数は 1 回しか実行されません（vanji の規則どおり）
+- **双方向**: `value` / `values` / `checked` / `open` / `selected` / `sort` / `page` / `expanded` / `files` / `cards` に `signal()` を渡すと、操作に合わせて部品が書き換えます。読み取り専用の getter を渡したときは、`onInput` / `onChange` などで自分で書き換えます
 - イベントは `onClick` / `onInput(value)` / `onChange(value)` のような**コールバック**です（jimble-ui の `jimble-*` イベントの代わり）
 - jimble-ui のスロットは props（`header` / `footer` / `prefix` / `title` / `actions`）になりました
 
@@ -85,19 +123,22 @@ mount(App, document.getElementById('app')!);
 
 `style.css` には Tailwind の preflight（リセット）が `@layer base` で入っています。レイヤーの外に書いた利用側の CSS は常にこちらより優先されます。
 
-## jimble-ui との違い（v0.1）
+## jimble-ui との違い
 
-- まだない部品: app-shell / sidebar-nav / page-header / breadcrumb / router / pagination / combobox / dual-listbox / date-input / color-input / file-input / dropdown-menu / drawer / popover / stepper / tree / kanban / code-editor / command-palette / avatar / tag / banner / progress / skeleton / empty-state / description-list
 - `Select` は独自のリストボックスではなくネイティブの `<select>` です
+- 一覧・選択肢・ナビゲーションは子の要素ではなく、データ（配列）で渡します（`Table` の `columns`、`Tree` の `nodes`、`DropdownMenu` の `items` など）
+- ルーターは Navigation API を使います（jimble-ui と同じ）。無いブラウザでは、ふつうのページ遷移になります。リロード（`location.reload()` を含む）は横取りせず、本当に読み直します
+- ドラッグ（`Kanban`、`DualListbox` と `Combobox` の並べ替え）は Pointer Events で、マウス・ペンは少し動かすと、タッチは長押しで始まります。Esc で取り消せます
+- 位置は CSS Anchor Positioning ではなく JS で計算します（スクロール・画面の大きさの変化に追従）
 - `Field` の `validate`（非同期の検証）はなく、`error` に computed を渡します
-- `Table` は仮想スクロールなし。並べ替えは `sortRows` で利用側が行います
+- `Table` の並べ替えは `sortRows` で利用側が行います。仮想スクロールでは、描いていない行はページ内検索にかかりません（フォーカスのある行は、範囲の外へスクロールしても描いたままにします）
 - Custom Elements ではないので、素の HTML から `<script>` 1 行では使えません（vanji のビルドが前提）
 
 ## 開発
 
 ```sh
 npm install
-npm run dev        # デモ（demo/）を http://localhost:5173 で起動
+npm run dev        # デモ（demo/。AppShell + ルーター + 全部品）を http://localhost:5173 で起動
 npm test           # Vitest + jsdom
 npm run coverage
 npm run build      # dist/（JS・CSS・型定義）

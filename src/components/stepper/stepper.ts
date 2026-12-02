@@ -5,23 +5,32 @@ import { t } from '../../internal/i18n';
 import { cx, read, type Content, type MaybeReactive } from '../../internal/props';
 
 export interface StepItem {
+  /** 段階を見分ける値（StepperProps の value と比べる）。 */
   value: string;
+  /** 段階の名前。 */
   label: Content;
+  /** 名前の下の補足（選んだ値の要約など）。 */
   description?: Content;
+  /** 誤りがある（警告のアイコンと危険色。読み上げにも伝わる）。 */
   error?: boolean;
+  /** navigable でも選べない。 */
   disabled?: boolean;
 }
 
 export type StepStatus = 'complete' | 'current' | 'upcoming';
 
 export interface StepperProps {
+  /** 段階の並び。 */
   steps: MaybeReactive<readonly StepItem[]>;
   /** 今の段階の value。 */
   value: MaybeReactive<string>;
+  /** vertical: 縦に並べる。horizontal（既定）でも、幅が 32rem より狭いと縦になる。 */
   orientation?: 'horizontal' | 'vertical';
+  /** 大きさ（既定 md）。 */
   size?: 'sm' | 'md';
   /** 済んだ段階を押して戻れるようにする。 */
   navigable?: boolean;
+  /** nav の名前（既定「進行状況」）。 */
   label?: string;
   /** 済んだ段階が押されたとき（navigable のとき）。 */
   onChange?: (value: string) => void;

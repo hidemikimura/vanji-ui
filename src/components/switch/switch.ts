@@ -5,7 +5,9 @@ import { cx, pick, read, writeBack, type Content, type MaybeReactive } from '../
 export interface SwitchProps extends ControlProps {
   /** オンかどうか。書き込めるシグナルを渡すと双方向。 */
   checked?: MaybeReactive<boolean>;
+  /** フォームで送る値（既定 on。オンのときだけ送られる）。 */
   value?: string;
+  /** 切り替えたとき。 */
   onChange?: (checked: boolean, event: Event) => void;
 }
 

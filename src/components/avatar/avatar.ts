@@ -11,8 +11,11 @@ export type AvatarShape = 'circle' | 'square';
 export interface AvatarProps {
   /** 人の名前。読み上げに使い、画像がないときは頭文字を出す。 */
   name?: MaybeReactive<string>;
+  /** 画像の URL。読めないときは頭文字に戻る。 */
   src?: MaybeReactive<string | undefined>;
+  /** 大きさ（sm 24px・md 32px・lg 40px。既定 md）。 */
   size?: AvatarSize;
+  /** 形（既定 circle）。組織・プロジェクトは square。 */
   shape?: AvatarShape;
   /** 隣に名前が書いてあるときなど、読み上げない。 */
   decorative?: boolean;
@@ -48,9 +51,11 @@ export function Avatar(props: AvatarProps = {}) {
 }
 
 export interface AvatarGroupProps {
+  /** 並べる人（名前と、あれば画像の URL）。 */
   people: MaybeReactive<readonly { name: string; src?: string }[]>;
   /** 並べる最大の数。残りは「+N」になる（既定 5）。 */
   max?: number;
+  /** アバターの大きさ（既定 md）。 */
   size?: AvatarSize;
   /** まとまりの名前（「担当者」など）。 */
   label?: string;

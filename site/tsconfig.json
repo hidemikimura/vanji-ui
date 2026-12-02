@@ -1,0 +1,15 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "types": ["vite/client", "node"],
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "baseUrl": ".",
+    "paths": {
+      "@hidemikimura/vanji-ui": ["../src/index.ts"],
+      "@hidemikimura/vanji-ui/icons": ["../src/icons/index.ts"],
+      "@hidemikimura/vanji-ui/code-editor": ["../src/code-editor/index.ts"]
+    }
+  },
+  "include": ["src", "examples", "plugins", "vite.config.ts"]
+}

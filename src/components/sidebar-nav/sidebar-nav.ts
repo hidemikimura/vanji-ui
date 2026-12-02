@@ -5,16 +5,21 @@ import { t } from '../../internal/i18n';
 import { cx, read, uid, type Content, type MaybeReactive } from '../../internal/props';
 
 export interface NavLink {
+  /** 項目名（細い表示では、読み上げと title に残る）。 */
   label: string;
   href: string;
+  /** 項目名の前のアイコン（Icon({ icon }) など）。細い表示では、これだけが見える。 */
   icon?: Content;
+  /** '_blank' なら rel="noopener" も付ける。 */
   target?: string;
   /** 現在のページ。省略すると SidebarNav の current と href を比べる。 */
   current?: MaybeReactive<boolean>;
 }
 export interface NavGroup {
+  /** まとまりの名前（開閉のボタンになる）。 */
   label: string;
   icon?: Content;
+  /** 中のリンク（まとまりの入れ子はできない）。 */
   items: readonly NavLink[];
   /** 最初から開く（中に現在のページがあれば自動で開く）。 */
   open?: boolean;
@@ -22,6 +27,7 @@ export interface NavGroup {
 export type NavEntry = NavLink | NavGroup;
 
 export interface SidebarNavProps {
+  /** リンク（NavLink）と、折りたためるまとまり（NavGroup）の並び。 */
   items: readonly NavEntry[];
   /** いまのパス（location.pathname など）。href が一致する項目が現在のページになる。 */
   current?: MaybeReactive<string | undefined>;

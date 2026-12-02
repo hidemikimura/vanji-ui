@@ -20,13 +20,17 @@ export interface ComboboxOption {
 }
 
 export interface ComboboxProps extends ControlProps {
+  /** 選択肢（{ value, label, keywords?, group?, disabled? } の配列）。 */
   options?: MaybeReactive<readonly ComboboxOption[]>;
   /** 選んでいる値（1 つ選ぶとき）。書き込めるシグナルを渡すと双方向。 */
   value?: MaybeReactive<string>;
   /** 選んでいる値（multiple のとき）。書き込めるシグナルを渡すと双方向。 */
   values?: MaybeReactive<readonly string[]>;
+  /** 複数を選ぶ（選んだ項目はチップで並ぶ。値は values）。 */
   multiple?: boolean;
+  /** 未選択のときに出す文言。 */
   placeholder?: string;
+  /** 選択を解除するボタンを出す。 */
   clearable?: boolean;
   /** 一致のさせ方（既定 contains）。 */
   match?: MatchMode;
@@ -40,14 +44,17 @@ export interface ComboboxProps extends ControlProps {
   loadMinLength?: number;
   /** 一覧にない文字を項目として追加できる。onCreate で項目を作る（省略すると文字がそのまま値）。 */
   creatable?: boolean;
+  /** 一覧にない文字から項目を作る（サーバーに登録して値を受け取るなど）。 */
   onCreate?: (text: string) => ComboboxOption | Promise<ComboboxOption>;
   /** 選べる数の上限（multiple）。 */
   maxItems?: number;
   /** 選んだ項目（チップ）を並べ替えられる（multiple）。Alt + ← →、またはドラッグ。 */
   reorderable?: boolean;
+  /** 選択が変わったとき（最初の値と、すべての値）。 */
   onChange?: (value: string, values: string[]) => void;
   /** チップを並べ替えたとき。 */
   onReorder?: (values: string[]) => void;
+  /** 入力した文字が変わったとき。 */
   onSearch?: (query: string) => void;
 }
 

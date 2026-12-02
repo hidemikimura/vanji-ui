@@ -16,8 +16,11 @@ export interface DateInputProps extends ControlProps {
   range?: boolean;
   /** 時刻（時・分）も選ぶ。 */
   time?: boolean;
+  /** 選べる最初の日（YYYY-MM-DD）。 */
   min?: IsoDate;
+  /** 選べる最後の日（YYYY-MM-DD）。 */
   max?: IsoDate;
+  /** 空のときの文言（既定は今日の日付を書式の例にする）。 */
   placeholder?: string;
   /** 手入力させず、カレンダーからだけ選ばせる。 */
   pickerOnly?: boolean;

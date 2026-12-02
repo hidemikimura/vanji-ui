@@ -1,0 +1,171 @@
+---
+title: テーマ
+order: 2
+description: CSS 変数・ダークモード・余白の段階・既製のテーマで、見た目を変える
+---
+
+vanji-ui の見た目は、すべて CSS 変数（`--vj-*`）で決まっています。変える手段は次の 3 段で、手前のものほど影響が広く、更新で壊れにくくなります。
+
+1. **トークン**（`--vj-color-primary-600`・`--vj-radius-scale` など）。すべての部品に効きます。
+2. **部品ごとの変数**（`--vj-button-radius`・`--vj-card-padding` など）。その部品だけに効きます。
+3. **`class`**。どの部品にも `class` を渡せ、外側の要素に付きます。
+
+内部のクラス名（Tailwind のユーティリティ）は公開の API ではありません。それを狙った CSS は、更新で効かなくなることがあります。まず既製のテーマから選び、足りないところをトークンで変えるのが手早い方法です。
+
+## トークンで変える
+
+`style.css` のあとに読み込む CSS で、`:root` に書きます。
+
+```css
+:root {
+  --vj-color-primary-500: #0d9488; /* 主ボタンの hover */
+  --vj-color-primary-600: #0f766e; /* 主ボタン・チェックの塗り */
+  --vj-radius-scale: 1.5; /* 角丸をまとめて 1.5 倍 */
+}
+```
+
+`style.css` の中身は Tailwind の `@layer` に入っているので、レイヤーの外に書いた利用側の CSS が常に勝ちます。読み込む順も、`style.css` を先にしておけば迷いません。
+
+### 色の段階と意味の色
+
+色は 2 層になっています。
+
+- **色の段階**: `primary`（主色）・`neutral`（灰色）・`success`・`warning`・`danger`・`info` の 6 系統に、`50`〜`950` の 11 段階があります。主ボタンの塗りは `primary-600`、hover は `primary-500` です。
+- **意味の色**: 面（`--vj-color-surface`・`-surface-sunken`・`-surface-overlay` など）、文字（`--vj-color-text`・`-text-muted`・`-text-danger` など）、枠（`--vj-color-ring`・`-ring-control`・`-ring-focus` など）。中身は段階への参照で、ライトとダークで別の段階を指します。
+
+段階を変えれば、それを参照する意味の色もまとめて変わります。特定の役割だけを変えたいときは、意味の色を直接書きます。
+
+**`:root` に書いてください。** 意味の色は `:root` で段階を参照して値が決まり、子の要素へはその決まった値が受け継がれます。ある要素に段階だけを書いても、その中の意味の色（フォーカスの輪・リンクの色など）は元のままです。ページの一部だけ色を変えるときは、使う意味の色もその要素に書きます（下の見本の右側）。角丸の倍率 `--vj-radius-scale` も同じ理由で、`:root` に書いたときだけ効きます。
+
+::example guide-theming/primary
+
+**主色を変えるときは、白い文字とのコントラストを確かめてください。** 主ボタンは `primary-600` の上に白い文字（`--vj-color-text-on-primary`）を載せるので、4.5:1 以上が要ります。下の theme-lab の「コントラスト」ページで確かめられます。
+
+### 部品ごとの変数
+
+部品にだけ効く変数は、その部品か、囲む要素に書きます。継承で届くので、`class` で範囲を決められます。
+
+```css
+.round {
+  --vj-button-radius: 9999px;
+  --vj-button-primary-bg: #0f766e;
+  --vj-button-primary-bg-hover: #115e59;
+}
+```
+
+```ts
+Button({ variant: 'primary', class: 'round' }, '保存');
+```
+
+主な変数の例です。どの変数があるかは、theme-lab の `theme.css` にすべて並んでいます。
+
+| 部品 | 変数 |
+| --- | --- |
+| Button | `--vj-button-radius`・`--vj-button-height`・`--vj-button-padding-x`・`--vj-button-font-weight`・`--vj-button-shadow`・`--vj-button-{primary,secondary,danger,ghost}-bg` / `-bg-hover` |
+| Card | `--vj-card-radius`・`--vj-card-padding`・`--vj-card-shadow` |
+| Badge / Tag | `--vj-badge-radius`・`--vj-badge-bg`・`--vj-badge-text`・`--vj-tag-radius` |
+| Dialog / Drawer | `--vj-dialog-radius`・`--vj-dialog-padding`・`--vj-drawer-radius`・`--vj-backdrop-opacity` |
+| Tooltip / Popover / メニュー / 通知 | `--vj-tooltip-bg`・`--vj-tooltip-text`・`--vj-popover-width`・`--vj-menu-radius`・`--vj-toast-radius` |
+| AppShell / SidebarNav | `--vj-app-shell-header-bg`・`--vj-app-shell-sidebar-width`・`--vj-sidebar-nav-current-bg` など |
+
+### 全体の倍率
+
+| 変数 | 既定 | 効くもの |
+| --- | --- | --- |
+| `--vj-radius-scale` | `1` | 角丸の `sm`〜`xl`（ボタン・入力欄・カード・ダイアログなど）。`0` で角なし |
+| `--vj-font-size-scale` | `1` | 文字の大きさの `xs`〜`xl` |
+| `--vj-spacing` | `0.25rem` | すべての余白の単位（下の「余白の段階」で変わる） |
+
+段階ごとの変数（`--vj-radius-control`・`--vj-radius-card` など）を書くと、倍率より優先します。
+
+## ダークモード
+
+面・文字・枠の色は `light-dark()` で書いてあり、置いた場所の `color-scheme` でライトとダークが切り替わります。**何も書かなければライトです。**
+
+```css
+:root { color-scheme: light dark; } /* OS の設定に従う */
+:root { color-scheme: dark; }       /* 常にダーク */
+```
+
+属性でも切り替えられます。`data-vj-scheme="dark"` / `"light"` は、その要素に `color-scheme` を付けるだけの近道です。
+
+```ts
+document.documentElement.dataset.vjScheme = 'dark'; // 常にダーク
+document.documentElement.dataset.vjScheme = 'light'; // 常にライト
+delete document.documentElement.dataset.vjScheme; // CSS の color-scheme に戻す
+```
+
+- ページの一部だけに付けると、その中だけがダークになります。
+- 部品が `body` の文字の色とフォントを決めますが、**ページの背景は塗りません。** `body { background: var(--vj-color-surface-muted); }` のように、自分で付けてください。
+- 色を 1 つの値で上書きすると、両方のモードで同じ色になります。モードごとに変えるときは `light-dark(ライト, ダーク)` で書きます。
+- 主色などの段階（`primary-600` など）は、両方のモードで同じです。ダークで変わるのは、それを参照する意味の色の側です。
+- 読み込み直後にライトで一瞬描かれるのを避けるには、覚えておいたモードを `<head>` の中の普通の `<script>` で `<html>` に付けます。
+
+::example guide-theming/scheme
+
+## 余白の段階
+
+ボタン・入力欄の高さと、すべての余白を 4 つの段階から選べます。`style.css` に入っているので、追加の読み込みは要りません。`<html>` か、変えたい範囲の要素に `data-vj-density` を付けます。
+
+| 段階 | 余白の単位 | ボタン・入力欄の高さ（sm / md / lg） | 向いている画面 |
+| --- | --- | --- | --- |
+| `compact` | 3px | 28 / 32 / 36px | 1 画面に多く並べる一覧・表 |
+| `default` | 4px | 32 / 36 / 40px | 既定（付けないときと同じ） |
+| `comfortable` | 5px | 36 / 40 / 44px | 入力の多いフォーム・ときどき使う画面 |
+| `spacious` | 6px | 40 / 44 / 48px | タッチ操作・読みやすさを優先する画面 |
+
+::example guide-theming/density
+
+- 入れ子にすると内側の段階が効きます。ゆとりのあるページの中に、詰めた表を置けます。
+- 変わるのは `--vj-spacing` と `--vj-control-height-*` です。文字の大きさは変わりません（`--vj-font-size-scale` で変えます）。
+- 段階は詳細度 0 の `:where()` で書いてあるので、`:root` などに書いた変数が優先します。段階を出発点に、一部だけ変えられます。
+- 利用者に選ばせるなら、[RadioGroup](../../components/radio-group/) の `appearance: 'segmented'` が向いています。
+
+## 既製のテーマ
+
+主色と灰色（と角丸）をまとめて変える、既製のテーマが 4 つあります。`style.css` の**あと**に読み込みます。
+
+| 名前 | 見た目 |
+| --- | --- |
+| `ocean` | 青と、青みのある灰色。角丸を小さくした、落ち着いた見た目 |
+| `forest` | 深い緑と、暖かい灰色 |
+| `plum` | 紫と、紫みのある灰色 |
+| `sand` | 橙と、砂のような灰色。暖かみのある見た目 |
+
+```ts
+import '@hidemikimura/vanji-ui/style.css';
+import '@hidemikimura/vanji-ui/themes/ocean.css';
+```
+
+- テーマが変えるのは、色の段階（`primary-*`・`neutral-*`）と、テーマによっては `--vj-radius-scale` です。ライトとダークの両方に効きます。
+- テーマの上に、`:root` で変数を書き足せます。
+- **ページの一部だけ別のテーマにする**: テーマの CSS を読み込んだうえで、要素に `data-vj-theme="ocean"` を付けます。テーマの CSS は `:root` にも効くので、ページ全体のテーマを最後に読み込みます。ただし、「色の段階と意味の色」に書いた理由で、範囲の中で変わるのは段階を直接使う色（主ボタンの塗りなど）です。意味の色や角丸の倍率まで変えたいときは、その要素に書き足します。
+- `tokens.css`（`@hidemikimura/vanji-ui/tokens.css`）は、トークンの既定値だけを並べたものです。`style.css` に入っているので、ふつうは読み込みません。
+
+## theme-lab でテーマを作る
+
+リポジトリの [`theme-lab/`](https://github.com/hidemikimura/vanji-ui/tree/main/theme-lab) は、vanji-ui で作った管理画面の見本です。色・角丸・影・余白を変えながら、ダッシュボード・一覧・フォームなど実際の画面でテーマを確かめられます。ローカルだけで動き、外部へは通信しません。このフォルダだけを取り出しても使えます。
+
+```bash
+cd theme-lab
+npm install
+npm run dev # http://localhost:5199
+```
+
+1. **`src/theme.css` を編集する。** vanji-ui が使うすべての変数が、使い道の説明付きで並んでいます。保存すると画面がすぐ変わります。これが成果物です。
+2. **「テーマ調整」で試す。** 主色は 600 の 1 色から 50〜950 の段階を作れます。既製のテーマや余白の段階を出発点にもできます。「theme.css をコピー」で、全体を書き出して `theme.css` を置き換えます。
+3. **ダークを作る。** ダークを表示したまま色を選ぶと、ダークの色だけが変わります。「ライトからダークを作る」で、ライトで変えた分をダークへ引き継いだ出発点を作れます。
+4. **「コントラスト」ページで確かめる。** 文字 4.5:1、枠・アイコン 3:1（WCAG 2.2 AA）を、ライトとダークの両方で計算します。「不足」が 0 件になるまで直します。
+
+できた `theme.css` は、アプリで `style.css` のあとに読み込みます。
+
+```ts
+import '@hidemikimura/vanji-ui/style.css';
+import './theme.css';
+```
+
+## トークン一覧
+
+`src/styles/tokens.css` の既定値です。「ダークモード」の列は、`light-dark()` で書いてあるトークンのダークの値です。
+
+::tokens

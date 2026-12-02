@@ -4,10 +4,15 @@ export type ControlSize = 'sm' | 'md' | 'lg';
 
 /** フォーム部品に共通の props。Field の第 2 引数に渡される値（id・describedBy・invalid・required）をそのまま広げられる。 */
 export interface ControlProps {
+  /** 入力要素の id（Field の中では Field が渡す）。 */
   id?: string;
+  /** フォームで送るときの名前。 */
   name?: string;
+  /** 大きさ（既定 md）。 */
   size?: MaybeReactive<ControlSize>;
+  /** 操作できなくする。 */
   disabled?: MaybeReactive<boolean>;
+  /** 必須（required / aria-required）。見た目の「必須」は Field の required で出す。 */
   required?: MaybeReactive<boolean>;
   /** 入力に誤りがある見た目と aria-invalid。 */
   invalid?: MaybeReactive<boolean>;
@@ -17,6 +22,7 @@ export interface ControlProps {
   labelledBy?: string;
   /** aria-label（見える名前がないとき）。 */
   label?: MaybeReactive<string | undefined>;
+  /** 外側の要素に足すクラス。 */
   class?: string;
 }
 

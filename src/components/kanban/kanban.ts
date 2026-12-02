@@ -8,16 +8,20 @@ import { cardsIn, moveCard, type CardMove, type KanbanCardData } from './board';
 export type { CardMove, KanbanCardData } from './board';
 
 export interface KanbanColumn {
+  /** 列の値（カードの column と合わせる）。 */
   value: string;
+  /** 列の見出し。 */
   heading: string;
 }
 
 export interface KanbanProps<C extends KanbanCardData> {
+  /** 列の並び（最初の 1 回だけ読む）。 */
   columns: readonly KanbanColumn[];
   /** すべてのカード（列は card.column、並びは配列の順）。書き込めるシグナルを渡すと、動かしたときに書き換わる。 */
   cards: MaybeReactive<readonly C[]>;
   /** カードの中身。 */
   renderCard: (card: C) => Content;
+  /** ボードの名前（aria-label）。 */
   label?: string;
   /** 動かせなくする（閲覧だけ）。 */
   readonly?: boolean;

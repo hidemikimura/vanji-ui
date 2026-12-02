@@ -14,10 +14,13 @@ export interface SelectOption {
 export interface SelectProps extends ControlProps {
   /** 選んでいる値。書き込めるシグナルを渡すと双方向。 */
   value?: MaybeReactive<string>;
+  /** 選択肢（{ value, label, disabled? } の配列）。 */
   options: MaybeReactive<readonly SelectOption[]>;
   /** 未選択のときの文言。true なら既定の「選択してください」。 */
   placeholder?: string | true;
+  /** 選んだとき。 */
   onChange?: (value: string, event: Event) => void;
+  /** 中の <select> を受け取る。 */
   ref?: (el: HTMLSelectElement) => void;
 }
 

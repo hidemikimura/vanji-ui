@@ -2,22 +2,28 @@ import { each, html, signal } from '@hidemikimura/vanji';
 import { cx, isWritable, read, uid, type Content, type MaybeReactive } from '../../internal/props';
 
 export interface TabItem {
+  /** タブを見分ける値（TabsProps の value と比べる）。 */
   value: string;
+  /** タブの文字。 */
   label: Content;
   /** タブの中身。最初に 1 回だけ作り、切り替えても残す。 */
   panel: Content;
+  /** 選べない（矢印キーでも飛ばす）。 */
   disabled?: boolean;
 }
 
 export interface TabsProps {
+  /** タブと中身の並び。 */
   items: readonly TabItem[];
   /** 選んでいるタブ。書き込めるシグナルを渡すと双方向。省略すると最初の有効なタブ。 */
   value?: MaybeReactive<string | undefined>;
   /** auto: 矢印キーで移ると同時に切り替える。manual: Enter / Space で切り替える。 */
   activation?: 'auto' | 'manual';
+  /** vertical: タブを左に縦に並べる（↑ / ↓ で移る）。既定 horizontal。 */
   orientation?: 'horizontal' | 'vertical';
   /** タブの並びの aria-label。 */
   label?: string;
+  /** 選んだタブが変わったとき。 */
   onChange?: (value: string) => void;
   class?: string;
 }

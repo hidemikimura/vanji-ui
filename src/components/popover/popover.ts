@@ -14,12 +14,17 @@ export interface PopoverProps {
   trigger: Content;
   /** 開いているか。書き込めるシグナルを渡すと双方向。 */
   open?: MaybeReactive<boolean>;
+  /** 出る位置（既定 bottom-start）。入らなければ反対側に出る。 */
   placement?: Placement;
+  /** パネルの見出し（パネルの名前にもなる）。 */
   heading?: Content;
   /** 見出しを出さないときのパネルの名前。 */
   label?: string;
+  /** 見出しの横の × ボタンを出さない。 */
   hideCloseButton?: boolean;
+  /** 開いたとき。 */
   onOpen?: () => void;
+  /** 閉じたとき（理由）。 */
   onClose?: (reason: PopoverCloseReason) => void;
   class?: string;
 }

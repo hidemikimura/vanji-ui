@@ -1,0 +1,59 @@
+---
+title: はじめに
+order: 1
+description: vanji-ui の導入方法と、部品の書き方の決まり
+---
+
+## 入れる
+
+vanji-ui は [vanji](https://www.npmjs.com/package/@hidemikimura/vanji) の上で動きます。vanji のテンプレートはビルドのときに変換されるので、Vite とプラグインが要ります。
+
+```bash
+npm install @hidemikimura/vanji @hidemikimura/vanji-ui
+npm install -D vite
+```
+
+```ts
+// vite.config.ts
+import { defineConfig } from 'vite';
+import vanji from '@hidemikimura/vanji/vite';
+
+export default defineConfig({ plugins: [vanji()] });
+```
+
+vanji-ui 自身はビルド済みなので、プラグインが要るのは、アプリの側のテンプレートのためです。
+
+## 使う
+
+スタイルを 1 回読み込み、部品の関数を呼びます。
+
+```ts
+import '@hidemikimura/vanji-ui/style.css';
+import { computed, html, mount, signal } from '@hidemikimura/vanji';
+import { Button, Field, Input, toast } from '@hidemikimura/vanji-ui';
+
+const App = () => {
+  const name = signal('');
+  const error = computed(() => (name().trim() ? '' : '名前を入力してください'));
+  return html`<form @submit=${(e: Event) => (e.preventDefault(), toast.success('保存しました'))}>
+    ${Field({ label: '名前', required: true, error }, f => Input({ ...f, value: name }))}
+    ${Button({ type: 'submit', variant: 'primary', disabled: () => !!error() }, '保存')}
+  </form>`;
+};
+mount(App, document.getElementById('app')!);
+```
+
+アイコンは `@hidemikimura/vanji-ui/icons` から、使うものだけを読み込みます（[Icon](../../components/icon/)）。コードエディタは CodeMirror を使うので、`@hidemikimura/vanji-ui/code-editor` という別の入口です。
+
+## 部品の書き方の決まり
+
+- **部品は関数です。** 第 1 引数が props、第 2 引数が中身（文字・ノード・配列）です。中身のない部品は props だけです。
+- **props の値は、固定値か、シグナル・getter です**（型は `MaybeReactive<T>`）。シグナルを渡すと、その部分だけが更新されます。部品の関数は 1 回しか実行されません（vanji の決まりどおり）。
+- **双方向**: `value`・`values`・`checked`・`open`・`selected`・`sort`・`page`・`expanded`・`files`・`cards` に `signal()` を渡すと、操作に合わせて部品が書き換えます。読み取り専用の getter を渡したときは、部品はその値に追従し、操作の結果は `onChange` などで受け取ります。
+- **イベントはコールバックです。** `onClick`・`onInput(value)`・`onChange(value)` のように、値を引数で受け取ります。
+- **中身も getter で渡せます**（`Badge({}, () => \`${count()} 件\`)`）。
+- 見た目は CSS 変数（`--vj-*`）で変えます。部品ごとの `class` も足せます。内部のクラス名は公開の API ではないので、それに頼った CSS は更新で壊れることがあります（[テーマ](../theming/)）。
+
+## 対応ブラウザ
+
+Chrome / Edge / Firefox / Safari の最新 2 バージョンです。`<dialog>`、Popover API、`light-dark()`、Navigation API（ルーター）を使います。

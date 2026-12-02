@@ -11,15 +11,19 @@ export interface PaginationProps {
   page: MaybeReactive<number>;
   /** 全ページ数。省略すると total と pageSize から求める。 */
   totalPages?: MaybeReactive<number | undefined>;
-  /** 全件数。あると「全 N 件中 a〜b 件」を出す。 */
+  /** 全件数。あると「N 件中 a〜b 件」を出す。 */
   total?: MaybeReactive<number | undefined>;
+  /** 1 ページの件数（既定 20）。 */
   pageSize?: number;
   /** 今のページの前後に出すページ数（既定 1）。 */
   siblingCount?: number;
   /** 指定するとリンクになる。{page} がページ番号に置き換わる（'?page={page}'）。 */
   hrefTemplate?: string;
+  /** 大きさ（既定 md）。 */
   size?: 'sm' | 'md' | 'lg';
+  /** nav の名前（既定「ページネーション」）。1 ページに 2 つ置くときは変える。 */
   label?: string;
+  /** ページが押されたとき。リンク（hrefTemplate）のときは event.preventDefault() で移動を止められる。 */
   onChange?: (page: number, event: MouseEvent) => void;
   class?: string;
 }

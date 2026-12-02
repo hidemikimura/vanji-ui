@@ -10,6 +10,7 @@ export type { TreeNode } from './tree-model';
 export type TreeSelection = 'none' | 'single' | 'multiple';
 
 export interface TreeProps extends ControlProps {
+  /** 項目の木。シグナルを渡すと、差し替えたときに描き直す（子の読み込みなど）。 */
   nodes: MaybeReactive<readonly TreeNode[]>;
   /** none: 開閉だけ（既定）、single: 1 つ選ぶ、multiple: チェックボックスで付け外し。 */
   selection?: TreeSelection;
@@ -25,10 +26,13 @@ export interface TreeProps extends ControlProps {
   guides?: boolean;
   /** 項目の名前の前・後ろに出すもの（アイコン・件数など）。 */
   renderIcon?: (node: TreeNode) => Content;
+  /** 項目の名前の後ろ（右端）に出すもの。 */
   renderEnd?: (node: TreeNode) => Content;
   /** 開いたとき。lazy の項目なら、ここで子を読み込んで nodes を差し替える（Promise の間は読み込み中を出す）。 */
   onExpand?: (node: TreeNode) => void | Promise<void>;
+  /** 閉じたとき。 */
   onCollapse?: (node: TreeNode) => void;
+  /** 選んだとき（single は [値]、multiple は付いている値の配列）。 */
   onChange?: (values: string[]) => void;
 }
 

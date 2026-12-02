@@ -6,9 +6,13 @@ export type ProgressVariant = 'primary' | 'success' | 'warning' | 'danger';
 export interface ProgressProps {
   /** 今の値。undefined なら終わりの見えない処理（不確定）。 */
   value?: MaybeReactive<number | undefined>;
+  /** 最大の値（既定 100）。 */
   max?: number;
+  /** 何の進み具合か。棒の上に出し、読み上げの名前にもなる。 */
   label?: MaybeReactive<string | undefined>;
+  /** 棒の色（既定 primary）。 */
   variant?: MaybeReactive<ProgressVariant>;
+  /** 棒の太さ（sm 4px・md 8px。既定 md）。 */
   size?: 'sm' | 'md';
   /** 割合（%）を出す。 */
   showValue?: boolean;

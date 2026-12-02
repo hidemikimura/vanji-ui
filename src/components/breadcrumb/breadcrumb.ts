@@ -6,12 +6,14 @@ import { cx, type Content, read } from '../../internal/props';
 
 export interface BreadcrumbItem {
   label: Content;
+  /** あるとリンクになる（現在のページの項目はリンクにしない）。 */
   href?: string;
   /** 現在のページ。省略すると最後の項目が現在のページになる。 */
   current?: boolean;
 }
 
 export interface BreadcrumbProps {
+  /** 上の階層から順に並べる。 */
   items: readonly BreadcrumbItem[];
   /** nav の名前（既定「パンくずリスト」）。 */
   label?: string;

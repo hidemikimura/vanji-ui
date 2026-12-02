@@ -9,8 +9,11 @@ export type { Params } from './match';
 export type { NavigationType } from './navigation-types';
 
 export interface RouteContext<D = unknown> {
+  /** パスの値（'/users/:id' の id。* は params['*']）。 */
   params: Params;
+  /** URL の検索文字列。 */
   query: URLSearchParams;
+  /** 表示する URL。 */
   url: URL;
   /** push / replace / reload / traverse（戻る・進む）。最初の表示は undefined。 */
   navigationType?: NavigationType;
@@ -23,10 +26,13 @@ export interface RouteContext<D = unknown> {
 }
 
 export interface Route<D = unknown> {
+  /** パスのパターン（'/users/:id'・'/files/*'）。base は付けない。上に書いたものが優先。 */
   path: string;
+  /** router.href(name, params) で使う名前。 */
   name?: string;
   /** 表示の前に読み込む。古い遷移は signal で中止される。 */
   load?: (ctx: Omit<RouteContext, 'loaded'> & { signal: AbortSignal }) => Promise<D>;
+  /** ページの中身を返す（遷移のたびに呼ぶ。setQuery では呼ばない）。 */
   render: (ctx: RouteContext<D>) => Content;
   /** ページのタイトル（document.title）。 */
   title?: string | ((ctx: RouteContext<D>) => string);
@@ -38,10 +44,11 @@ export interface Route<D = unknown> {
 export type AnyRoute = Route<any>;
 
 export interface RouterOptions {
+  /** ルートの並び。 */
   routes: readonly AnyRoute[];
   /** どのルートにも合わないとき。 */
   notFound?: (ctx: RouteContext) => Content;
-  /** load などが失敗したとき。 */
+  /** load が失敗したとき（render の失敗は含まない）。 */
   error?: (error: unknown, ctx: RouteContext) => Content;
   /** アプリが置かれているパス（'/admin' など）。外のリンクはブラウザに任せる。 */
   base?: string;
@@ -54,8 +61,11 @@ export interface RouterOptions {
 }
 
 export interface NavigateOptions {
+  /** 履歴を増やさず、いまのエントリーを置き換える。 */
   replace?: boolean;
+  /** 履歴に保存する値（戻る・進む・リロードで RouteContext の state に戻る）。 */
   state?: Record<string, unknown>;
+  /** 遷移先に 1 回だけ渡す値（RouteContext の data。履歴には残らない）。 */
   data?: Record<string, unknown>;
 }
 

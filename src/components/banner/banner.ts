@@ -7,11 +7,15 @@ import { cx, pick, read, type Content, type MaybeReactive } from '../../internal
 export type BannerVariant = 'info' | 'warning' | 'danger';
 
 export interface BannerProps {
+  /** 種類（既定 info）。danger / warning はすぐ読み上げる。 */
   variant?: MaybeReactive<BannerVariant>;
+  /** 閉じるボタンを出す。 */
   dismissible?: boolean;
   /** 閉じるボタンが押されたとき。false を返すと閉じない。 */
   onDismiss?: () => boolean | void;
+  /** 既定のアイコンを差し替える。 */
   icon?: Content;
+  /** 文の後ろに並べる操作（ボタンなど）。 */
   actions?: Content;
   class?: string;
 }

@@ -19,12 +19,17 @@ export interface CalendarProps {
   picking?: () => boolean;
   /** 並べる月の数（1〜3）。 */
   months?: number;
+  /** 週の最初の曜日（0 = 日曜）。 */
   firstDayOfWeek?: number;
+  /** 選べる最初の日（YYYY-MM-DD）。 */
   min?: IsoDate;
+  /** 選べる最後の日（YYYY-MM-DD）。 */
   max?: IsoDate;
+  /** 日を選んだとき（クリック・Enter・Space）。 */
   onSelect: (date: IsoDate) => void;
   /** Esc が押されたとき。 */
   onEscape?: () => void;
+  /** 外側の要素に足すクラス。 */
   class?: string;
 }
 

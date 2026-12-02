@@ -3,3 +3,10 @@ dist
 dist-demo
 coverage
 .DS_Store
+
+# ドキュメントサイトの生成物
+site/index.html
+site/guide/
+site/components/
+site/frames/
+site/dist/

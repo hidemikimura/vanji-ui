@@ -12,17 +12,23 @@ import type { ComboboxOption } from '../combobox/combobox';
 export type DualListboxOption = ComboboxOption;
 
 export interface DualListboxProps extends ControlProps {
+  /** 項目（{ value, label, keywords?, disabled? } の配列。Combobox と同じ形）。 */
   options: MaybeReactive<readonly DualListboxOption[]>;
   /** 選択済みの値（追加した順）。書き込めるシグナルを渡すと双方向。 */
   values?: MaybeReactive<readonly string[]>;
+  /** 左の一覧の見出し（既定「未選択項目」）。 */
   availableLabel?: string;
+  /** 右の一覧の見出し（既定「選択済み項目」）。 */
   selectedLabel?: string;
   /** 「すべて追加」「すべて削除」を出す。 */
   moveAll?: boolean;
+  /** 選べる数の上限。 */
   maxItems?: number;
+  /** 検索欄の一致のさせ方（既定 contains）。 */
   match?: MatchMode;
   /** 右の一覧を並べ替えられる（Alt+↑↓、「上へ」「下へ」）。 */
   reorderable?: boolean;
+  /** 選択済みの値が変わったとき（追加・削除・並べ替え）。 */
   onChange?: (values: string[]) => void;
 }
 

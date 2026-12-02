@@ -7,31 +7,42 @@ import { matchText, normalizeText } from '../../internal/text-match';
 import { modal } from '../dialog/dialog';
 
 export interface Command {
+  /** onSelect に渡す値（一覧の中で一意）。 */
   value: string;
+  /** 名前（検索の対象）。 */
   label: string;
   /** 読みなど、検索で一致させる追加の語。 */
   keywords?: string;
+  /** まとまりの見出し（同じ group は続けて並べる）。 */
   group?: string;
+  /** 名前の前に出すアイコン。 */
   icon?: Content;
   /** 表示するショートカット（'⌘K' など。押しても動かない）。 */
   shortcut?: string;
   /** 選ぶとこのアドレスへ移動する。 */
   href?: string;
+  /** 選べなくする（矢印キーでは飛ばす）。 */
   disabled?: boolean;
+  /** このコマンドが選ばれたとき。 */
   onSelect?: () => void;
 }
 
 export interface CommandPaletteProps {
   /** 開いているか。書き込めるシグナルを渡すと双方向。 */
   open: MaybeReactive<boolean>;
+  /** コマンドの一覧（入力に合わせて、この中を絞り込む）。 */
   commands?: MaybeReactive<readonly Command[]>;
   /** サーバーで探す。入力が止まってから呼ぶ。 */
   load?: (query: string, signal: AbortSignal) => readonly Command[] | Promise<readonly Command[]>;
+  /** 入力が止まってから load を呼ぶまでのミリ秒（既定 250）。 */
   loadDelay?: number;
+  /** load を呼ぶ最小の文字数（既定 0）。 */
   loadMinLength?: number;
   /** 開閉のショートカット（'mod+k' など。mod は macOS で ⌘、ほかで Ctrl）。 */
   hotkey?: string;
+  /** パレットの名前（既定「コマンド」）。 */
   label?: string;
+  /** 入力欄のプレースホルダー（既定「コマンドやページを検索」）。 */
   placeholder?: string;
   /** 選ばれたとき。false を返すと閉じない・移動しない。 */
   onSelect?: (value: string, command: Command) => boolean | void;

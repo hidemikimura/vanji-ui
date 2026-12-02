@@ -6,8 +6,9 @@ export interface SkeletonProps {
   variant?: 'text' | 'rect' | 'circle';
   /** text の行の数（1〜20）。 */
   lines?: number;
-  /** 幅・高さ（CSS の長さ）。 */
+  /** 幅（CSS の長さ）。 */
   width?: string;
+  /** 高さ（CSS の長さ）。text では 1 行の高さ。 */
   height?: string;
   class?: string;
 }

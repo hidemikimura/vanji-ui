@@ -2,7 +2,9 @@ import { html } from '@hidemikimura/vanji';
 import { cx, type Content, read } from '../../internal/props';
 
 export interface CardProps {
+  /** 上の帯の中身（見出しなど）。下に区切り線が付く。 */
   header?: Content;
+  /** 下の帯の中身（操作のボタンなど）。上に区切り線が付く。 */
   footer?: Content;
   /** スクロールしてもヘッダーを上に残す。 */
   stickyHeader?: boolean;

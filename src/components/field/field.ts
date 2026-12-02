@@ -12,12 +12,15 @@ export interface FieldControl {
 }
 
 export interface FieldProps {
+  /** ラベル（<label>）。 */
   label: Content;
   /** 補足の説明。 */
   hint?: Content;
   /** 誤りの文言。空文字なら出さない。computed を渡すと入力に合わせて変わる。 */
   error?: MaybeReactive<string | undefined>;
+  /** 「必須」の印を出し、中の部品に required を渡す。 */
   required?: boolean;
+  /** 外側の要素に足すクラス。 */
   class?: string;
 }
 

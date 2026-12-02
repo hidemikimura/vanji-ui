@@ -16,17 +16,23 @@ export type CodeEditorLanguage = 'text' | 'html' | 'json';
 export interface CodeEditorProps extends ControlProps {
   /** 値。書き込めるシグナルを渡すと双方向。 */
   value?: MaybeReactive<string>;
+  /** 空のときに出す文言。 */
   placeholder?: string;
+  /** 読み取り専用（選択・コピーはできる）。 */
   readonly?: MaybeReactive<boolean>;
   /** 色分けする言語（html は使うときに読み込む）。 */
   language?: CodeEditorLanguage;
   /** 最小の行数（既定 6）。 */
   rows?: number;
+  /** 行番号を出す。 */
   lineNumbers?: boolean;
   /** 使える変数。'{{name}}' をチップで見せ、'{{' か Ctrl+Space で候補を出す。 */
   variables?: MaybeReactive<readonly EditorVariable[]>;
+  /** 変数の始まりの記号（既定 {{）。 */
   variablePrefix?: string;
+  /** 変数の終わりの記号（既定 }}）。 */
   variableSuffix?: string;
+  /** 編集のたび（外から value を変えたときは呼ばれない）。 */
   onInput?: (value: string) => void;
   /** 値を変えて、フォーカスが外れたとき。 */
   onChange?: (value: string) => void;

@@ -11,6 +11,7 @@ export interface TagProps {
   value?: string;
   /** 外すボタンを出す。 */
   removable?: boolean;
+  /** 大きさ（既定 md）。 */
   size?: TagSize;
   /** 外すボタンが押されたとき（Delete / Backspace でも）。一覧から自分で取り除く。 */
   onRemove?: (value: string) => void;
@@ -58,6 +59,7 @@ export function Tag(props: TagProps = {}, children?: Content) {
 }
 
 export interface TagGroupProps {
+  /** まとまりの名前（「絞り込みの条件」など）。 */
   label?: string;
   class?: string;
 }

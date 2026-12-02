@@ -1,4 +1,5 @@
 export interface KanbanCardData {
+  /** カードを区別する値。 */
   value: string;
   /** カードがある列の value。 */
   column: string;
@@ -9,8 +10,11 @@ export interface KanbanCardData {
 }
 
 export interface CardMove {
+  /** 動かすカードの value。 */
   value: string;
+  /** 元の列の value。 */
   from: string;
+  /** 移動先の列の value。 */
   to: string;
   /** 移動先の列の中の位置（0 から）。 */
   index: number;

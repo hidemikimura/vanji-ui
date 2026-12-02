@@ -12,10 +12,13 @@ export interface RadioOption {
 export interface RadioGroupProps extends ControlProps {
   /** 選んでいる値。書き込めるシグナルを渡すと双方向。 */
   value?: MaybeReactive<string | undefined>;
+  /** 選択肢（{ value, label, description?, disabled? } の配列）。 */
   options: MaybeReactive<readonly RadioOption[]>;
+  /** 並べる向き（既定 vertical）。 */
   orientation?: 'vertical' | 'horizontal';
   /** 'segmented' はボタンを並べた見た目（表示の切り替えなど）。 */
   appearance?: 'default' | 'segmented';
+  /** 選んだとき。 */
   onChange?: (value: string, event: Event) => void;
 }
 

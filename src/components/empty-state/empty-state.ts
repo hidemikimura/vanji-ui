@@ -3,11 +3,15 @@ import { headingLevel } from '../../internal/heading';
 import { cx, type Content, read } from '../../internal/props';
 
 export interface EmptyStateProps {
+  /** 何がないか（見出し）。 */
   heading: Content;
+  /** 理由や、次にすること。 */
   description?: Content;
   /** 見出しのレベル（既定 2）。 */
   level?: number;
+  /** 見出しの上の丸の中に出すアイコン（読み上げない）。 */
   icon?: Content;
+  /** 次の一歩の操作（ボタンなど）。 */
   actions?: Content;
   class?: string;
 }

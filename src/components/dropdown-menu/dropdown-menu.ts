@@ -9,13 +9,17 @@ import { syncTrigger } from '../popover/popover';
 export interface MenuItem {
   /** onSelect に渡す値。 */
   value?: string;
+  /** 項目の名前。 */
   label: Content;
   /** 文字の頭で探すときの文字（label が文字列ならそれ）。 */
   text?: string;
+  /** 名前の前に出すもの（アイコンなど）。 */
   prefix?: Content;
+  /** 選べなくする（矢印キーでは飛ばす）。 */
   disabled?: boolean;
   /** 選ぶとこのアドレスへ移動する。 */
   href?: string;
+  /** リンクの target（'_blank' なら rel="noopener" も付く）。 */
   target?: string;
   /** 削除など破壊的な操作は danger。 */
   variant?: 'default' | 'danger';
@@ -25,6 +29,7 @@ export interface MenuItem {
   onSelect?: () => void;
 }
 export interface MenuSeparator {
+  /** 区切り線。 */
   separator: true;
 }
 export type MenuEntry = MenuItem | MenuSeparator;
@@ -33,13 +38,17 @@ export type MenuCloseReason = 'escape' | 'tab' | 'action' | 'outside';
 export interface DropdownMenuProps {
   /** メニューを開くボタン（Button など）。 */
   trigger: Content;
+  /** 項目・区切り線の並び（最初の 1 回だけ読む）。 */
   items: readonly MenuEntry[];
+  /** 出る位置（既定 bottom-start）。入らなければ反対側に出る。 */
   placement?: Placement;
   /** メニューの名前（省略するとトリガーの文字）。 */
   label?: string;
   /** 項目が選ばれたとき（サブメニューの項目も）。false を返すとメニューを閉じない。 */
   onSelect?: (value: string | undefined, item: MenuItem) => boolean | void;
+  /** 開いたとき。 */
   onOpen?: () => void;
+  /** 閉じたとき（理由）。 */
   onClose?: (reason: MenuCloseReason) => void;
   class?: string;
 }

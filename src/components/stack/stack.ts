@@ -7,11 +7,15 @@ export type StackAlign = 'start' | 'center' | 'end' | 'stretch' | 'baseline';
 export type StackJustify = 'start' | 'center' | 'end' | 'between';
 
 export interface StackProps {
+  /** 並べる向き（既定 vertical）。 */
   direction?: MaybeReactive<StackDirection>;
   /** 間隔（4px の何倍か）。2 = ボタンの並び、4 = フォームの項目、6 = まとまりの間。既定 4。 */
   gap?: MaybeReactive<number>;
+  /** 並びと直角の向きのそろえ方（既定は stretch）。 */
   align?: StackAlign;
+  /** 並びの向きのそろえ方（既定 start）。between で両端に分ける。 */
   justify?: StackJustify;
+  /** 入りきらないとき折り返す（横の並びで使う）。 */
   wrap?: boolean;
   class?: string;
 }

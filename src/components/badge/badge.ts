@@ -5,10 +5,13 @@ export type BadgeVariant = 'neutral' | 'primary' | 'success' | 'warning' | 'dang
 export type BadgeSize = 'sm' | 'md';
 
 export interface BadgeProps {
+  /** 色の種類（既定 neutral）。 */
   variant?: MaybeReactive<BadgeVariant>;
+  /** 大きさ（既定 md）。表の中では sm。 */
   size?: MaybeReactive<BadgeSize>;
   /** 先頭に小さな丸を付ける。 */
   dot?: boolean;
+  /** 文字の前に置く中身（アイコンなど）。 */
   prefix?: Content;
   class?: string;
 }

@@ -33,6 +33,7 @@ export interface FileInputProps extends ControlProps {
   files?: MaybeReactive<readonly File[]>;
   /** <input accept> と同じ書き方（'.pdf,image/*'）。 */
   accept?: string;
+  /** 複数のファイルを選べる（フォルダーのドロップも受け付ける）。 */
   multiple?: boolean;
   /** 1 ファイルの最大サイズ（バイト）。 */
   maxSize?: number;
@@ -42,7 +43,9 @@ export interface FileInputProps extends ControlProps {
   preview?: boolean;
   /** 追加したファイルを自動で送る。返した値がフォームに送られる（ファイルそのものは送られない）。 */
   upload?: (file: File, ctx: UploadContext) => Promise<string>;
+  /** 受け付けたファイルが変わったとき。 */
   onChange?: (files: File[]) => void;
+  /** 条件に合わず断ったファイルと理由（type・size・count）。 */
   onReject?: (file: File, reason: RejectReason) => void;
   /** アップロードの状態が変わったとき（全部の項目）。 */
   onUploadChange?: (entries: readonly FileEntry[]) => void;

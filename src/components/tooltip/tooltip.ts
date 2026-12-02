@@ -6,10 +6,13 @@ import { cx, read, uid, type Content, type MaybeReactive } from '../../internal/
 export type TooltipPlacement = 'top' | 'bottom' | 'left' | 'right';
 
 export interface TooltipProps {
+  /** 出す文字（空なら出さない）。 */
   text: MaybeReactive<string>;
+  /** 出る位置（既定 top）。入らなければ反対側に出る。 */
   placement?: TooltipPlacement;
   /** マウスを重ねてから出るまでのミリ秒（既定 300）。フォーカスではすぐに出る。 */
   delay?: number;
+  /** 出さない。 */
   disabled?: MaybeReactive<boolean>;
   /** 改行を保って折り返す。 */
   multiline?: boolean;

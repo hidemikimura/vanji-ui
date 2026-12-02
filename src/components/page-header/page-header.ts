@@ -3,11 +3,15 @@ import { headingLevel } from '../../internal/heading';
 import { cx, type Content, read } from '../../internal/props';
 
 export interface PageHeaderProps {
+  /** ページの見出し。 */
   heading: Content;
+  /** 見出しの下の説明。 */
   description?: Content;
   /** 見出しのレベル（既定 1）。 */
   level?: number;
+  /** 見出しの上に出す（Breadcrumb を渡す）。 */
   breadcrumb?: Content;
+  /** 右側の操作（ボタンなど）。狭い画面では下へ折り返す。 */
   actions?: Content;
   class?: string;
 }

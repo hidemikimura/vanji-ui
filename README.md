@@ -8,6 +8,8 @@
 - 見た目は jimble-ui と同じ（密度を詰めた 36px のコントロール、インディゴのアクセント、ライト / ダーク）
 - 日本語が既定。`setLocale(en)` で英語
 
+ドキュメントとすべての見本: <https://hidemikimura.github.io/vanji-ui/>
+
 ## 使い方
 
 ```sh
@@ -144,6 +146,8 @@ npm run dev        # デモ（demo/。AppShell + ルーター + 全部品）を 
 npm test           # Vitest + jsdom
 npm run coverage
 npm run build      # dist/（JS・CSS・型定義）
+npm run dev:site   # ドキュメントサイト（site/）を起動
+npm run build:site # site/dist に出す（GitHub Pages には .github/workflows/pages.yml が公開する）
 ```
 
 ## ライセンス

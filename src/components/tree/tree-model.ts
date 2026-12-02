@@ -1,7 +1,11 @@
 export interface TreeNode {
+  /** 項目を区別する値（木の中で一意）。 */
   value: string;
+  /** 表示する名前（文字の頭で探すときにも使う）。 */
   label: string;
+  /** 選べなくする（開閉はできる）。 */
   disabled?: boolean;
+  /** 子の項目。 */
   children?: readonly TreeNode[];
   /** 子をまだ読み込んでいない（開くと onExpand が呼ばれる）。 */
   lazy?: boolean;

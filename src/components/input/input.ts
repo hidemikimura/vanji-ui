@@ -5,22 +5,39 @@ import { read, writeBack, type Content, type MaybeReactive } from '../../interna
 export interface InputProps extends ControlProps {
   /** 値。書き込めるシグナルを渡すと、入力に合わせて書き換わる（双方向）。 */
   value?: MaybeReactive<string>;
+  /** 入力の種類（既定 text）。日付は DateInput を使う。 */
   type?: 'text' | 'email' | 'password' | 'search' | 'tel' | 'url' | 'number' | 'date' | 'time' | 'datetime-local' | 'month';
+  /** 空のときに薄く出す文言。ラベルの代わりにはしない。 */
   placeholder?: MaybeReactive<string | undefined>;
+  /** 読み取り専用（選択・コピーはでき、フォームでも送られる）。 */
   readonly?: MaybeReactive<boolean>;
+  /** 最小値（ネイティブの min）。 */
   min?: string | number;
+  /** 最大値（ネイティブの max）。 */
   max?: string | number;
+  /** 刻み（ネイティブの step）。 */
   step?: string | number;
+  /** 値の形の正規表現（ネイティブの pattern）。 */
   pattern?: string;
+  /** 最小の文字数。 */
   minlength?: number;
+  /** 最大の文字数（それ以上は入力できない）。 */
   maxlength?: number;
+  /** 自動入力の種類（email・tel・postal-code など）。 */
   autocomplete?: string;
+  /** 出すソフトウェアキーボードの種類（numeric など）。 */
   inputmode?: string;
+  /** 入力欄の前の飾り（単位・アイコンなど）。 */
   prefix?: Content;
+  /** 入力欄の後ろの飾り（単位・アイコンなど）。 */
   suffix?: Content;
+  /** 入力のたび。 */
   onInput?: (value: string, event: Event) => void;
+  /** 値が確定したとき（フォーカスが外れたときなど。ネイティブの change）。 */
   onChange?: (value: string, event: Event) => void;
+  /** キーを押したとき。 */
   onKeydown?: (event: KeyboardEvent) => void;
+  /** 中の <input> を受け取る（フォーカスを移すときなど）。 */
   ref?: (el: HTMLInputElement) => void;
 }
 

@@ -8,8 +8,11 @@ import { cx, pick, read, type Content, type MaybeReactive } from '../../internal
 export type AlertVariant = 'info' | 'success' | 'warning' | 'danger';
 
 export interface AlertProps {
+  /** 種類（既定 info）。danger / warning はすぐ読み上げる。 */
   variant?: MaybeReactive<AlertVariant>;
+  /** 太字の見出し。 */
   title?: Content;
+  /** 本文の下に並べる操作（ボタンなど）。 */
   actions?: Content;
   /** 既定のアイコンを差し替える。 */
   icon?: Content;

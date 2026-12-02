@@ -8,7 +8,9 @@ export type SpinnerSize = 'sm' | 'md' | 'lg';
 export type SpinnerVariant = 'current' | 'primary';
 
 export interface SpinnerProps {
+  /** 大きさ（sm 16px・md 20px・lg 24px。既定 md）。 */
   size?: MaybeReactive<SpinnerSize>;
+  /** 色（current: 周りの文字色、primary: 主色。既定 current）。 */
   variant?: MaybeReactive<SpinnerVariant>;
   /** 読み上げる文言（既定: 「読み込み中」）。 */
   label?: MaybeReactive<string>;

@@ -5,15 +5,23 @@ import { cx, read, writeBack, type MaybeReactive } from '../../internal/props';
 export interface TextareaProps extends ControlProps {
   /** 値。書き込めるシグナルを渡すと双方向。 */
   value?: MaybeReactive<string>;
+  /** 空のときに薄く出す文言。 */
   placeholder?: MaybeReactive<string | undefined>;
+  /** 読み取り専用（選択・コピーはでき、フォームでも送られる）。 */
   readonly?: MaybeReactive<boolean>;
+  /** 最初の行数（既定 3）。 */
   rows?: number;
   /** 内容に合わせて高さを変える。 */
   autosize?: boolean;
+  /** 最小の文字数。 */
   minlength?: number;
+  /** 最大の文字数（それ以上は入力できない）。 */
   maxlength?: number;
+  /** 入力のたび。 */
   onInput?: (value: string, event: Event) => void;
+  /** 値が確定したとき（フォーカスが外れたとき）。 */
   onChange?: (value: string, event: Event) => void;
+  /** 中の <textarea> を受け取る。 */
   ref?: (el: HTMLTextAreaElement) => void;
 }
 

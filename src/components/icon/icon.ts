@@ -11,6 +11,7 @@ export interface IconProps {
   name?: MaybeReactive<string>;
   /** アイコンの定義を直接渡す（登録しなくてよい）。 */
   icon?: IconDef;
+  /** 大きさ（sm 16px・md 20px・lg 24px・xl 32px。既定 md）。 */
   size?: MaybeReactive<IconSize>;
   /** 意味のあるアイコンに付ける名前。なければ装飾として読み上げない。 */
   label?: MaybeReactive<string | undefined>;

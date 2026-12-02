@@ -9,7 +9,9 @@ export interface CheckboxProps extends ControlProps {
   checked?: MaybeReactive<boolean>;
   /** 一部だけ選ばれている表示（すべて選択のチェックボックスなど）。 */
   indeterminate?: MaybeReactive<boolean>;
+  /** フォームで送る値（既定 on。チェックしているときだけ送られる）。 */
   value?: string;
+  /** 切り替えたとき。 */
   onChange?: (checked: boolean, event: Event) => void;
 }
 

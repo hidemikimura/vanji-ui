@@ -9,13 +9,17 @@ import { STATUS_ICON_COLORS, STATUS_ICONS, STATUS_LABELS, type AlertVariant } fr
 export type ToastVariant = AlertVariant;
 
 export interface ToastOptions {
+  /** 通知の文言。 */
   message: string;
+  /** 見出し（太字で 1 行目に出す）。 */
   heading?: string;
+  /** 種類（既定 info）。warning・danger は role="alert" で読み上げる。 */
   variant?: ToastVariant;
   /** 自動で消えるまでのミリ秒。0 で消えない。既定: info・success 5 秒、warning 8 秒、danger とボタン付きは消えない。 */
   duration?: number;
   /** 閉じるボタンを出す（既定 true）。 */
   dismissible?: boolean;
+  /** 操作のボタン（「元に戻す」など）。押すと onClick を呼んで閉じる。 */
   action?: { label: string; onClick?: () => void };
 }
 

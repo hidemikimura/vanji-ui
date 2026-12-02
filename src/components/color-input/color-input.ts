@@ -13,6 +13,7 @@ export interface ColorInputProps extends ControlProps {
   alpha?: boolean;
   /** 候補の色（既定は 12 色）。 */
   presets?: readonly string[];
+  /** 空のときの文言（既定 #RRGGBB）。 */
   placeholder?: string;
   /** スライダーを動かすたび・入力のたび。 */
   onInput?: (value: string) => void;

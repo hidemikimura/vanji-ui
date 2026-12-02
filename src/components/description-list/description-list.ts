@@ -2,11 +2,14 @@ import { each, html } from '@hidemikimura/vanji';
 import { cx, read, type Content, type MaybeReactive } from '../../internal/props';
 
 export interface DescriptionItem {
+  /** 項目名。 */
   label: Content;
+  /** 値（文字・リンク・Badge など）。 */
   value: Content;
 }
 
 export interface DescriptionListProps {
+  /** 項目名と値の組の並び。 */
   items: MaybeReactive<readonly DescriptionItem[]>;
   /** horizontal: 広い画面で項目名を左の列に（既定）。vertical: 常に縦。 */
   layout?: 'horizontal' | 'vertical';

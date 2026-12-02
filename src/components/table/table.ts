@@ -13,9 +13,13 @@ export type RowKey = string | number;
 export interface TableColumn<T> {
   /** 列の識別子。cell がなければ row[key] を表示する。並べ替えの key にもなる。 */
   key: string;
+  /** 見出しの中身。 */
   header: Content;
+  /** セルの中身（Badge・リンクなど）。なければ row[key] をそのまま出す。 */
   cell?: (row: T) => Content;
+  /** 見出しを並べ替えのボタンにする。 */
   sortable?: boolean;
+  /** 文字の寄せ（数値の列は end）。 */
   align?: 'start' | 'center' | 'end';
   /** 列の幅（'8rem' など）。 */
   width?: string;
@@ -24,25 +28,33 @@ export interface TableColumn<T> {
 }
 
 export interface TableProps<T> {
+  /** 列の定義（最初の 1 回だけ読む）。 */
   columns: readonly TableColumn<T>[];
+  /** 行のデータ。シグナルを渡すと、変わった行だけを描き直す。 */
   rows: MaybeReactive<readonly T[]>;
   /** 行を区別するプロパティ名か関数（既定 'id'）。 */
   rowKey?: (keyof T & string) | ((row: T) => RowKey);
   /** 表の名前（aria-label）。 */
   label?: string;
+  /** 1 行おきに背景の色を付ける。 */
   striped?: boolean;
+  /** スクロールしても見出しを上に残す（maxHeight と組み合わせる）。 */
   stickyHeader?: boolean;
+  /** 読み込み中（表の上にスピナーを重ね、aria-busy を付ける）。 */
   loading?: MaybeReactive<boolean>;
   /** 行がないときの表示（既定「データがありません」）。 */
   empty?: Content;
   /** 並び順。書き込めるシグナルを渡すと、見出しを押したときに書き換わる。並べ替え自体は sortRows で行う。 */
   sort?: MaybeReactive<SortState | null>;
+  /** 見出しを押したとき（次の並び順）。 */
   onSort?: (sort: SortState) => void;
   /** 行を選べるようにする（先頭にチェックボックスの列）。 */
   selectable?: boolean;
   /** 選んでいる行のキー。書き込めるシグナルを渡すと双方向。 */
   selected?: MaybeReactive<readonly RowKey[]>;
+  /** 選択が変わったとき（選んでいる行のキー）。 */
   onSelectionChange?: (keys: RowKey[]) => void;
+  /** 行を押したとき（選択のチェックボックスを除く）。指定すると、行にマウスを重ねた見た目になる。 */
   onRowClick?: (row: T, event: MouseEvent) => void;
   /**
    * 1 行の高さ（px）。指定すると仮想スクロールになり、見えている行とその前後だけを描く（数万行でも軽い）。

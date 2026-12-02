@@ -1,0 +1,188 @@
+/* デザイントークン。jimble-ui の tokens.css / density.css と同じ値で、接頭辞を --vj- にしたもの。
+   上書きは :root { --vj-color-primary-600: …; } のように書く。ダーク表示は <html style="color-scheme: dark"> など color-scheme で切り替える。 */
+:root {
+  --vj-color-primary-50: oklch(96.2% 0.018 272.314);
+  --vj-color-primary-100: oklch(93% 0.034 272.788);
+  --vj-color-primary-200: oklch(87% 0.065 274.039);
+  --vj-color-primary-300: oklch(78.5% 0.115 274.713);
+  --vj-color-primary-400: oklch(67.3% 0.182 276.935);
+  --vj-color-primary-500: oklch(58.5% 0.233 277.117);
+  --vj-color-primary-600: oklch(51.1% 0.262 276.966);
+  --vj-color-primary-700: oklch(45.7% 0.24 277.023);
+  --vj-color-primary-800: oklch(39.8% 0.195 277.366);
+  --vj-color-primary-900: oklch(35.9% 0.144 278.697);
+  --vj-color-primary-950: oklch(25.7% 0.09 281.288);
+  --vj-color-neutral-50: oklch(98.5% 0.002 247.839);
+  --vj-color-neutral-100: oklch(96.7% 0.003 264.542);
+  --vj-color-neutral-200: oklch(92.8% 0.006 264.531);
+  --vj-color-neutral-300: oklch(87.2% 0.01 258.338);
+  --vj-color-neutral-400: oklch(70.7% 0.022 261.325);
+  --vj-color-neutral-500: oklch(55.1% 0.027 264.364);
+  --vj-color-neutral-600: oklch(44.6% 0.03 256.802);
+  --vj-color-neutral-700: oklch(37.3% 0.034 259.733);
+  --vj-color-neutral-800: oklch(27.8% 0.033 256.848);
+  --vj-color-neutral-900: oklch(21% 0.034 264.665);
+  --vj-color-neutral-950: oklch(13% 0.028 261.692);
+  --vj-color-success-50: oklch(98.2% 0.018 155.826);
+  --vj-color-success-100: oklch(96.2% 0.044 156.743);
+  --vj-color-success-200: oklch(92.5% 0.084 155.995);
+  --vj-color-success-300: oklch(87.1% 0.15 154.449);
+  --vj-color-success-400: oklch(79.2% 0.209 151.711);
+  --vj-color-success-500: oklch(72.3% 0.219 149.579);
+  --vj-color-success-600: oklch(62.7% 0.194 149.214);
+  --vj-color-success-700: oklch(52.7% 0.154 150.069);
+  --vj-color-success-800: oklch(44.8% 0.119 151.328);
+  --vj-color-success-900: oklch(39.3% 0.095 152.535);
+  --vj-color-success-950: oklch(26.6% 0.065 152.934);
+  --vj-color-warning-50: oklch(98.7% 0.022 95.277);
+  --vj-color-warning-100: oklch(96.2% 0.059 95.617);
+  --vj-color-warning-200: oklch(92.4% 0.12 95.746);
+  --vj-color-warning-300: oklch(87.9% 0.169 91.605);
+  --vj-color-warning-400: oklch(82.8% 0.189 84.429);
+  --vj-color-warning-500: oklch(76.9% 0.188 70.08);
+  --vj-color-warning-600: oklch(66.6% 0.179 58.318);
+  --vj-color-warning-700: oklch(55.5% 0.163 48.998);
+  --vj-color-warning-800: oklch(47.3% 0.137 46.201);
+  --vj-color-warning-900: oklch(41.4% 0.112 45.904);
+  --vj-color-warning-950: oklch(27.9% 0.077 45.635);
+  --vj-color-danger-50: oklch(97.1% 0.013 17.38);
+  --vj-color-danger-100: oklch(93.6% 0.032 17.717);
+  --vj-color-danger-200: oklch(88.5% 0.062 18.334);
+  --vj-color-danger-300: oklch(80.8% 0.114 19.571);
+  --vj-color-danger-400: oklch(70.4% 0.191 22.216);
+  --vj-color-danger-500: oklch(63.7% 0.237 25.331);
+  --vj-color-danger-600: oklch(57.7% 0.245 27.325);
+  --vj-color-danger-700: oklch(50.5% 0.213 27.518);
+  --vj-color-danger-800: oklch(44.4% 0.177 26.899);
+  --vj-color-danger-900: oklch(39.6% 0.141 25.723);
+  --vj-color-danger-950: oklch(25.8% 0.092 26.042);
+  --vj-color-info-50: oklch(97.7% 0.013 236.62);
+  --vj-color-info-100: oklch(95.1% 0.026 236.824);
+  --vj-color-info-200: oklch(90.1% 0.058 230.902);
+  --vj-color-info-300: oklch(82.8% 0.111 230.318);
+  --vj-color-info-400: oklch(74.6% 0.16 232.661);
+  --vj-color-info-500: oklch(68.5% 0.169 237.323);
+  --vj-color-info-600: oklch(58.8% 0.158 241.966);
+  --vj-color-info-700: oklch(50% 0.134 242.749);
+  --vj-color-info-800: oklch(44.3% 0.11 240.79);
+  --vj-color-info-900: oklch(39.1% 0.09 240.876);
+  --vj-color-info-950: oklch(29.3% 0.066 243.157);
+  --vj-color-surface: light-dark(#ffffff, var(--vj-color-neutral-900));
+  --vj-color-surface-muted: light-dark(var(--vj-color-neutral-50), var(--vj-color-neutral-950));
+  --vj-color-surface-sunken: light-dark(var(--vj-color-neutral-100), var(--vj-color-neutral-800));
+  --vj-color-item-hover: light-dark(var(--vj-color-surface-sunken), var(--vj-color-neutral-700));
+  --vj-color-surface-raised: light-dark(#ffffff, color-mix(in oklab, var(--vj-color-neutral-900), var(--vj-color-neutral-800)));
+  --vj-color-surface-overlay: light-dark(#ffffff, var(--vj-color-neutral-800));
+  --vj-color-backdrop: light-dark(color-mix(in oklab, var(--vj-color-neutral-900) var(--vj-backdrop-opacity, 50%), transparent), color-mix(in oklab, var(--vj-color-neutral-950) var(--vj-backdrop-opacity, 70%), transparent));
+  --vj-color-text: light-dark(var(--vj-color-neutral-900), var(--vj-color-neutral-100));
+  --vj-color-text-muted: light-dark(var(--vj-color-neutral-500), var(--vj-color-neutral-400));
+  --vj-color-text-placeholder: light-dark(var(--vj-color-neutral-500), var(--vj-color-neutral-400));
+  --vj-color-text-disabled: light-dark(var(--vj-color-neutral-400), var(--vj-color-neutral-500));
+  --vj-color-text-on-primary: #ffffff;
+  --vj-color-text-link: light-dark(var(--vj-color-primary-600), var(--vj-color-primary-400));
+  --vj-color-ring: light-dark(var(--vj-color-neutral-300), var(--vj-color-neutral-700));
+  --vj-color-ring-control: light-dark(var(--vj-color-neutral-500), var(--vj-color-neutral-500));
+  --vj-color-ring-focus: light-dark(var(--vj-color-primary-600), var(--vj-color-primary-400));
+  --vj-color-ring-invalid: light-dark(var(--vj-color-danger-600), var(--vj-color-danger-500));
+  --vj-color-ring-card: var(--vj-color-ring);
+  --vj-color-ring-divider: var(--vj-color-ring);
+  --vj-color-ring-button: var(--vj-color-ring);
+  --vj-color-surface-accent: light-dark(var(--vj-color-primary-50), var(--vj-color-primary-950));
+  --vj-color-surface-accent-strong: light-dark(var(--vj-color-primary-100), var(--vj-color-primary-900));
+  --vj-color-surface-accent-stronger: light-dark(var(--vj-color-primary-200), var(--vj-color-primary-800));
+  --vj-color-surface-inverse: light-dark(var(--vj-color-neutral-900), var(--vj-color-neutral-700));
+  --vj-color-surface-track: light-dark(var(--vj-color-neutral-200), var(--vj-color-neutral-700));
+  --vj-color-text-secondary: light-dark(var(--vj-color-neutral-700), var(--vj-color-neutral-300));
+  --vj-color-text-accent: light-dark(var(--vj-color-primary-700), var(--vj-color-primary-300));
+  --vj-color-icon-accent: light-dark(var(--vj-color-primary-600), var(--vj-color-primary-400));
+  --vj-color-surface-success: light-dark(var(--vj-color-success-50), var(--vj-color-success-950));
+  --vj-color-text-success: light-dark(var(--vj-color-success-700), var(--vj-color-success-300));
+  --vj-color-text-success-strong: light-dark(var(--vj-color-success-800), var(--vj-color-success-200));
+  --vj-color-icon-success: light-dark(var(--vj-color-success-600), var(--vj-color-success-400));
+  --vj-color-surface-warning: light-dark(var(--vj-color-warning-50), var(--vj-color-warning-950));
+  --vj-color-text-warning: light-dark(var(--vj-color-warning-700), var(--vj-color-warning-300));
+  --vj-color-text-warning-strong: light-dark(var(--vj-color-warning-800), var(--vj-color-warning-200));
+  --vj-color-icon-warning: light-dark(var(--vj-color-warning-600), var(--vj-color-warning-400));
+  --vj-color-surface-danger: light-dark(var(--vj-color-danger-50), var(--vj-color-danger-950));
+  --vj-color-text-danger: light-dark(var(--vj-color-danger-700), var(--vj-color-danger-300));
+  --vj-color-text-danger-strong: light-dark(var(--vj-color-danger-800), var(--vj-color-danger-200));
+  --vj-color-icon-danger: light-dark(var(--vj-color-danger-600), var(--vj-color-danger-400));
+  --vj-color-surface-info: light-dark(var(--vj-color-info-50), var(--vj-color-info-950));
+  --vj-color-text-info: light-dark(var(--vj-color-info-700), var(--vj-color-info-300));
+  --vj-color-text-info-strong: light-dark(var(--vj-color-info-800), var(--vj-color-info-200));
+  --vj-color-icon-info: light-dark(var(--vj-color-info-600), var(--vj-color-info-400));
+  --vj-color-primary: var(--vj-color-primary-600);
+  --vj-spacing: 0.25rem;
+  --vj-radius-scale: 1;
+  --vj-radius-sm: calc(0.25rem * var(--vj-radius-scale));
+  --vj-radius-md: calc(0.375rem * var(--vj-radius-scale));
+  --vj-radius-lg: calc(0.5rem * var(--vj-radius-scale));
+  --vj-radius-xl: calc(0.75rem * var(--vj-radius-scale));
+  --vj-radius-full: 9999px;
+  --vj-radius-control: var(--vj-radius-lg);
+  --vj-radius-card: var(--vj-radius-lg);
+  --vj-radius-overlay: var(--vj-radius-xl);
+  --vj-control-height-sm: 2rem;
+  --vj-control-height-md: 2.25rem;
+  --vj-control-height-lg: 2.5rem;
+  --vj-shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --vj-shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+  --vj-shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  --vj-shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+  --vj-shadow-raised: var(--vj-shadow-sm);
+  --vj-shadow-overlay: var(--vj-shadow-lg);
+  --vj-focus-ring-width: 2px;
+  --vj-font-sans: system-ui, "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", Meiryo, sans-serif;
+  --vj-font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --vj-font-weight-normal: 400;
+  --vj-font-weight-medium: 500;
+  --vj-font-weight-semibold: 600;
+  --vj-font-weight-bold: 700;
+  --vj-font-size-scale: 1;
+  --vj-font-size-xs: calc(0.75rem * var(--vj-font-size-scale));
+  --vj-font-size-sm: calc(0.875rem * var(--vj-font-size-scale));
+  --vj-font-size-base: calc(1rem * var(--vj-font-size-scale));
+  --vj-font-size-lg: calc(1.125rem * var(--vj-font-size-scale));
+  --vj-font-size-xl: calc(1.25rem * var(--vj-font-size-scale));
+  --vj-duration-fast: 100ms;
+  --vj-duration-base: 150ms;
+  --vj-duration-slow: 250ms;
+  --vj-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --vj-z-sticky: 10;
+  --vj-z-drawer: 20;
+  --vj-opacity-disabled: 0.5;
+  --vj-opacity-loading: 0.6;
+}
+
+/* 余白の段階（密度）。<html data-vj-density="comfortable"> のように付ける。 */
+/* compact: いちばん詰めた表示（1 画面に多く並べる一覧・表） */
+:where([data-vj-density='compact']) {
+  --vj-spacing: 0.1875rem;
+  --vj-control-height-sm: 1.75rem;
+  --vj-control-height-md: 2rem;
+  --vj-control-height-lg: 2.25rem;
+}
+
+/* default: 既定（管理画面向けに詰めた表示） */
+:where([data-vj-density='default']) {
+  --vj-spacing: 0.25rem;
+  --vj-control-height-sm: 2rem;
+  --vj-control-height-md: 2.25rem;
+  --vj-control-height-lg: 2.5rem;
+}
+
+/* comfortable: ゆとりのある表示（入力の多いフォーム・ときどき使う画面） */
+:where([data-vj-density='comfortable']) {
+  --vj-spacing: 0.3125rem;
+  --vj-control-height-sm: 2.25rem;
+  --vj-control-height-md: 2.5rem;
+  --vj-control-height-lg: 2.75rem;
+}
+
+/* spacious: いちばん広い表示（タッチ操作・大きな画面・読みやすさを優先） */
+:where([data-vj-density='spacious']) {
+  --vj-spacing: 0.375rem;
+  --vj-control-height-sm: 2.5rem;
+  --vj-control-height-md: 2.75rem;
+  --vj-control-height-lg: 3rem;
+}

@@ -1,0 +1,105 @@
+/* vanji-ui のスタイル。ビルドすると dist/vanji-ui.css になる（Tailwind は利用側に不要）。
+   preflight は @layer base に入るので、利用側のレイヤーなしの CSS が常に勝つ。 */
+@import 'tailwindcss' source('../');
+@import './tokens.css';
+
+
+/* Tailwind のユーティリティ名 → --vj-* トークン。inline なので、トークンの上書きがそのまま効く。 */
+@theme inline {
+  --spacing: var(--vj-spacing);
+  --font-sans: var(--vj-font-sans);
+  --font-mono: var(--vj-font-mono);
+
+  --color-primary-50: var(--vj-color-primary-50);
+  --color-primary-100: var(--vj-color-primary-100);
+  --color-primary-200: var(--vj-color-primary-200);
+  --color-primary-300: var(--vj-color-primary-300);
+  --color-primary-400: var(--vj-color-primary-400);
+  --color-primary-500: var(--vj-color-primary-500);
+  --color-primary-600: var(--vj-color-primary-600);
+  --color-primary-700: var(--vj-color-primary-700);
+  --color-primary-800: var(--vj-color-primary-800);
+  --color-primary-900: var(--vj-color-primary-900);
+  --color-primary-950: var(--vj-color-primary-950);
+  --color-danger-500: var(--vj-color-danger-500);
+  --color-danger-600: var(--vj-color-danger-600);
+  --color-danger-700: var(--vj-color-danger-700);
+  --color-success-600: var(--vj-color-success-600);
+  --color-warning-500: var(--vj-color-warning-500);
+
+  --color-surface: var(--vj-color-surface);
+  --color-surface-muted: var(--vj-color-surface-muted);
+  --color-surface-sunken: var(--vj-color-surface-sunken);
+  --color-surface-raised: var(--vj-color-surface-raised);
+  --color-surface-overlay: var(--vj-color-surface-overlay);
+  --color-surface-accent: var(--vj-color-surface-accent);
+  --color-surface-accent-strong: var(--vj-color-surface-accent-strong);
+  --color-surface-inverse: var(--vj-color-surface-inverse);
+  --color-surface-track: var(--vj-color-surface-track);
+  --color-surface-success: var(--vj-color-surface-success);
+  --color-surface-warning: var(--vj-color-surface-warning);
+  --color-surface-danger: var(--vj-color-surface-danger);
+  --color-surface-info: var(--vj-color-surface-info);
+  --color-item-hover: var(--vj-color-item-hover);
+  --color-backdrop: var(--vj-color-backdrop);
+
+  --color-fg: var(--vj-color-text);
+  --color-fg-muted: var(--vj-color-text-muted);
+  --color-fg-secondary: var(--vj-color-text-secondary);
+  --color-fg-placeholder: var(--vj-color-text-placeholder);
+  --color-fg-disabled: var(--vj-color-text-disabled);
+  --color-fg-on-primary: var(--vj-color-text-on-primary);
+  --color-fg-link: var(--vj-color-text-link);
+  --color-fg-accent: var(--vj-color-text-accent);
+  --color-fg-success: var(--vj-color-text-success);
+  --color-fg-success-strong: var(--vj-color-text-success-strong);
+  --color-fg-warning: var(--vj-color-text-warning);
+  --color-fg-warning-strong: var(--vj-color-text-warning-strong);
+  --color-fg-danger: var(--vj-color-text-danger);
+  --color-fg-danger-strong: var(--vj-color-text-danger-strong);
+  --color-fg-info: var(--vj-color-text-info);
+  --color-fg-info-strong: var(--vj-color-text-info-strong);
+
+  --color-icon-accent: var(--vj-color-icon-accent);
+  --color-icon-success: var(--vj-color-icon-success);
+  --color-icon-warning: var(--vj-color-icon-warning);
+  --color-icon-danger: var(--vj-color-icon-danger);
+  --color-icon-info: var(--vj-color-icon-info);
+
+  --color-line: var(--vj-color-ring);
+  --color-line-control: var(--vj-color-ring-control);
+  --color-line-card: var(--vj-color-ring-card);
+  --color-line-divider: var(--vj-color-ring-divider);
+  --color-line-button: var(--vj-color-ring-button);
+  --color-focus: var(--vj-color-ring-focus);
+  --color-invalid: var(--vj-color-ring-invalid);
+
+  --radius-sm: var(--vj-radius-sm);
+  --radius-md: var(--vj-radius-md);
+  --radius-lg: var(--vj-radius-lg);
+  --radius-xl: var(--vj-radius-xl);
+  --radius-control: var(--vj-radius-control);
+  --radius-card: var(--vj-radius-card);
+  --radius-overlay: var(--vj-radius-overlay);
+
+  --shadow-xs: var(--vj-shadow-xs);
+  --shadow-sm: var(--vj-shadow-sm);
+  --shadow-md: var(--vj-shadow-md);
+  --shadow-lg: var(--vj-shadow-lg);
+  --shadow-overlay: var(--vj-shadow-overlay);
+}
+
+@layer base {
+  :where(.vj-root, body) {
+    font-family: var(--vj-font-sans);
+    color: var(--vj-color-text);
+    -webkit-text-size-adjust: 100%;
+  }
+  /* ダーク: color-scheme で light-dark() を切り替える */
+  :where([data-vj-theme='dark']) {
+    color-scheme: dark;
+  }
+  :where([data-vj-theme='light']) {
+    color-scheme: light;
+  }
+}

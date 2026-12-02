@@ -1,0 +1,156 @@
+import { effect, html, onCleanup } from '@hidemikimura/vanji';
+import { xMark } from '../../icons/heroicons';
+import { renderIcon } from '../../icons/render';
+import { t } from '../../internal/i18n';
+import { activeElement, lockScroll, pushModal, removeModal } from '../../internal/overlay';
+import { cx, pick, read, uid, writeBack, type Content, type MaybeReactive } from '../../internal/props';
+
+export type DialogSize = 'sm' | 'md' | 'lg';
+/** 閉じる理由。action = 閉じるボタンや data-dialog-close の付いた要素。 */
+export type DialogCloseReason = 'escape' | 'backdrop' | 'action' | 'api';
+
+export interface DialogProps {
+  /** 開いているか。書き込めるシグナルを渡すと、閉じる操作で false が書かれる。 */
+  open: MaybeReactive<boolean>;
+  heading?: Content;
+  footer?: Content;
+  size?: DialogSize;
+  /** 確認・警告（alertdialog）。背景のクリックでは閉じない。 */
+  alert?: boolean;
+  /** 背景のクリックで閉じない。 */
+  staticBackdrop?: boolean;
+  hideCloseButton?: boolean;
+  /** 見出しがないときの aria-label。 */
+  label?: string;
+  /** 閉じる操作のとき。false を返すと閉じない（未保存の確認など）。 */
+  onCloseRequest?: (reason: DialogCloseReason) => boolean | void;
+  onOpen?: () => void;
+  onClose?: (reason: DialogCloseReason) => void;
+  class?: string;
+}
+
+const SIZES: Record<DialogSize, string> = {
+  sm: 'w-[min(calc(100vw-2rem),24rem)]',
+  md: 'w-[min(calc(100vw-2rem),32rem)]',
+  lg: 'w-[min(calc(100vw-2rem),42rem)]',
+};
+const DIALOG = 'vj-dialog m-auto max-h-[calc(100dvh-2rem)] max-w-none overflow-visible border-0 bg-transparent p-0 text-fg backdrop:bg-backdrop';
+const PANEL =
+  'flex max-h-[calc(100dvh-2rem)] flex-col bg-surface-overlay shadow-overlay ring-1 ring-inset ring-line outline outline-1 outline-transparent [border-radius:var(--vj-dialog-radius,var(--vj-radius-overlay))]';
+const PADDING = 'p-(--vj-dialog-padding,calc(var(--vj-spacing)*4))';
+const CLOSE =
+  'inline-flex size-8 shrink-0 items-center justify-center rounded-md cursor-pointer text-fg-muted hover:bg-surface-sunken outline outline-1 outline-transparent focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus';
+
+/**
+ * モーダルダイアログ（ネイティブの <dialog>）。
+ * `Dialog({ open, heading: '削除しますか？', footer: … }, body)`。中の `data-dialog-close` の要素を押すと閉じる。
+ */
+export function Dialog(props: DialogProps, children?: Content) {
+  const titleId = uid('dialog-title');
+  const bodyId = uid('dialog-body');
+  let dialog!: HTMLDialogElement;
+  let reason: DialogCloseReason = 'api';
+  let restoreFocus: HTMLElement | null = null;
+  let releaseScroll: (() => void) | null = null;
+  let composing = false;
+  let pressedOnBackdrop = false;
+
+  const requestClose = (why: DialogCloseReason) => {
+    if (!read(props.open)) return;
+    if (props.onCloseRequest?.(why) === false) return;
+    reason = why;
+    writeBack(props.open, false);
+  };
+
+  const show = () => {
+    restoreFocus = activeElement();
+    if (typeof dialog.showModal === 'function') dialog.showModal();
+    else dialog.setAttribute('open', '');
+    releaseScroll = lockScroll();
+    pushModal(dialog);
+    dialog.querySelector<HTMLElement>('[autofocus]')?.focus();
+    props.onOpen?.();
+  };
+  const hide = () => {
+    if (typeof dialog.close === 'function') dialog.close();
+    else dialog.removeAttribute('open');
+  };
+  // ネイティブの close（hide・form method="dialog" など）の後始末
+  const finish = () => {
+    if (!releaseScroll) return;
+    releaseScroll();
+    releaseScroll = null;
+    removeModal(dialog);
+    writeBack(props.open, false);
+    const target = restoreFocus;
+    restoreFocus = null;
+    queueMicrotask(() => target?.isConnected && target.focus());
+    const why = reason;
+    reason = 'api';
+    props.onClose?.(why);
+  };
+
+  const onCancel = (event: Event) => {
+    event.preventDefault();
+    if (!composing) requestClose('escape');
+  };
+  const onPointerDown = (event: PointerEvent) => {
+    pressedOnBackdrop = event.target === dialog;
+  };
+  const onClick = (event: MouseEvent) => {
+    const target = event.target as Element;
+    if (target === dialog && pressedOnBackdrop && !props.staticBackdrop && !props.alert) requestClose('backdrop');
+    pressedOnBackdrop = false;
+    const closer = target.closest?.('[data-dialog-close]');
+    if (closer && dialog.contains(closer)) requestClose('action');
+  };
+
+  const hasHeading = props.heading !== undefined;
+  const header =
+    hasHeading || !props.hideCloseButton
+      ? html`<div class=${cx('flex items-start gap-3', PADDING)}>
+          <h2 id=${titleId} class="min-w-0 flex-1 text-base font-semibold leading-8">${props.heading ?? null}</h2>
+          ${props.hideCloseButton ? null : html`<button type="button" class=${CLOSE} aria-label=${t('dialog.close')} @click=${() => requestClose('action')}>${renderIcon(xMark, 'size-5')}</button>`}
+        </div>`
+      : null;
+
+  const node = html`<dialog
+    class=${cx(DIALOG, SIZES[pick(props.size, SIZES, 'md')], props.class)}
+    role=${props.alert ? 'alertdialog' : null}
+    aria-labelledby=${hasHeading ? titleId : null}
+    aria-label=${!hasHeading && props.label ? props.label : null}
+    aria-describedby=${props.alert ? bodyId : null}
+    ref=${(el: HTMLDialogElement) => (dialog = el)}
+    @cancel=${onCancel}
+    @close=${finish}
+    @pointerdown=${onPointerDown}
+    @click=${onClick}
+    @compositionstart=${() => (composing = true)}
+    @compositionend=${() => (composing = false)}
+  >
+    <div class=${PANEL}>
+      ${header}
+      <div id=${bodyId} class=${cx('min-h-0 overflow-auto text-sm', PADDING, header ? 'pt-0' : '')}>${children}</div>
+      ${props.footer ? html`<div class=${cx('flex flex-wrap justify-end gap-2 pt-0', PADDING)}>${props.footer}</div>` : null}
+    </div>
+  </dialog>`;
+
+  effect(() => {
+    const open = !!read(props.open);
+    const isOpen = dialog.open || dialog.hasAttribute('open');
+    if (open && !isOpen) {
+      if (dialog.isConnected) show();
+      else queueMicrotask(() => read(props.open) && !dialog.open && show());
+    } else if (!open && isOpen) {
+      hide();
+      if (typeof dialog.close !== 'function') finish();
+    }
+  });
+  onCleanup(() => {
+    if (!releaseScroll) return;
+    releaseScroll();
+    releaseScroll = null;
+    removeModal(dialog);
+  });
+  return node;
+}

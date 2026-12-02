@@ -1,0 +1,110 @@
+import { each, html, signal } from '@hidemikimura/vanji';
+import { cx, isWritable, read, uid, type Content, type MaybeReactive } from '../../internal/props';
+
+export interface TabItem {
+  value: string;
+  label: Content;
+  /** タブの中身。最初に 1 回だけ作り、切り替えても残す。 */
+  panel: Content;
+  disabled?: boolean;
+}
+
+export interface TabsProps {
+  items: readonly TabItem[];
+  /** 選んでいるタブ。書き込めるシグナルを渡すと双方向。省略すると最初の有効なタブ。 */
+  value?: MaybeReactive<string | undefined>;
+  /** auto: 矢印キーで移ると同時に切り替える。manual: Enter / Space で切り替える。 */
+  activation?: 'auto' | 'manual';
+  orientation?: 'horizontal' | 'vertical';
+  /** タブの並びの aria-label。 */
+  label?: string;
+  onChange?: (value: string) => void;
+  class?: string;
+}
+
+const TAB =
+  'inline-flex items-center whitespace-nowrap px-3 py-2 text-sm font-medium select-none bg-transparent outline outline-1 outline-transparent -outline-offset-2 focus-visible:outline-2 focus-visible:outline-focus';
+const IDLE = 'text-fg-muted hover:text-fg cursor-pointer';
+const SELECTED_H = 'text-fg-accent shadow-[inset_0_-2px_0_0_var(--vj-color-icon-accent)]';
+const SELECTED_V = 'text-fg-accent shadow-[inset_-2px_0_0_0_var(--vj-color-icon-accent)]';
+const DISABLED = 'opacity-(--vj-opacity-disabled) cursor-not-allowed';
+
+/** タブ。`Tabs({ items: [{ value: 'all', label: 'すべて', panel: … }], value: tab })` */
+export function Tabs(props: TabsProps) {
+  const firstEnabled = props.items.find(item => !item.disabled)?.value;
+  const local = signal<string | undefined>(read(props.value) ?? firstEnabled);
+  const current = () => {
+    const value = isWritable(props.value) || typeof props.value === 'function' ? read(props.value) : local();
+    return props.items.some(item => item.value === value && !item.disabled) ? value : firstEnabled;
+  };
+  const vertical = props.orientation === 'vertical';
+  const baseId = uid('tabs');
+  const tabId = (item: TabItem) => `${baseId}-tab-${item.value}`;
+  const panelId = (item: TabItem) => `${baseId}-panel-${item.value}`;
+  let tablist!: HTMLElement;
+
+  const select = (item: TabItem, focus: boolean) => {
+    if (item.disabled) return;
+    const changed = item.value !== current();
+    local.set(item.value);
+    if (isWritable<string | undefined>(props.value)) props.value.set(item.value);
+    if (focus) document.getElementById(tabId(item))?.focus();
+    if (changed) props.onChange?.(item.value);
+  };
+
+  const onKeydown = (event: KeyboardEvent) => {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    const tab = (event.target as Element).closest('[role="tab"]');
+    const enabled = props.items.filter(item => !item.disabled);
+    const index = enabled.findIndex(item => tabId(item) === tab?.id);
+    if (index < 0) return;
+    const prevKey = vertical ? 'ArrowUp' : 'ArrowLeft';
+    const nextKey = vertical ? 'ArrowDown' : 'ArrowRight';
+    let next: TabItem | undefined;
+    if (event.key === nextKey) next = enabled[(index + 1) % enabled.length];
+    else if (event.key === prevKey) next = enabled[(index - 1 + enabled.length) % enabled.length];
+    else if (event.key === 'Home') next = enabled[0];
+    else if (event.key === 'End') next = enabled.at(-1);
+    else if ((event.key === 'Enter' || event.key === ' ') && props.activation === 'manual') {
+      event.preventDefault();
+      select(enabled[index], false);
+      return;
+    } else return;
+    event.preventDefault();
+    if (!next) return;
+    if (props.activation === 'manual') {
+      for (const el of tablist.querySelectorAll<HTMLElement>('[role="tab"]')) el.tabIndex = el.id === tabId(next) ? 0 : -1;
+      document.getElementById(tabId(next))?.focus();
+    } else select(next, true);
+  };
+
+  const items = () => props.items;
+  return html`<div class=${cx('vj-tabs', vertical ? 'flex gap-4' : 'flex flex-col', props.class)}>
+    <div
+      role="tablist"
+      aria-label=${props.label ?? null}
+      aria-orientation=${vertical ? 'vertical' : 'horizontal'}
+      class=${vertical ? 'flex shrink-0 flex-col shadow-[inset_-1px_0_0_0_var(--vj-color-ring-divider)]' : 'flex overflow-x-auto shadow-[inset_0_-1px_0_0_var(--vj-color-ring-divider)]'}
+      ref=${(el: HTMLElement) => (tablist = el)}
+      @keydown=${onKeydown}
+    >${each(items(), item => html`<button
+        type="button"
+        role="tab"
+        id=${tabId(item)}
+        aria-controls=${panelId(item)}
+        aria-selected=${current() === item.value ? 'true' : 'false'}
+        aria-disabled=${item.disabled ? 'true' : null}
+        tabindex=${current() === item.value ? '0' : '-1'}
+        class=${cx(TAB, current() === item.value ? (vertical ? SELECTED_V : SELECTED_H) : IDLE, item.disabled && DISABLED)}
+        @click=${() => select(item, false)}
+      >${item.label}</button>`, { key: 'value' })}</div>
+    <div class=${cx('min-w-0 flex-1', !vertical && 'pt-4')}>${each(items(), item => html`<div
+        role="tabpanel"
+        id=${panelId(item)}
+        aria-labelledby=${tabId(item)}
+        tabindex="0"
+        class="outline-none focus-visible:outline-2 focus-visible:outline-focus rounded-sm"
+        ?hidden=${current() !== item.value}
+      >${item.panel}</div>`, { key: 'value' })}</div>
+  </div>`;
+}

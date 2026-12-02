@@ -5,7 +5,7 @@ import { ariaInvalid, flag, optional, textFrameClass, TEXT_NATIVE, type ControlP
 import { t } from '../../internal/i18n';
 import { followLayout, setPopoverOpen } from '../../internal/overlay';
 import { placeFloating } from '../../internal/position';
-import { cx, isWritable, read, uid, type MaybeReactive } from '../../internal/props';
+import { cx, read, uid, type MaybeReactive, model } from '../../internal/props';
 import { matchText, type MatchMode } from '../../internal/text-match';
 import { chipList } from './chips';
 
@@ -64,8 +64,8 @@ const DEFAULT_LOAD_DELAY = 250;
 export function Combobox(props: ComboboxProps) {
   const id = props.id ?? uid('combobox');
   const listId = `${id}-list`;
-  const single = isWritable<string>(props.value) ? props.value : signal(read(props.value) ?? '');
-  const many = isWritable<readonly string[]>(props.values) ? props.values : signal<readonly string[]>(read(props.values) ?? []);
+  const single = model(props.value, '');
+  const many = model<readonly string[]>(props.values, []);
   const selected = (): readonly string[] => (props.multiple ? many() : single() ? [single()] : []);
   const query = signal('');
   const editing = signal(false);

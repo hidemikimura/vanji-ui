@@ -9,6 +9,17 @@
   --spacing: var(--vj-spacing);
   --font-sans: var(--vj-font-sans);
   --font-mono: var(--vj-font-mono);
+  --text-xs: var(--vj-font-size-xs);
+  --text-sm: var(--vj-font-size-sm);
+  --text-base: var(--vj-font-size-base);
+  --text-lg: var(--vj-font-size-lg);
+  --text-xl: var(--vj-font-size-xl);
+  --font-weight-normal: var(--vj-font-weight-normal);
+  --font-weight-medium: var(--vj-font-weight-medium);
+  --font-weight-semibold: var(--vj-font-weight-semibold);
+  --font-weight-bold: var(--vj-font-weight-bold);
+  --default-transition-duration: var(--vj-duration-base);
+  --default-transition-timing-function: var(--vj-ease-standard);
 
   --color-primary-50: var(--vj-color-primary-50);
   --color-primary-100: var(--vj-color-primary-100);
@@ -96,10 +107,10 @@
     -webkit-text-size-adjust: 100%;
   }
   /* ダーク: color-scheme で light-dark() を切り替える */
-  :where([data-vj-theme='dark']) {
+  :where([data-vj-scheme='dark']) {
     color-scheme: dark;
   }
-  :where([data-vj-theme='light']) {
+  :where([data-vj-scheme='light']) {
     color-scheme: light;
   }
 }

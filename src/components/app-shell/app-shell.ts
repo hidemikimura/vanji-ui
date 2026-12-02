@@ -3,7 +3,7 @@ import { bars3, xMark } from '../../icons/heroicons';
 import { renderIcon } from '../../icons/render';
 import { t } from '../../internal/i18n';
 import { activeElement, lockScroll, pushModal, removeModal } from '../../internal/overlay';
-import { cx, isWritable, read, type Content, type MaybeReactive } from '../../internal/props';
+import { cx, read, type Content, type MaybeReactive, model } from '../../internal/props';
 
 export interface AppShellSidebarContext {
   /** サイドバーを細く（アイコンだけ）表示しているか。SidebarNav の compact に渡す。 */
@@ -50,8 +50,8 @@ const matchWide = () => (typeof window.matchMedia === 'function' ? window.matchM
 export function AppShell(props: AppShellProps, main?: Content) {
   const media = matchWide();
   const wide = signal(media?.matches ?? true);
-  const collapsed = isWritable<boolean>(props.sidebarCollapsed) ? props.sidebarCollapsed : signal(!!read(props.sidebarCollapsed));
-  const drawerOpen = isWritable<boolean>(props.sidebarOpen) ? props.sidebarOpen : signal(!!read(props.sidebarOpen));
+  const collapsed = model(props.sidebarCollapsed, false);
+  const drawerOpen = model(props.sidebarOpen, false);
   const peek = signal(false);
   const isCollapsed = () => wide() && !!props.sidebarCollapsible && collapsed();
   const compact = () => isCollapsed() && !peek();

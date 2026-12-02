@@ -25,7 +25,9 @@
       "default": "./dist/code-editor/index.js"
     },
     "./style.css": "./dist/vanji-ui.css",
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./tokens.css": "./dist/tokens.css",
+    "./themes/*.css": "./dist/themes/*.css"
   },
   "files": [
     "dist",
@@ -47,7 +49,7 @@
     "dev": "vite --config vite.demo.config.ts",
     "build": "npm run build:js && npm run build:css && npm run build:types",
     "build:js": "vite build",
-    "build:css": "tailwindcss -i src/styles/index.css -o dist/vanji-ui.css --minify",
+    "build:css": "tailwindcss -i src/styles/index.css -o dist/vanji-ui.css --minify && mkdir -p dist/themes && cp src/styles/tokens.css dist/tokens.css && cp src/styles/themes/*.css dist/themes/",
     "build:types": "tsc -p tsconfig.build.json",
     "build:demo": "vite build --config vite.demo.config.ts",
     "typecheck": "tsc --noEmit",
@@ -57,14 +59,14 @@
     "prepublishOnly": "npm run typecheck && npm test && npm run build"
   },
   "peerDependencies": {
-    "@hidemikimura/vanji": ">=0.1.0 <0.2.0",
     "@codemirror/autocomplete": "^6.0.0",
     "@codemirror/commands": "^6.0.0",
     "@codemirror/lang-html": "^6.0.0",
     "@codemirror/lang-json": "^6.0.0",
     "@codemirror/language": "^6.0.0",
     "@codemirror/state": "^6.0.0",
-    "@codemirror/view": "^6.0.0"
+    "@codemirror/view": "^6.0.0",
+    "@hidemikimura/vanji": ">=0.1.0 <0.2.0"
   },
   "devDependencies": {
     "@codemirror/autocomplete": "^6.20.4",
@@ -77,6 +79,7 @@
     "@hidemikimura/vanji": "^0.1.0",
     "@tailwindcss/cli": "^4.3.5",
     "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^22.20.7",
     "@vitest/coverage-v8": "^5.1.2",
     "jsdom": "^31.0.1",
     "tailwindcss": "^4.3.5",

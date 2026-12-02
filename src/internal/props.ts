@@ -1,4 +1,4 @@
-import type { Renderable, Signal } from '@hidemikimura/vanji';
+import { effect, signal, type Renderable, type Signal } from '@hidemikimura/vanji';
 
 /** 固定値、または読むたびに今の値を返す関数（シグナル・computed・getter）。 */
 export type MaybeReactive<T> = T | (() => T);
@@ -30,3 +30,19 @@ export const uid = (prefix: string): string => `vj-${prefix}-${++counter}`;
 /** 選べる値のうちのどれかに丸める（未知の値は既定値）。 */
 export const pick = <K extends string>(value: string | undefined, table: Readonly<Record<K, unknown>>, fallback: NoInfer<K>): K =>
   value !== undefined && Object.hasOwn(table, value) ? (value as K) : fallback;
+
+/**
+ * 部品の値（value・open など）の入れ物。
+ * - 書き込めるシグナル: そのまま使う（双方向）
+ * - 読み取り専用の getter: 部品の中の値を持ち、getter の値が変わるたびに、その値に合わせ直す（外からの変化に追従しつつ、操作でも変わる）
+ * - 固定値: 最初の値として持つ
+ * 部品の関数の中（所有スコープの中）で呼ぶ。
+ */
+export function model<T>(prop: MaybeReactive<T> | undefined, fallback: T): Signal<T> {
+  if (isWritable<T>(prop)) return prop;
+  if (typeof prop !== 'function') return signal<T>(prop === undefined ? fallback : prop);
+  const getter = prop as () => T;
+  const local = signal<T>(fallback);
+  effect(() => local.set(getter() ?? fallback));
+  return local;
+}

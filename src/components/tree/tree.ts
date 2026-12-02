@@ -3,7 +3,7 @@ import { chevronRight, minus, check } from '../../icons/heroicons';
 import { renderIcon } from '../../icons/render';
 import { flag, type ControlProps } from '../../internal/control';
 import { t } from '../../internal/i18n';
-import { cx, isWritable, read, type Content, type MaybeReactive } from '../../internal/props';
+import { cx, read, type Content, type MaybeReactive, model } from '../../internal/props';
 import { checkState, hasChildren, toggleCheck, visibleNodes, type TreeNode } from './tree-model';
 
 export type { TreeNode } from './tree-model';
@@ -40,9 +40,9 @@ const INDENT_REM = 1.25;
 export function Tree(props: TreeProps) {
   const selection = props.selection ?? 'none';
   const nodes = () => read(props.nodes);
-  const single = isWritable<string>(props.value) ? props.value : signal(read(props.value) ?? '');
-  const many = isWritable<readonly string[]>(props.values) ? props.values : signal<readonly string[]>(read(props.values) ?? []);
-  const expandedList = isWritable<readonly string[]>(props.expanded) ? props.expanded : signal<readonly string[]>(read(props.expanded) ?? []);
+  const single = model(props.value, '');
+  const many = model<readonly string[]>(props.values, []);
+  const expandedList = model<readonly string[]>(props.expanded, []);
   const expanded = computed(() => new Set(expandedList()));
   const checkedSet = computed(() => new Set(many()));
   const loading = signal<ReadonlySet<string>>(new Set());

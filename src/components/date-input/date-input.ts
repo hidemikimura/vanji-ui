@@ -5,7 +5,7 @@ import { ariaInvalid, flag, optional, textFrameClass, TEXT_AFFIX, TEXT_NATIVE, t
 import { currentLocale, t } from '../../internal/i18n';
 import { followLayout, setPopoverOpen } from '../../internal/overlay';
 import { placeFloating } from '../../internal/position';
-import { cx, isWritable, read, uid, type MaybeReactive } from '../../internal/props';
+import { cx, uid, type MaybeReactive, model } from '../../internal/props';
 import { Calendar } from './calendar';
 import { clampDate, formatDateTime, fromValue, parseDateTime, parseRange, todayIso, toValue, type DateTimeParts, type IsoDate } from './date-utils';
 
@@ -54,7 +54,7 @@ export function DateInput(props: DateInputProps = {}) {
   const popupId = `${id}-calendar`;
   const withTime = !!props.time;
   const range = !!props.range;
-  const value = isWritable<string>(props.value) ? props.value : signal(read(props.value) ?? '');
+  const value = model(props.value, '');
   const text = signal('');
   const editing = signal(false);
   const parseError = signal(false);

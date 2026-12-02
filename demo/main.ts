@@ -39,7 +39,7 @@ const english = signal(false);
 const paletteOpen = signal(false);
 const toggleDark = (on: boolean) => {
   dark.set(on);
-  document.documentElement.dataset.vjTheme = on ? 'dark' : 'light';
+  document.documentElement.dataset.vjScheme = on ? 'dark' : 'light';
 };
 
 const Header = () => html`<div class="flex min-w-0 flex-1 items-center gap-3">

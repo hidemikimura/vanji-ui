@@ -116,7 +116,9 @@ jimble-ui のすべての部品（46 種）があります。
 .round { --vj-button-radius: 9999px; }
 ```
 
-- ダーク: `<html data-vj-theme="dark">`（または `color-scheme: dark`）
+- ダーク: `<html data-vj-scheme="dark">`（または `color-scheme: dark`。OS に従うなら `:root { color-scheme: light dark; }`）
+- 既製のテーマ: `ocean`・`forest`・`plum`・`sand`。`style.css` のあとで `import '@hidemikimura/vanji-ui/themes/ocean.css'`。ページの一部だけなら、要素に `data-vj-theme="ocean"`
+- テーマを作る: リポジトリの `theme-lab/`（ローカルで動く、テーマを調整するための見本の管理画面）
 - 余白の段階: `<html data-vj-density="comfortable">`（`compact` / `default` / `comfortable` / `spacious`）
 - 言語: `import { setLocale, en } from '@hidemikimura/vanji-ui'; setLocale(en)`
 - 部品ごとに `class` を足せます

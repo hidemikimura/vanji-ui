@@ -53,6 +53,15 @@ describe('ColorInput', () => {
     expect($(host, 'button[aria-label="#4f46e5"]').getAttribute('aria-pressed')).toBe('true');
   });
 
+  test('a read-only getter value follows outside changes', () => {
+    const source = signal('#111111');
+    const host = render(() => ColorInput({ value: () => source() }));
+    const input = $<HTMLInputElement>(host, 'input:not([type=range])');
+    expect(input.value).toBe('#111111');
+    source.set('#222222');
+    expect(input.value).toBe('#222222');
+  });
+
   test('alpha adds an opacity slider', () => {
     const value = signal('#000000');
     const host = render(() => ColorInput({ value, alpha: true }));

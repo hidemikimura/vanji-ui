@@ -3,7 +3,7 @@ import { ariaInvalid, flag, optional, textFrameClass, TEXT_NATIVE, type ControlP
 import { t } from '../../internal/i18n';
 import { followLayout, setPopoverOpen } from '../../internal/overlay';
 import { placeFloating } from '../../internal/position';
-import { cx, isWritable, read, uid, type MaybeReactive } from '../../internal/props';
+import { cx, uid, type MaybeReactive, model } from '../../internal/props';
 import { hslToRgb, parseColor, rgbToHsl, toHex, type Hsla } from './color-utils';
 
 export interface ColorInputProps extends ControlProps {
@@ -30,7 +30,7 @@ const FALLBACK: Hsla = { h: 243, s: 75, l: 59, a: 1 };
 /** 色の入力。'#rrggbb' を入力するか、色相・彩度・明度のスライダー、または候補から選ぶ。 */
 export function ColorInput(props: ColorInputProps = {}) {
   const id = props.id ?? uid('color');
-  const value = isWritable<string>(props.value) ? props.value : signal(read(props.value) ?? '');
+  const value = model(props.value, '');
   const text = signal<string | null>(null);
   const invalid = signal(false);
   const open = signal(false);

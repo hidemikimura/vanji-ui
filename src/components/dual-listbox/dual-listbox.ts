@@ -5,7 +5,7 @@ import { renderIcon } from '../../icons/render';
 import { flag, type ControlProps } from '../../internal/control';
 import { insertionIndex, startPointerDrag } from '../../internal/pointer-drag';
 import { t } from '../../internal/i18n';
-import { cx, isWritable, read, uid, type MaybeReactive } from '../../internal/props';
+import { cx, read, uid, type MaybeReactive, model } from '../../internal/props';
 import { matchText, type MatchMode } from '../../internal/text-match';
 import type { ComboboxOption } from '../combobox/combobox';
 
@@ -46,7 +46,7 @@ const SEARCH = 'h-8 w-full rounded-md bg-surface px-2.5 text-sm ring-1 ring-inse
 /** 左右に分かれた選択（未選択 ⇄ 選択済み）。 */
 export function DualListbox(props: DualListboxProps) {
   const id = props.id ?? uid('dual');
-  const values = isWritable<readonly string[]>(props.values) ? props.values : signal<readonly string[]>(read(props.values) ?? []);
+  const values = model<readonly string[]>(props.values, []);
   const announcement = signal('');
   const options = () => read(props.options);
   const byValue = computed(() => new Map(options().map(o => [o.value, o])));

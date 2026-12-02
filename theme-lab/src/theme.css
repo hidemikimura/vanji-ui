@@ -1,0 +1,367 @@
+/*
+ * vanji-ui 管理画面のテーマ（デザイナー用）
+ *
+ * このファイルの値を書き換えて保存すると、開いているブラウザに、すぐに反映されます。
+ *   - 色は、#rrggbb・rgb()・oklch() など、CSS の色ならどれでも書けます。
+ *   - var(--vj-…) と書いてある値は、ほかの変数を参照しています（その変数を変えると、一緒に変わります）。
+ *   - 部品の作りを変えなくても、この変数だけで、色・角丸・高さ・フォント・影を変えられます。
+ * ダークモード: 面・文字・枠などの色は light-dark(ライトの色, ダークの色) で書いてあります。
+ *   ヘッダーの右の選択（OS に従う・ライト・ダーク）で切り替えて、それぞれの色を確かめてください。
+ *   1 つの色だけを書くと、両方のモードで同じ色になります。
+ * 変更したら、「コントラスト」ページで、文字と背景の組み合わせが基準（WCAG 2.2 AA）を満たしているか確かめてください。
+ * 画面右下の「テーマ調整」からも、その場で試せます（ブラウザの中だけの試し用。決めた値は、このファイルに書きます）。
+ *
+ * 使うアプリでは、vanji-ui の style.css のあとに、このファイルを読み込みます。
+ */
+
+:root {
+  /* ---- 主色 primary ----
+     600 = 主ボタン・選んだ日・チェック / 500 = 主ボタンの hover / 50〜200 = 淡い強調
+  */
+  --vj-color-primary-50: oklch(96.2% 0.018 272.314);
+  --vj-color-primary-100: oklch(93% 0.034 272.788);
+  --vj-color-primary-200: oklch(87% 0.065 274.039);
+  --vj-color-primary-300: oklch(78.5% 0.115 274.713);
+  --vj-color-primary-400: oklch(67.3% 0.182 276.935);
+  --vj-color-primary-500: oklch(58.5% 0.233 277.117);
+  --vj-color-primary-600: oklch(51.1% 0.262 276.966);
+  --vj-color-primary-700: oklch(45.7% 0.24 277.023);
+  --vj-color-primary-800: oklch(39.8% 0.195 277.366);
+  --vj-color-primary-900: oklch(35.9% 0.144 278.697);
+  --vj-color-primary-950: oklch(25.7% 0.09 281.288);
+
+  /* ---- ニュートラル neutral ----
+     900 = 本文 / 500 = 補助の文字・入力欄の枠 / 300 = 区切り線 / 100 = 沈んだ背景 / 50 = ページの背景
+  */
+  --vj-color-neutral-50: oklch(98.5% 0.002 247.839);
+  --vj-color-neutral-100: oklch(96.7% 0.003 264.542);
+  --vj-color-neutral-200: oklch(92.8% 0.006 264.531);
+  --vj-color-neutral-300: oklch(87.2% 0.01 258.338);
+  --vj-color-neutral-400: oklch(70.7% 0.022 261.325);
+  --vj-color-neutral-500: oklch(55.1% 0.027 264.364);
+  --vj-color-neutral-600: oklch(44.6% 0.03 256.802);
+  --vj-color-neutral-700: oklch(37.3% 0.034 259.733);
+  --vj-color-neutral-800: oklch(27.8% 0.033 256.848);
+  --vj-color-neutral-900: oklch(21% 0.034 264.665);
+  --vj-color-neutral-950: oklch(13% 0.028 261.692);
+
+  /* ---- 成功 success ----
+     50 = 背景 / 600 = アイコン / 700・800 = 文字
+  */
+  --vj-color-success-50: oklch(98.2% 0.018 155.826);
+  --vj-color-success-100: oklch(96.2% 0.044 156.743);
+  --vj-color-success-200: oklch(92.5% 0.084 155.995);
+  --vj-color-success-300: oklch(87.1% 0.15 154.449);
+  --vj-color-success-400: oklch(79.2% 0.209 151.711);
+  --vj-color-success-500: oklch(72.3% 0.219 149.579);
+  --vj-color-success-600: oklch(62.7% 0.194 149.214);
+  --vj-color-success-700: oklch(52.7% 0.154 150.069);
+  --vj-color-success-800: oklch(44.8% 0.119 151.328);
+  --vj-color-success-900: oklch(39.3% 0.095 152.535);
+  --vj-color-success-950: oklch(26.6% 0.065 152.934);
+
+  /* ---- 警告 warning ----
+     50 = 背景 / 300 = 警告のバナー / 600 = アイコン / 700・800 = 文字
+  */
+  --vj-color-warning-50: oklch(98.7% 0.022 95.277);
+  --vj-color-warning-100: oklch(96.2% 0.059 95.617);
+  --vj-color-warning-200: oklch(92.4% 0.12 95.746);
+  --vj-color-warning-300: oklch(87.9% 0.169 91.605);
+  --vj-color-warning-400: oklch(82.8% 0.189 84.429);
+  --vj-color-warning-500: oklch(76.9% 0.188 70.08);
+  --vj-color-warning-600: oklch(66.6% 0.179 58.318);
+  --vj-color-warning-700: oklch(55.5% 0.163 48.998);
+  --vj-color-warning-800: oklch(47.3% 0.137 46.201);
+  --vj-color-warning-900: oklch(41.4% 0.112 45.904);
+  --vj-color-warning-950: oklch(27.9% 0.077 45.635);
+
+  /* ---- エラー danger ----
+     600 = 枠・danger ボタン / 700・800 = 文字
+  */
+  --vj-color-danger-50: oklch(97.1% 0.013 17.38);
+  --vj-color-danger-100: oklch(93.6% 0.032 17.717);
+  --vj-color-danger-200: oklch(88.5% 0.062 18.334);
+  --vj-color-danger-300: oklch(80.8% 0.114 19.571);
+  --vj-color-danger-400: oklch(70.4% 0.191 22.216);
+  --vj-color-danger-500: oklch(63.7% 0.237 25.331);
+  --vj-color-danger-600: oklch(57.7% 0.245 27.325);
+  --vj-color-danger-700: oklch(50.5% 0.213 27.518);
+  --vj-color-danger-800: oklch(44.4% 0.177 26.899);
+  --vj-color-danger-900: oklch(39.6% 0.141 25.723);
+  --vj-color-danger-950: oklch(25.8% 0.092 26.042);
+
+  /* ---- 情報 info ----
+     50 = 背景 / 600 = アイコン / 700・800 = 文字
+  */
+  --vj-color-info-50: oklch(97.7% 0.013 236.62);
+  --vj-color-info-100: oklch(95.1% 0.026 236.824);
+  --vj-color-info-200: oklch(90.1% 0.058 230.902);
+  --vj-color-info-300: oklch(82.8% 0.111 230.318);
+  --vj-color-info-400: oklch(74.6% 0.16 232.661);
+  --vj-color-info-500: oklch(68.5% 0.169 237.323);
+  --vj-color-info-600: oklch(58.8% 0.158 241.966);
+  --vj-color-info-700: oklch(50% 0.134 242.749);
+  --vj-color-info-800: oklch(44.3% 0.11 240.79);
+  --vj-color-info-900: oklch(39.1% 0.09 240.876);
+  --vj-color-info-950: oklch(29.3% 0.066 243.157);
+
+  /* ---- 面・文字 ----
+     意味を持つ色（ふつうは、上の段階を参照しています）
+  */
+  --vj-color-surface: light-dark(#ffffff, var(--vj-color-neutral-900)); /* 面（カード・入力欄） */
+  --vj-color-surface-muted: light-dark(var(--vj-color-neutral-50), var(--vj-color-neutral-950)); /* ページの背景・表の見出し */
+  --vj-color-surface-sunken: light-dark(var(--vj-color-neutral-100), var(--vj-color-neutral-800)); /* 沈んだ背景（hover・カンバンの列） */
+  --vj-color-item-hover: light-dark(var(--vj-color-surface-sunken), var(--vj-color-neutral-700)); /* メニュー・候補などの項目にマウスを重ねた背景 */
+  --vj-color-surface-raised: light-dark(#ffffff, color-mix(in oklab, var(--vj-color-neutral-900), var(--vj-color-neutral-800))); /* 持ち上がった面（カンバンのカード） */
+  --vj-color-surface-overlay: light-dark(#ffffff, var(--vj-color-neutral-800)); /* ダイアログ・メニュー・通知の背景 */
+  --vj-color-backdrop: light-dark(color-mix(in oklab, var(--vj-color-neutral-900) var(--vj-backdrop-opacity, 50%), transparent), color-mix(in oklab, var(--vj-color-neutral-950) var(--vj-backdrop-opacity, 70%), transparent)); /* ダイアログの背後の暗幕（色を選んでも、濃さは保つ） */
+  --vj-color-text: light-dark(var(--vj-color-neutral-900), var(--vj-color-neutral-100)); /* 本文 */
+  --vj-color-text-secondary: light-dark(var(--vj-color-neutral-700), var(--vj-color-neutral-300)); /* 二番目の文字（neutral バッジ） */
+  --vj-color-text-muted: light-dark(var(--vj-color-neutral-500), var(--vj-color-neutral-400)); /* 補助の文字 */
+  --vj-color-text-placeholder: light-dark(var(--vj-color-neutral-500), var(--vj-color-neutral-400)); /* プレースホルダー */
+  --vj-color-text-disabled: light-dark(var(--vj-color-neutral-400), var(--vj-color-neutral-500)); /* 無効の文字 */
+  --vj-color-text-on-primary: #ffffff; /* 主ボタン・濃い背景の上の文字 */
+  --vj-color-text-link: light-dark(var(--vj-color-primary-600), var(--vj-color-primary-400)); /* リンク */
+
+  /* ---- 選択中・状態の色 ----
+     選んだもの・現在のページ・アラートやバッジの色
+  */
+  --vj-color-surface-accent: light-dark(var(--vj-color-primary-50), var(--vj-color-primary-950)); /* 選んだ行・現在のページ・primary バッジの背景 */
+  --vj-color-surface-accent-strong: light-dark(var(--vj-color-primary-100), var(--vj-color-primary-900)); /* アバターの背景 */
+  --vj-color-text-accent: light-dark(var(--vj-color-primary-700), var(--vj-color-primary-300)); /* 選んだタブ・現在のページの文字 */
+  --vj-color-icon-accent: light-dark(var(--vj-color-primary-600), var(--vj-color-primary-400)); /* タブの下線・選択中の印 */
+  --vj-color-surface-inverse: light-dark(var(--vj-color-neutral-900), var(--vj-color-neutral-700)); /* ツールチップ・info バナーの背景 */
+  --vj-color-surface-track: light-dark(var(--vj-color-neutral-200), var(--vj-color-neutral-700)); /* スイッチ・進み具合の溝 */
+  --vj-color-surface-success: light-dark(var(--vj-color-success-50), var(--vj-color-success-950)); /* success の背景 */
+  --vj-color-text-success: light-dark(var(--vj-color-success-700), var(--vj-color-success-300)); /* success の文字（バッジ） */
+  --vj-color-text-success-strong: light-dark(var(--vj-color-success-800), var(--vj-color-success-200)); /* success の濃い文字（アラート） */
+  --vj-color-icon-success: light-dark(var(--vj-color-success-600), var(--vj-color-success-400)); /* success のアイコン */
+  --vj-color-surface-warning: light-dark(var(--vj-color-warning-50), var(--vj-color-warning-950)); /* warning の背景 */
+  --vj-color-text-warning: light-dark(var(--vj-color-warning-700), var(--vj-color-warning-300)); /* warning の文字（バッジ） */
+  --vj-color-text-warning-strong: light-dark(var(--vj-color-warning-800), var(--vj-color-warning-200)); /* warning の濃い文字（アラート） */
+  --vj-color-icon-warning: light-dark(var(--vj-color-warning-600), var(--vj-color-warning-400)); /* warning のアイコン */
+  --vj-color-surface-danger: light-dark(var(--vj-color-danger-50), var(--vj-color-danger-950)); /* danger の背景 */
+  --vj-color-text-danger: light-dark(var(--vj-color-danger-700), var(--vj-color-danger-300)); /* danger の文字（バッジ） */
+  --vj-color-text-danger-strong: light-dark(var(--vj-color-danger-800), var(--vj-color-danger-200)); /* danger の濃い文字（アラート） */
+  --vj-color-icon-danger: light-dark(var(--vj-color-danger-600), var(--vj-color-danger-400)); /* danger のアイコン */
+  --vj-color-surface-info: light-dark(var(--vj-color-info-50), var(--vj-color-info-950)); /* info の背景 */
+  --vj-color-text-info: light-dark(var(--vj-color-info-700), var(--vj-color-info-300)); /* info の文字（バッジ） */
+  --vj-color-text-info-strong: light-dark(var(--vj-color-info-800), var(--vj-color-info-200)); /* info の濃い文字（アラート） */
+  --vj-color-icon-info: light-dark(var(--vj-color-info-600), var(--vj-color-info-400)); /* info のアイコン */
+
+  /* ---- 枠・区切り線 ----
+     入力欄の枠は、背景との比 3:1 以上にする
+  */
+  --vj-color-ring: light-dark(var(--vj-color-neutral-300), var(--vj-color-neutral-700)); /* 枠（ダイアログ・メニュー） */
+  --vj-color-ring-control: light-dark(var(--vj-color-neutral-500), var(--vj-color-neutral-500)); /* 入力欄・チェックボックスの枠 */
+  --vj-color-ring-card: var(--vj-color-ring); /* カード・表の枠 */
+  --vj-color-ring-divider: var(--vj-color-ring); /* 区切り線 */
+  --vj-color-ring-button: var(--vj-color-ring); /* secondary ボタンの枠 */
+  --vj-color-ring-focus: light-dark(var(--vj-color-primary-600), var(--vj-color-primary-400)); /* フォーカスリング */
+  --vj-color-ring-invalid: light-dark(var(--vj-color-danger-600), var(--vj-color-danger-500)); /* エラーの枠 */
+
+  /* ---- 角丸（全体） ----
+     radius-scale を変えると、すべての角丸がその倍率になる
+  */
+  --vj-radius-scale: 1; /* 倍率 */
+  --vj-radius-sm: calc(0.25rem * var(--vj-radius-scale)); /* sm */
+  --vj-radius-md: calc(0.375rem * var(--vj-radius-scale)); /* md */
+  --vj-radius-lg: calc(0.5rem * var(--vj-radius-scale)); /* lg */
+  --vj-radius-xl: calc(0.75rem * var(--vj-radius-scale)); /* xl */
+  --vj-radius-control: var(--vj-radius-lg); /* ボタン・入力欄 */
+  --vj-radius-card: var(--vj-radius-lg); /* カード・アラート・表 */
+  --vj-radius-overlay: var(--vj-radius-xl); /* ダイアログ・メニュー・通知 */
+
+  /* ---- 高さ・余白 ----
+     spacing は余白の基準（4px）。部品の余白は、この何倍か
+  */
+  --vj-spacing: 0.25rem; /* 余白の基準 */
+  --vj-control-height-sm: 2rem; /* ボタン・入力欄の高さ sm */
+  --vj-control-height-md: 2.25rem; /* ボタン・入力欄の高さ md */
+  --vj-control-height-lg: 2.5rem; /* ボタン・入力欄の高さ lg */
+
+  /* ---- 影（全体） ----
+     none で影なし
+  */
+  --vj-shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.05); /* xs */
+  --vj-shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1); /* sm（ボタン・入力欄・カード） */
+  --vj-shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1); /* md */
+  --vj-shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1); /* lg */
+  --vj-shadow-raised: var(--vj-shadow-sm); /* raised（カンバンのカード） */
+  --vj-shadow-overlay: var(--vj-shadow-lg); /* overlay（ダイアログ・メニュー・通知） */
+
+  /* ---- 文字 ----
+     font-size-scale を変えると、すべての文字の大きさがその倍率になる
+  */
+  --vj-font-sans: system-ui, "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", Meiryo, sans-serif; /* 本文のフォント */
+  --vj-font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace; /* 等幅のフォント（色・コード） */
+  --vj-font-weight-normal: 400; /* 太さ normal */
+  --vj-font-weight-medium: 500; /* 太さ medium（ラベル・バッジ） */
+  --vj-font-weight-semibold: 600; /* 太さ semibold（見出し） */
+  --vj-font-weight-bold: 700; /* 太さ bold */
+  --vj-font-size-scale: 1; /* 大きさの倍率 */
+  --vj-font-size-xs: calc(0.75rem * var(--vj-font-size-scale)); /* 大きさ xs */
+  --vj-font-size-sm: calc(0.875rem * var(--vj-font-size-scale)); /* 大きさ sm（本文・入力欄） */
+  --vj-font-size-base: calc(1rem * var(--vj-font-size-scale)); /* 大きさ base */
+  --vj-font-size-lg: calc(1.125rem * var(--vj-font-size-scale)); /* 大きさ lg */
+  --vj-font-size-xl: calc(1.25rem * var(--vj-font-size-scale)); /* 大きさ xl（ページの見出し） */
+
+  /* ---- 動き・重なり・不透明度 ----
+     動きを減らす設定のときは、ほとんどの動きが止まる
+  */
+  --vj-duration-base: 150ms; /* 動きの時間 */
+  --vj-ease-standard: cubic-bezier(0.2, 0, 0, 1); /* 動きの緩急 */
+  --vj-z-sticky: 10; /* 重なり: 固定した見出し */
+  --vj-z-drawer: 20; /* 重なり: ドロワー・読み込みの帯 */
+  --vj-opacity-disabled: 0.5; /* 無効の不透明度 */
+
+  /* ---- ボタン ----
+     種類（primary・secondary・danger・ghost）ごとの背景
+  */
+  --vj-button-radius: var(--vj-radius-control); /* 角丸 */
+  --vj-button-font-weight: 600; /* 文字の太さ */
+  --vj-button-primary-bg: var(--vj-color-primary-600); /* primary の背景 */
+  --vj-button-primary-bg-hover: var(--vj-color-primary-500); /* primary の背景（hover） */
+  --vj-button-secondary-bg: var(--vj-color-surface); /* secondary の背景 */
+  --vj-button-secondary-bg-hover: var(--vj-color-surface-muted); /* secondary の背景（hover） */
+  --vj-button-danger-bg: var(--vj-color-danger-600); /* danger の背景 */
+  --vj-button-danger-bg-hover: var(--vj-color-danger-700); /* danger の背景（hover） */
+  --vj-button-ghost-bg: transparent; /* ghost の背景 */
+  --vj-button-ghost-bg-hover: var(--vj-color-surface-sunken); /* ghost の背景（hover） */
+  --vj-pagination-shadow: var(--vj-shadow-sm); /* ページ送りのボタンの影 */
+
+  /* ---- 入力欄（テキスト・セレクト・候補・日付・色） ----
+     入力欄の枠・背景・フォーカス
+  */
+  --vj-input-bg: var(--vj-color-surface); /* 背景 */
+  --vj-input-fg: var(--vj-color-text); /* 文字 */
+  --vj-input-placeholder: var(--vj-color-text-placeholder); /* プレースホルダー */
+  --vj-input-ring: var(--vj-color-ring-control); /* 枠 */
+  --vj-input-ring-focus: var(--vj-color-ring-focus); /* 枠（フォーカス） */
+  --vj-input-ring-invalid: var(--vj-color-ring-invalid); /* 枠（エラー） */
+  --vj-input-radius: var(--vj-radius-control); /* 角丸 */
+  --vj-input-shadow: var(--vj-shadow-sm); /* 影 */
+  --vj-switch-thumb-bg: var(--vj-color-surface); /* スイッチの丸 */
+
+  /* ---- カード・表 ----
+  */
+  --vj-card-padding: calc(var(--vj-spacing) * 4); /* カードの余白 */
+  --vj-card-radius: var(--vj-radius-card); /* カードの角丸 */
+  --vj-card-shadow: var(--vj-shadow-sm); /* カードの影 */
+  --vj-card-sticky-bg: var(--vj-color-surface); /* 固定したヘッダー・フッターの背景 */
+  --vj-card-sticky-offset: 0; /* 固定したヘッダーの位置 */
+  --vj-table-max-height: 24rem; /* 仮想スクロールの表の高さ */
+
+  /* ---- バッジ・アバター・タグ・アラート・バナー ----
+     バッジとバナーの色は種類ごとに違うので、上級にしてあります
+  */
+  --vj-badge-radius: var(--vj-radius-md); /* バッジの角丸 */
+  --vj-badge-dot-color: currentColor; /* バッジの丸の色 */
+  --vj-avatar-bg: var(--vj-color-surface-accent-strong); /* アバターの背景 */
+  --vj-avatar-text: var(--vj-color-text-accent); /* アバターの文字 */
+  --vj-avatar-radius: var(--vj-radius-md); /* アバターの角丸（四角） */
+  --vj-tag-bg: var(--vj-color-surface); /* タグの背景 */
+  --vj-tag-text: var(--vj-color-text); /* タグの文字 */
+  --vj-tag-border: var(--vj-color-ring-control); /* タグの枠 */
+  --vj-tag-radius: var(--vj-radius-sm); /* タグの角丸 */
+  --vj-tag-group-gap: calc(var(--vj-spacing) * 1.5); /* タグの間隔 */
+  --vj-alert-padding: calc(var(--vj-spacing) * 4); /* アラートの余白 */
+  --vj-alert-radius: var(--vj-radius-card); /* アラートの角丸 */
+
+  /* ---- ダイアログ・ドロワー・通知・メニュー・ポップオーバー ----
+  */
+  --vj-dialog-padding: calc(var(--vj-spacing) * 4); /* ダイアログの余白 */
+  --vj-dialog-radius: var(--vj-radius-overlay); /* ダイアログの角丸 */
+  --vj-drawer-radius: var(--vj-radius-overlay); /* ドロワーの角丸 */
+  --vj-toast-radius: var(--vj-radius-overlay); /* 通知の角丸 */
+  --vj-menu-radius: var(--vj-radius-overlay); /* メニューの角丸 */
+  --vj-popover-radius: var(--vj-radius-overlay); /* ポップオーバーの角丸 */
+  --vj-popover-padding: calc(var(--vj-spacing) * 4); /* ポップオーバーの余白 */
+  --vj-popover-width: 20rem; /* ポップオーバーの幅 */
+
+  /* ---- ツールチップ・進み具合・ステッパー・仮の表示・空の状態 ----
+  */
+  --vj-tooltip-bg: var(--vj-color-surface-inverse); /* ツールチップの背景 */
+  --vj-tooltip-text: var(--vj-color-text-on-primary); /* ツールチップの文字 */
+  --vj-tooltip-radius: var(--vj-radius-md); /* ツールチップの角丸 */
+  --vj-progress-track: var(--vj-color-surface-track); /* 進み具合の溝 */
+  --vj-stepper-complete-color: var(--vj-color-primary-600); /* ステッパーの済んだ段階 */
+  --vj-stepper-upcoming-color: var(--vj-color-ring-control); /* ステッパーのまだの段階の枠 */
+  --vj-empty-state-padding: calc(var(--vj-spacing) * 10); /* 空の状態の上下の余白 */
+
+  /* ---- ページ見出し・パンくず ----
+  */
+  --vj-page-header-heading-weight: 600; /* 見出しの太さ */
+  --vj-breadcrumb-justify: flex-start; /* パンくずの寄せ */
+
+  /* ---- ヘッダー・サイドバー ----
+     暗くするときは、文字・アイコン・hover・現在のページの色も一緒に変えて、「コントラスト」ページで確かめる
+  */
+  --vj-app-shell-header-bg: var(--vj-color-surface); /* ヘッダーの背景 */
+  --vj-app-shell-header-text: var(--vj-color-text); /* ヘッダーの文字 */
+  --vj-app-shell-header-height: 3.5rem; /* ヘッダーの高さ */
+  --vj-app-shell-sidebar-bg: var(--vj-color-surface); /* サイドバーの背景 */
+  --vj-app-shell-sidebar-width: 16rem; /* サイドバーの幅 */
+  --vj-app-shell-sidebar-collapsed-width: 4rem; /* サイドバーの幅（細い表示） */
+  --vj-sidebar-nav-text: var(--vj-color-text); /* 項目の文字 */
+  --vj-sidebar-nav-hover-bg: var(--vj-color-surface-sunken); /* 項目の背景（hover） */
+  --vj-sidebar-nav-current-bg: var(--vj-color-surface-accent); /* 現在のページの背景 */
+  --vj-sidebar-nav-current-text: var(--vj-color-text-accent); /* 現在のページの文字 */
+  --vj-sidebar-nav-icon-color: var(--vj-color-text-muted); /* アイコン */
+  --vj-sidebar-nav-ring-focus: var(--vj-color-ring-focus); /* フォーカスの輪郭 */
+
+  /* ---- カンバン ----
+  */
+  --vj-kanban-column-width: 18rem; /* 列の幅 */
+
+  /* ---- 上級（コメントアウトしてあります。使うときは、コメントを外して値を書く） ----
+     大きさ（sm / md / lg）や種類（primary・secondary・danger・ghost など）ごとに、既定の値が違うものです。
+     指定すると、すべての大きさ・すべての種類に、同じ値が効きます。外に出すのは、（ ）の説明の下の 1 行だけにします。
+  （動き・重なり・不透明度: 暗幕の濃さ）
+  --vj-backdrop-opacity: 50%;
+  （ボタン: ボタンの影（ghost も含めて、すべて））
+  --vj-button-shadow: var(--vj-shadow-sm);
+  （ボタン: 背景（すべての種類））
+  --vj-button-bg: #4f46e5;
+  （ボタン: 背景 hover（すべての種類））
+  --vj-button-bg-hover: #4338ca;
+  （ボタン: 文字（すべての種類））
+  --vj-button-fg: #ffffff;
+  （ボタン: 枠（すべての種類））
+  --vj-button-ring: transparent;
+  （ボタン: 高さ（すべての大きさ））
+  --vj-button-height: 2.25rem;
+  （ボタン: 左右の余白（すべての大きさ））
+  --vj-button-padding-x: 0.75rem;
+  （入力欄（テキスト・セレクト・候補・日付・色）: 高さ（すべての大きさ））
+  --vj-input-height: 2.25rem;
+  （入力欄（テキスト・セレクト・候補・日付・色）: 左右の余白（すべての大きさ））
+  --vj-input-padding-x: 0.75rem;
+  （バッジ・アバター・タグ・アラート・バナー: バッジの背景（すべての種類））
+  --vj-badge-bg: var(--vj-color-surface-sunken);
+  （バッジ・アバター・タグ・アラート・バナー: バッジの文字（すべての種類））
+  --vj-badge-text: var(--vj-color-text-secondary);
+  （バッジ・アバター・タグ・アラート・バナー: バッジの枠（すべての種類））
+  --vj-badge-border: transparent;
+  （バッジ・アバター・タグ・アラート・バナー: アバターの大きさ（すべての大きさ））
+  --vj-avatar-size: 2rem;
+  （バッジ・アバター・タグ・アラート・バナー: アバターの輪（重ねたとき））
+  --vj-avatar-ring: var(--vj-color-surface);
+  （バッジ・アバター・タグ・アラート・バナー: バナーの背景（すべての種類））
+  --vj-banner-bg: var(--vj-color-surface-inverse);
+  （バッジ・アバター・タグ・アラート・バナー: バナーの文字（すべての種類））
+  --vj-banner-text: var(--vj-color-text-on-primary);
+  （ツールチップ・進み具合・ステッパー・仮の表示・空の状態: アイコンの大きさ（すべての大きさ））
+  --vj-icon-size: 1.25rem;
+  （ツールチップ・進み具合・ステッパー・仮の表示・空の状態: 進み具合の棒（すべての種類））
+  --vj-progress-fill: var(--vj-color-text-accent);
+  （ツールチップ・進み具合・ステッパー・仮の表示・空の状態: ステッパーの今の段階（文字と枠））
+  --vj-stepper-current-color: var(--vj-color-primary-600);
+  （ツールチップ・進み具合・ステッパー・仮の表示・空の状態: 仮の表示の幅）
+  --vj-skeleton-width: 100%;
+  （ツールチップ・進み具合・ステッパー・仮の表示・空の状態: 仮の表示の高さ）
+  --vj-skeleton-height: 0.75rem;
+  （ヘッダー・サイドバー: 本文の余白（すべての画面幅））
+  --vj-app-shell-main-padding: 1.5rem;
+  */
+}

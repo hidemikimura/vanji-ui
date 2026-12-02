@@ -1,10 +1,10 @@
-import { effect, html, onCleanup, signal } from '@hidemikimura/vanji';
+import { effect, html, onCleanup } from '@hidemikimura/vanji';
 import { xMark } from '../../icons/heroicons';
 import { renderIcon } from '../../icons/render';
 import { t } from '../../internal/i18n';
 import { focusFirst, followLayout, isPopoverOpen, setPopoverOpen } from '../../internal/overlay';
 import { placeFloating, type Placement } from '../../internal/position';
-import { cx, isWritable, read, uid, type Content, type MaybeReactive } from '../../internal/props';
+import { cx, read, uid, type Content, type MaybeReactive, model } from '../../internal/props';
 
 /** 閉じた理由。outside = 外側のクリック、tab = フォーカスが外に出た。 */
 export type PopoverCloseReason = 'escape' | 'outside' | 'tab' | 'close-button' | 'api';
@@ -40,7 +40,7 @@ export const syncTrigger = (anchor: HTMLElement, haspopup: string, expanded: boo
 
 /** ボタンの近くに開く、操作できる小さなパネル（モーダルではない）。 */
 export function Popover(props: PopoverProps, children?: Content) {
-  const state = isWritable<boolean>(props.open) ? props.open : signal(!!read(props.open));
+  const state = model(props.open, false);
   const headingId = uid('popover-heading');
   let anchor!: HTMLElement;
   let panel!: HTMLElement;

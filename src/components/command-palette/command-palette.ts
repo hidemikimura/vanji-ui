@@ -2,7 +2,7 @@ import { computed, each, effect, html, onCleanup, signal } from '@hidemikimura/v
 import { magnifyingGlass } from '../../icons/heroicons';
 import { renderIcon } from '../../icons/render';
 import { t } from '../../internal/i18n';
-import { cx, isWritable, read, uid, type Content, type MaybeReactive } from '../../internal/props';
+import { cx, read, uid, type Content, type MaybeReactive, model } from '../../internal/props';
 import { matchText, normalizeText } from '../../internal/text-match';
 import { modal } from '../dialog/dialog';
 
@@ -71,7 +71,7 @@ export function rankCommands(commands: readonly Command[], query: string): Comma
 /** コマンドパレット。どこからでも、ページや操作を名前で探して実行する。 */
 export function CommandPalette(props: CommandPaletteProps) {
   const id = uid('command');
-  const open = isWritable<boolean>(props.open) ? props.open : signal(!!read(props.open));
+  const open = model(props.open, false);
   const query = signal('');
   const active = signal(0);
   const loaded = signal<readonly Command[] | null>(null);

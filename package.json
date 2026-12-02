@@ -4,6 +4,14 @@
   "description": "管理画面向け UI コンポーネントライブラリ（vanji + Tailwind CSS v4）。jimble-ui の vanji 版",
   "license": "MIT",
   "author": "hidemikimura",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hidemikimura/vanji-ui.git"
+  },
+  "homepage": "https://hidemikimura.github.io/vanji-ui/",
+  "bugs": {
+    "url": "https://github.com/hidemikimura/vanji-ui/issues"
+  },
   "type": "module",
   "sideEffects": [
     "*.css"
@@ -47,16 +55,18 @@
   },
   "scripts": {
     "dev": "vite --config vite.demo.config.ts",
-    "build": "npm run build:js && npm run build:css && npm run build:types",
+    "build": "npm run clean && npm run build:js && npm run build:css && npm run build:types",
+    "clean": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\"",
     "build:js": "vite build",
     "build:css": "tailwindcss -i src/styles/index.css -o dist/vanji-ui.css --minify && mkdir -p dist/themes && cp src/styles/tokens.css dist/tokens.css && cp src/styles/themes/*.css dist/themes/",
     "build:types": "tsc -p tsconfig.build.json",
     "build:demo": "vite build --config vite.demo.config.ts",
+    "check:package": "node scripts/check-package.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
     "coverage": "vitest run --coverage",
-    "prepublishOnly": "npm run typecheck && npm test && npm run build",
+    "prepublishOnly": "npm run typecheck && npm test && npm run build && npm run check:package",
     "dev:site": "vite --config site/vite.config.ts",
     "build:site": "vite build --config site/vite.config.ts",
     "preview:site": "vite preview --config site/vite.config.ts",

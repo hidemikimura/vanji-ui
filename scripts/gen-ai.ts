@@ -8,14 +8,15 @@ import { apiExports, type ApiExport } from '../site/plugins/api.ts';
 import { FEATURES, SUBPATHS } from '../site/plugins/subpaths.ts';
 import { CATEGORIES } from '../site/plugins/pages.ts';
 import { componentDoc, controlProps, exportsOf, renderSnippets, root, type ComponentDoc } from './ai/component-doc.ts';
-import { checkSnippets, snippetsIn } from './ai/snippets.ts';
+import { lintInlineEach, lintSnippets, plainSnippetsIn } from './ai/lint-snippets.ts';
+import { checkSnippets, snippetsIn, VANJI } from './ai/snippets.ts';
 
 const REFERENCES = 'skills/vanji-ui/references';
 /** 見本の画面を、そのまま Skill の参照にする（フォルダーごと）。 */
 const SAMPLES = ['admin', 'recruiting'];
 const GENERATED_NOTE = '<!-- npm run gen:ai で作ったファイル。直接は書き換えない -->';
 /** 操作の手本を取り出すテスト。#region の名前は、すべてのファイルで重ならないようにする */
-const SPECS = ['e2e/members.spec.ts', 'e2e/recruiting.spec.ts'];
+const SPECS = ['e2e/members.spec.ts', 'e2e/recruiting.spec.ts', 'e2e/draft-datetime.spec.ts'];
 const read = (path: string) => readFileSync(join(root, path), 'utf8');
 const filesIn = (dir: string) => (existsSync(join(root, dir)) ? readdirSync(join(root, dir)).sort() : []);
 const markdownIn = (dir: string) => filesIn(dir).filter(name => name.endsWith('.md'));
@@ -58,21 +59,29 @@ function generate(): { files: Map<string, string>; exports: ApiExport[] } {
   return { files, exports };
 }
 
+const markdownUnder = (dir: string): string[] =>
+  readdirSync(join(root, dir), { withFileTypes: true }).flatMap(e => (e.isDirectory() ? markdownUnder(`${dir}/${e.name}`) : e.name.endsWith('.md') ? [`${dir}/${e.name}`] : []));
+
 const listGenerated = () => [...markdownIn('llms').map(n => `llms/${n}`), ...SAMPLES.flatMap(dir => filesIn(`${REFERENCES}/${dir}`).map(n => `${REFERENCES}/${dir}/${n}`))];
 
-function snippetProblems(exports: readonly ApiExport[]): string[] {
+function snippetProblems(exports: readonly ApiExport[], generated: ReadonlyMap<string, string>): string[] {
   const sources = ['ai/llms.md', ...markdownIn('ai/components').map(n => `ai/components/${n}`), 'skills/vanji-ui/SKILL.md'];
   const entryOf = (e: ApiExport) => SUBPATHS.find(name => e.file.startsWith(`src/${name}/`));
   const namesOf = (entry: string | undefined) => exports.filter(e => entryOf(e) === entry).map(e => e.name);
   const values = { '@hidemikimura/vanji-ui': namesOf(undefined), ...Object.fromEntries(FEATURES.map(name => [`@hidemikimura/vanji-ui/${name}`, namesOf(name)])) };
   const orphans = markdownIn('ai/components').filter(n => !existsSync(join(root, 'site/content/components', n))).map(n => `ai/components/${n}: 対応する部品のページがありません`);
-  return [...orphans, ...checkSnippets(sources.flatMap(path => snippetsIn(path, read(path))), values)];
+  const snippets = sources.flatMap(path => snippetsIn(path, read(path)));
+  // 型だけでは「行が古いまま」のような誤りが見つからないので、vanji の診断にも通す
+  const prose = ['README.md', ...markdownUnder('site/content'), ...markdownUnder('site/dos')];
+  const all = { '@hidemikimura/vanji': VANJI, ...values };
+  const plain = prose.flatMap(path => plainSnippetsIn(path, read(path)));
+  return [...orphans, ...checkSnippets(snippets, values), ...lintSnippets([...snippets, ...plain], all), ...[...sources, ...prose].flatMap(path => lintInlineEach(path, read(path))), ...[...generated].flatMap(([path, text]) => (path.endsWith('.ts') ? [] : lintInlineEach(path, text)))];
 }
 
 const check = process.argv.includes('--check');
 const { files, exports } = generate();
 const stale = listGenerated().filter(path => !files.has(path));
-const problems = snippetProblems(exports);
+const problems = snippetProblems(exports, files);
 
 if (check) {
   problems.push(...[...files].filter(([path, text]) => !existsSync(join(root, path)) || read(path) !== text).map(([path]) => `${path}: 実装・文書と合っていません（npm run gen:ai で作り直す）`));

@@ -2,6 +2,7 @@
 
 - `FormField({ field: form.field('name'), label: '名前' }, (f, value) => Input({ ...f, value }))` と書き、`value` は呼ばずに渡す。
 - `<form novalidate @submit=${form.handleSubmit}>` と `Button({ type: 'submit', loading: form.saving })` で保存する。
+- 非同期の検証の結果が、ほかの項目（会社・期間・倉庫など）にも左右されるなら、`dependsOn` に書く。
 - サーバーの誤りは、`onSubmit` の中で `FormSubmitError` に変えて投げる。
 - 保存後の値をサーバーが整える（空白を消す・版を増やす）なら、`onSubmit` からその値を返す。
 

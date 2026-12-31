@@ -36,6 +36,29 @@ const due = signal('2026-12-31');
 DateInput({ value: due, onChange: value => console.log(value) });
 ```
 
+### 値を、そのまま確定した時点として保存する
+
+`time` の値には、どの地域の時刻かが入っていません。会議や面接の予定は、`datetime` の `toInstant` で、タイムゾーンと組にして直します（`llms/datetime.md`）。
+
+誤り（型は通るが、動きが違う）:
+
+```ts
+const start = signal('2026-12-31T10:00');
+DateInput({ value: start, time: true });
+const payload = () => ({ startsAt: new Date(start()).toISOString() }); // 端末の設定で、人によって違う時点になる
+```
+
+正しい:
+
+```ts
+const start = signal('2026-12-31T10:00');
+DateInput({ value: start, time: true });
+const payload = () => {
+  const result = toInstant(start(), 'Asia/Tokyo');
+  return result.ok ? { startsAt: result.instant, timeZone: 'Asia/Tokyo' } : { error: zoneErrorText(result.reason) };
+};
+```
+
 ## 例
 
 ### 日付（入力するか、カレンダーから選ぶ）
@@ -117,7 +140,7 @@ DateInput(props: DateInputProps = {}): Renderable // 日付・日時・期間の
 - 日を選んだあとに、時・分の選択欄で時刻を選びます（24 時間表記）。時刻を選べるよう、**カレンダーは開いたまま**で、「完了」ボタンか Esc で閉じます。
 - 日を初めて選んだときの時刻は 00:00 です。時刻が入っていれば、日を選び直しても時刻は保たれます。
 - 分の選択欄の刻みは `minuteStep`（既定 1）です。
-- 秒とタイムゾーンは扱いません（`YYYY-MM-DDTHH:mm` は、その場所の時刻としてそのまま扱います）。
+- 秒とタイムゾーンは扱いません（`YYYY-MM-DDTHH:mm` は、その場所の時刻としてそのまま扱います）。別の地域の人と共有する日時は、[Datetime](./datetime.md) で、タイムゾーンと組にして確定した時点に直します。
 
 ## 期間（`range`）
 
@@ -151,7 +174,7 @@ DateInput(props: DateInputProps = {}): Renderable // 日付・日時・期間の
 - 値が確定したとき（カレンダーで選んだ・入力を確定した・クリアした）に `onChange(value)` が呼ばれます。
 - 週の最初の曜日は `firstDayOfWeek`（0 = 日曜、1 = 月曜）で決めます。
 - カレンダーの「今日」は今日の日（`min` / `max` の外なら、その端の日）を選び、「クリア」は値を空にします。
-- 未対応: 秒、12 時間表記（AM/PM）、タイムゾーン、和暦、祝日の表示、特定の日の無効化、「過去 7 日間」のような期間の候補。
+- 未対応: 秒、12 時間表記（AM/PM）、和暦、祝日の表示、特定の日の無効化、「過去 7 日間」のような期間の候補。
 
 ## キーボード操作
 
@@ -199,4 +222,5 @@ DateInput(props: DateInputProps = {}): Renderable // 日付・日時・期間の
 
 - [Input](./input.md) に `type: 'date'` を付けて使う（ブラウザで表示が変わる）。
 - `Date` オブジェクトや `toISOString()` の結果を `value` に渡す（時差で日がずれる）。
-- 秒やタイムゾーンを扱う画面に使う（未対応）。
+- タイムゾーンのある日時として、そのまま保存する（値は地域のない日時。[Datetime](./datetime.md) で確定した時点にする）。
+- 秒を扱う画面に使う（未対応）。

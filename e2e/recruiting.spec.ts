@@ -106,6 +106,46 @@ test('メールアドレスの確認の応答が前後しても、最後の値�
   // #endregion
 });
 
+test('求人だけを変えても、メールアドレスを確かめ直し、誤りがあるあいだは保存しない', async ({ page }) => {
+  // #region dependent-check
+  // applicant1 は「Web エンジニア」、applicant4 は「法人営業」に応募している
+  await open(page);
+  await openFirst(page);
+  const email = page.getByLabel('メールアドレス');
+  const job = page.getByLabel('応募した求人');
+  await email.fill('applicant4@aoba.example.com');
+  await email.blur();
+  await expect(page.getByText('確認しています…')).toBeHidden();
+  await expect(email).toHaveAccessibleDescription(''); // いまの求人では使われていない
+
+  await job.selectOption({ label: '法人営業' }); // メールアドレスは変えない
+  await expect(email).toHaveAccessibleDescription(/同じ求人のほかの応募者/);
+  await saveButton(page).click();
+  await expect(email).toBeFocused();
+  await expect(page.getByText(/さんを保存しました/)).toHaveCount(0);
+
+  await email.fill('free@example.com');
+  await saveButton(page).click();
+  await expect(page.getByText(/さんを保存しました/)).toBeVisible();
+  // #endregion
+});
+
+test('依存する項目を変えて戻したとき、遅れて届いた古い確認の結果は使わない', async ({ page }) => {
+  await open(page, '?slowJob=sales');
+  await openFirst(page);
+  const email = page.getByLabel('メールアドレス');
+  const job = page.getByLabel('応募した求人');
+  await email.fill('applicant4@aoba.example.com');
+  await job.selectOption({ label: '法人営業' });
+  await page.waitForTimeout(600); // 遅い確認が始まるまで
+  await job.selectOption({ label: 'Web エンジニア' });
+  await email.blur();
+  await page.waitForTimeout(2000); // 遅い応答が届くはずの時間が過ぎるまで
+  await expect(email).toHaveAccessibleDescription('');
+  await saveButton(page).click();
+  await expect(page.getByText(/さんを保存しました/)).toBeVisible();
+});
+
 test('保存に失敗しても入力は残り、連打しても 1 回だけ保存する', async ({ page }) => {
   await open(page, '?fail=save');
   await openFirst(page);

@@ -14,6 +14,8 @@ import { createForm, focusInvalid, FormSubmitError, FormField, formText } from '
 | --- | --- | --- |
 | 値・変更の有無・操作済み | `createForm` | `initial` に保存済みの値を渡す |
 | 誤りを出す時期 | 項目を離れたあと・保存を押したあと | 変えるなら `showErrors` |
+| 非同期の検証のやり直し | 対象か `dependsOn` の項目が変わったとき | **`run` が読む項目を、すべて `dependsOn` に書く** |
+| 重複の最終判断 | しない（入力中の確認だけ） | 保存のときに、サーバーが同じ組み合わせで確かめる |
 | 二重送信 | 保存中の `submit` は送らず `'busy'` | 別のタブ・通信のやり直しは、サーバーで防ぐ |
 | サーバーの誤り | 項目に出し、値が変わったら消す | API の誤りを `FormSubmitError` に変える |
 | 数値・日付の変換 | しない（入力欄の値は文字列） | `onSubmit` で変換する |
@@ -56,9 +58,12 @@ form.field('lines.0.code');
 正しい:
 
 ```ts
-const form = createForm({ initial: { lines: [{ code: '' }] }, onSubmit: () => {} });
-html`${each(form.list('lines').rows(), row => html`<div>${FormField({ field: row.field('code'), label: 'コード' }, (f, value) => Input({ ...f, value }))}</div>`, { key: 'key' })}`;
+const form = createForm({ initial: { lines: [{ code: 'A' }, { code: 'B' }] }, onSubmit: () => {} });
+const Line = (row: () => FormRow<{ code: string }>) => html`<div>${FormField({ field: untrack(row).field('code'), label: 'コード' }, (f, value) => Input({ ...f, value }))}</div>`;
+const Lines = () => html`<section>${each(form.list('lines').rows(), row => Line(() => row), { key: 'key' })}</section>`;
 ```
+
+`FormRow` は、同じ行なら同じオブジェクトのままの「行の取っ手」です。並べ替えても値を変えても古くならないので、部品の先頭で `untrack(row)` として取り出せます。
 
 ### 失敗を握りつぶして、保存できたことにする
 
@@ -82,7 +87,59 @@ const save = async (values: { name: string }) => {
 createForm({ initial: { name: '' }, onSubmit: values => save(values) });
 ```
 
+### 非同期の検証が読む項目を、dependsOn に書かない
+
+会社だけを変えても確かめ直さず、前の会社での「重複なし」のまま保存されます。開発中は、`values.company` を読んだときに警告が出ます。
+
+誤り（型は通るが、動きが違う）:
+
+```ts
+declare const isTaken: (company: string, email: string, signal: AbortSignal) => Promise<boolean>;
+createForm({
+  initial: { company: 'a', email: '' },
+  checks: { email: { run: async (email, { values, signal }) => ((await isTaken(values.company, email, signal)) ? '使われています' : '') } },
+  onSubmit: () => {},
+});
+```
+
+正しい:
+
+```ts
+declare const isTaken: (company: string, email: string, signal: AbortSignal) => Promise<boolean>;
+createForm({
+  initial: { company: 'a', email: '' },
+  checks: { email: { dependsOn: ['company'], run: async (email, { dependency, signal }) => ((await isTaken(dependency('company'), email, signal)) ? '使われています' : '') } },
+  onSubmit: () => {},
+});
+```
+
+`run` の外のシグナル（選択中のテナントなど）は、`dependsOn` では追えません。テナントが変わったら、フォームの部品ごと作り直します。
+
+### どの行か決まらない項目に依存させる
+
+誤り（型エラーになる）:
+
+```ts
+createForm({
+  initial: { email: '', lines: [{ code: '' }] },
+  checks: { email: { dependsOn: ['lines.*.code'], run: () => '' } },
+  onSubmit: () => {},
+});
+```
+
+正しい:
+
+```ts
+createForm({
+  initial: { email: '', lines: [{ code: '', warehouse: '' }] },
+  checks: { 'lines.*.code': { dependsOn: ['lines.*.warehouse'], run: (code, { dependency }) => (code && !dependency('lines.*.warehouse') ? '倉庫を選んでください' : '') } }, // 同じ行の倉庫
+  onSubmit: () => {},
+});
+```
+
 ## テスト
+
+- 依存する項目があるなら、**対象を変えずに依存する項目だけを変え**、誤りが出ること・保存が呼ばれないこと・直すと保存できることを確かめます。
 
 - 「入力 → 保存 → 閉じて開き直す」を、キー入力（`pressSequentially`）で確かめます。
 - 非同期の検証は、最初の確認だけを遅くして、続けて別の値を入れ、古い誤りが出ないことを確かめます（testing.md の「非同期の検証の順序」）。
@@ -127,6 +184,53 @@ export default () => {
       Button({ type: 'submit', variant: 'primary', loading: form.saving, disabled: () => !form.dirty() }, '保存する'),
       Button({ disabled: () => !form.dirty() || form.saving(), onClick: () => form.reset() }, '変更を取り消す'),
     ]),
+  ])}</form>`;
+};
+```
+
+### ほかの項目に依存する非同期の検証（会社ごとの重複確認）
+
+```ts
+import { html } from '@hidemikimura/vanji';
+import { Alert, Button, Input, Select, Stack, toast } from '@hidemikimura/vanji-ui';
+import { createForm, FormField, FormSubmitError } from '@hidemikimura/vanji-ui/form';
+
+const COMPANIES = [
+  { value: 'aoba', label: '青葉商事' },
+  { value: 'kohoku', label: '港北システム' },
+];
+/** モックの API。同じメールアドレスでも、会社が違えば登録できる。 */
+const REGISTERED = new Set(['kohoku:user@example.com']);
+const isTaken = (company: string, email: string, signal?: AbortSignal) =>
+  new Promise<boolean>((resolve, reject) => {
+    const timer = setTimeout(() => resolve(REGISTERED.has(`${company}:${email}`)), 400);
+    signal?.addEventListener('abort', () => (clearTimeout(timer), reject(signal.reason)), { once: true });
+  });
+
+export default () => {
+  const form = createForm({
+    initial: { company: 'aoba', email: 'user@example.com' },
+    validate: (values, issue) => {
+      if (!values.email.includes('@')) issue('email', 'メールアドレスの形で入力してください');
+    },
+    checks: {
+      email: {
+        dependsOn: ['company'], // 会社だけを変えても、確かめ直す
+        run: async (email, { dependency, signal }) => ((await isTaken(dependency('company'), email, signal)) ? 'この会社では、すでに登録されています' : ''),
+      },
+    },
+    onSubmit: async values => {
+      // 確かめてから保存するまでに、ほかの人が登録することがある。保存のときにも、サーバーが確かめて断る
+      if (await isTaken(values.company, values.email)) throw new FormSubmitError({ fields: { email: 'この会社では、すでに登録されています' } });
+      toast.success('登録しました');
+    },
+    showErrors: 'always',
+  });
+  return html`<form novalidate @submit=${form.handleSubmit}>${Stack({}, [
+    html`<div role="alert">${form.error() ? Alert({ variant: 'danger' }, form.error()) : null}</div>`,
+    FormField({ field: form.field('company'), label: '会社' }, (f, value) => Select({ ...f, value, options: COMPANIES })),
+    FormField({ field: form.field('email'), label: 'メールアドレス', hint: '港北システムには、user@example.com が登録されています' }, (f, value) => Input({ ...f, type: 'email', value })),
+    Button({ type: 'submit', variant: 'primary', loading: form.saving }, '登録する'),
   ])}</form>`;
 };
 ```
@@ -206,13 +310,6 @@ FormField<V>(props: FormFieldProps<V>, control: (field: FieldControl, value: Sig
 formText: FeatureText<"failed" | "checkFailed" | "changed" | "validating"> // フォームの文言（`formText.override({ failed: '…' })` で差し替える）。
 ```
 
-### CheckContext
-
-| 名前 | 型 | 説明 |
-| --- | --- | --- |
-| `signal` | `AbortSignal` | **必須** 値が変わった・リセットした・画面が消えたときに中止される。fetch に渡す。 |
-| `values` | `T` | **必須** 検証を始めたときの、フォーム全体の値。 |
-
 ### Form
 
 | 名前 | 型 | 説明 |
@@ -237,9 +334,10 @@ formText: FeatureText<"failed" | "checkFailed" | "changed" | "validating"> // �
 
 | 名前 | 型 | 説明 |
 | --- | --- | --- |
-| `run` | `(value: V, context: CheckContext<T>) => Promise<string \| void> \| string \| void` | **必須** 誤りの文言を返す。問題なければ ''。通信の失敗は例外のままにする（誤りとも、正しいともしない）。 |
+| `run` | `(value: V, context: CheckContext<T, D>) => Promise<string \| void> \| string \| void` | **必須** 誤りの文言を返す。問題なければ ''。通信の失敗は例外のままにする（誤りとも、正しいともしない）。 |
+| `dependsOn` | `readonly D[]` | 結果を左右する、ほかの項目（会社ごとの重複確認なら ['company']）。対象か、ここに書いた項目が変わると、前の結果を捨てて確かめ直す。 同じ行の項目は '*' で書く（['lines.*.warehouse']）。 |
 | `delay` | `number` | 値が変わってから始めるまでの待ち時間（既定 300ms）。 |
-| `always` | `boolean` | 保存済みの値から変わっていないときも検証する（既定は、しない）。 |
+| `always` | `boolean` | 対象も依存する項目も、保存済みの値から変わっていないときも検証する（既定は、しない）。 |
 
 ### FormErrors
 
@@ -277,7 +375,7 @@ formText: FeatureText<"failed" | "checkFailed" | "changed" | "validating"> // �
 | `initial` | `T` | **必須** 初期値（保存済みの値）。変更したかどうかは、これと比べて決める。 |
 | `onSubmit` | `(values: T, context: { signal: AbortSignal }) => Promise<NoInfer<T> \| void> \| NoInfer<T> \| void` | **必須** 保存する。値をそのまま返すか何も返さなければ成功、例外なら失敗（入力は残る）。項目ごとの誤りは FormSubmitError を投げる。 サーバーが整えた値を返すと、それが新しい基準になる（値の型は initial で決まる）。 |
 | `validate` | `(values: T, issue: (path: ErrorPath<T> \| '' \| readonly PropertyKey[], message: string) => void) => void` | 同期の検証。誤りを issue(場所, 文言) で知らせる。ほかの項目の値も見られる。フォーム全体の誤りは場所を '' にする。 |
-| `checks` | `{ readonly [P in CheckPath<T>]?: FormCheck<T, PathValue<T, P>> }` | 非同期の検証（重複の確認など）。行の中の項目は 'lines.*.code' と書く。 |
+| `checks` | `FormChecks<T>` | 非同期の検証（重複の確認など）。行の中の項目は 'lines.*.code' と書く。ほかの項目にも左右されるなら、dependsOn に書く。 |
 | `showErrors` | `'submit' \| 'touched' \| 'always'` | 誤りを出す時期（既定 touched）。サーバーの誤りは、いつでも出す。 |
 | `errorMessage` | `(error: unknown) => string` | FormSubmitError 以外の失敗の文言。既定は「保存できませんでした…」（例外の中身は出さない）。 |
 
@@ -305,9 +403,12 @@ formText: FeatureText<"failed" | "checkFailed" | "changed" | "validating"> // �
 ### そのほかの型
 
 ```ts
+type CheckContext<T, D extends string = never> = CheckBase<T> & ([D] extends [never] ? unknown : CheckDependencies<T, D>);
+type FormChecks<T> = { readonly [P in CheckPath<T>]?: FormCheck<T, PathValue<T, P>, DependencyPath<T, P>> };
 type ShowErrors = 'touched' | 'submit' | 'always';
 type SubmitResult = 'saved' | 'invalid' | 'failed' | 'busy' | 'cancelled';
 type CheckPath<T> = DeepPath<T, '*'>;
+type DependencyPath<T, P extends string> = { [D in CheckPath<T>]: SameRow<D, P> extends true ? D : never }[CheckPath<T>];
 type ErrorPath<T> = DeepPath<T, `${number}`>;
 type FieldPath<T> = { [K in Key<T>]-?: NonNullable<T[K]> extends Leaf | readonly unknown[] ? K : K | `${K}.${FieldPath<NonNullable<T[K]>>}`; }[Key<T>];
 type ListPath<T> = { [K in Key<T>]-?: NonNullable<T[K]> extends Leaf ? never : NonNullable<T[K]> extends readonly (infer R)[] ? R extends Leaf ? never : K : `${K}.${ListPath<NonNullable<T[K]>>}`; }[Key<T>];
@@ -335,9 +436,32 @@ type PathValue<T, P extends string> = P extends `${infer K}.${infer Rest}` ? T e
 ## 検証
 
 - **同期**（`validate`）: すべての値を受け取り、`issue('場所', '文言')` で知らせます。項目どうしの検証も、ここに書きます。行の中は `issue('lines.0.quantity', …)`、行の配列そのものは `issue('lines', …)`、フォーム全体は `issue('', …)` です。
-- **非同期**（`checks`）: 同期の誤りがない項目だけを、値が変わって 300ms 後（`delay`）に確かめます。値が変わると前の確認は中止され、遅れて届いた結果は使いません。変えていない項目は確かめません（`always` で変えられます）。
+- **非同期**（`checks`）: 同期の誤りがない項目だけを、値が変わって 300ms 後（`delay`）に確かめます。値が変わると前の確認は中止され、遅れて届いた結果は使いません。変えていない項目は確かめません（`always` で変えられます）。結果がほかの項目にも左右されるなら、**`dependsOn` に書きます**（次の節）。
 - 保存を押したときに確認が終わっていなければ、終わるのを待ってから送ります。確認の通信に失敗したら、送らずに `'failed'` になります。
 - **重複の確認は、保存のときにサーバーでもう一度行います。** 画面で確かめてから保存するまでの間に、ほかの人が使うことがあるためです。
+
+## ほかの項目に依存する非同期の検証
+
+「同じ**会社**の中でメールアドレスが重複しないか」のように、結果がほかの項目にも左右される検証は、その項目を `dependsOn` に書きます。
+
+- 結果は、**対象と依存する項目の値の組み合わせ**ごとに持ちます。どれか 1 つでも変わると、前の結果（正しい・誤り）を捨て、進行中の確認を中止して、確かめ直します。中止を無視して返った応答も使いません。A → B → A と戻したときも、最初の A の応答ではなく、新しい確認の結果を待ちます。
+- 保存のときも、送る値の組み合わせについての結果だけを使います。無ければ、その場で確かめてから送ります。
+- `run` には、対象の値・`dependency('company')`・`values` を、同じ時点の値で渡します。依存する値は `dependency` で読むと、行の中でも同じ行の値になります。
+- `dependsOn` に無い項目が変わっても、確かめ直しません。書き忘れた項目を `values` から読むと、開発中だけ、コンソールに警告が出ます。
+
+| 対象 | 依存する項目 | 既定 | `always: true` |
+| --- | --- | --- | --- |
+| 保存済みのまま | 保存済みのまま | 確かめない | 確かめる |
+| 保存済みのまま | **変わった** | 確かめる | 確かめる |
+| 変わった | どちらでも | 確かめる | 確かめる |
+| 保存済みの組み合わせに戻った | 同左 | 確認をやめ、結果を消す | 確かめ直す |
+| どちらかに同期の検証の誤りがある | — | 確かめない（保存は `validate` の誤りで止まる） | 同左 |
+
+行の中では `'lines.*.code': { dependsOn: ['lines.*.warehouse', 'company'], … }` のように書きます。`*` は検証する項目と**同じ行**です。ほかの行の項目は指せません。行どうしの重複は `validate` で調べるか、配列全体（`'lines'`）に依存させます。
+
+空の値も渡ります。空なら確かめる必要がないときは、`run` の先頭で `''` を返すか、`validate` で誤りにします。
+
+**画面の確認は、入力中に早く知らせるためのものです。** 保存を受けるサーバーは、必ずもう一度、同じ組み合わせで確かめます。
 
 ## 明細行
 
@@ -362,6 +486,7 @@ type PathValue<T, P extends string> = P extends `${infer K}.${infer Rest}` ? T e
 
 - `FormField({ field: form.field('name'), label: '名前' }, (f, value) => Input({ ...f, value }))` と書き、`value` は呼ばずに渡す。
 - `<form novalidate @submit=${form.handleSubmit}>` と `Button({ type: 'submit', loading: form.saving })` で保存する。
+- 非同期の検証の結果が、ほかの項目（会社・期間・倉庫など）にも左右されるなら、`dependsOn` に書く。
 - サーバーの誤りは、`onSubmit` の中で `FormSubmitError` に変えて投げる。
 - 保存後の値をサーバーが整える（空白を消す・版を増やす）なら、`onSubmit` からその値を返す。
 

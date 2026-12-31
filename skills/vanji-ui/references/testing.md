@@ -247,6 +247,30 @@ await saveButton(page).click();
 await expect(page.getByText(/さんを保存しました/)).toBeVisible();
 ```
 
+### ほかの項目に依存する、非同期の検証
+
+```ts
+// applicant1 は「Web エンジニア」、applicant4 は「法人営業」に応募している
+await open(page);
+await openFirst(page);
+const email = page.getByLabel('メールアドレス');
+const job = page.getByLabel('応募した求人');
+await email.fill('applicant4@aoba.example.com');
+await email.blur();
+await expect(page.getByText('確認しています…')).toBeHidden();
+await expect(email).toHaveAccessibleDescription(''); // いまの求人では使われていない
+
+await job.selectOption({ label: '法人営業' }); // メールアドレスは変えない
+await expect(email).toHaveAccessibleDescription(/同じ求人のほかの応募者/);
+await saveButton(page).click();
+await expect(email).toBeFocused();
+await expect(page.getByText(/さんを保存しました/)).toHaveCount(0);
+
+await email.fill('free@example.com');
+await saveButton(page).click();
+await expect(page.getByText(/さんを保存しました/)).toBeVisible();
+```
+
 ### 検索条件・URL からの復元
 
 ```ts
@@ -330,6 +354,77 @@ await page.getByRole('button', { name: '応募者を追加' }).click();
 await name.pressSequentially('変更'); // 操作していないページでは、ブラウザは確認を出さない
 await page.reload();
 expect(dialogs).toEqual(['beforeunload']);
+```
+
+### 下書きの復元
+
+下書きと予定のテストでは、次の関数を使います。変更を残して開き直すので、先に `page.on('dialog', dialog => void dialog.accept())` を付けておきます。
+
+```ts
+const LIST = '/frames/recruiting/applicants/';
+const memo = (page: Page) => page.getByLabel('メモ');
+const draftSaved = (page: Page) => page.getByText(/^下書きを保存しました/);
+const found = (page: Page) => page.getByRole('status').filter({ hasText: '保存していない下書きがあります' });
+const save = async (page: Page) => {
+  await page.getByRole('button', { name: '保存する' }).click();
+  await expect(page.getByText(/さんを保存しました/)).toBeVisible();
+};
+/** 一覧から入る（見本の配信では、詳細の URL を直接開けない） */
+const openDetail = async (page: Page, query = '') => {
+  await page.goto(LIST + query);
+  await page.getByRole('table', { name: '応募者' }).getByRole('link').first().click();
+  await expect(memo(page)).toBeVisible();
+};
+/** 変更を残したまま、画面を開き直す */
+const reopen = (page: Page) => openDetail(page);
+```
+
+```ts
+await openDetail(page);
+await memo(page).fill('一次面接は良好');
+await expect(draftSaved(page)).toBeVisible();
+// 下書きがあっても、正式には保存していない
+await expect(page.getByRole('status').filter({ hasText: '保存していない変更があります' })).toBeVisible();
+
+await reopen(page);
+await expect(found(page)).toContainText('メモ');
+await expect(memo(page)).toHaveValue(''); // 選ぶまでは反映しない
+await page.getByRole('button', { name: '下書きを復元' }).focus();
+await page.keyboard.press('Enter');
+await expect(memo(page)).toHaveValue('一次面接は良好');
+await expect(found(page)).toBeHidden();
+
+await save(page);
+await reopen(page);
+await expect(found(page)).toBeHidden();
+```
+
+ほかのテナント・ほかのレコードに出ないこと、サーバーの値が変わった項目を上書きしないことも確かめます。
+
+### タイムゾーンのある日時
+
+端末のタイムゾーンを変えて（`test.use({ timezoneId: 'America/New_York' })`）、同じ結果になることを確かめます。`meeting`・`start`・`end` は、次の面接の欄です。
+
+```ts
+// 夏時間で存在しない時刻は、ずらさずに誤りにする
+await meeting.getByLabel('タイムゾーン').fill('New_York');
+await page.keyboard.press('ArrowDown');
+await page.keyboard.press('Enter');
+await expect(meeting.getByLabel('タイムゾーン')).toHaveValue(/^America\/New_York/);
+await start.fill('2026/03/08 02:30');
+await end.fill('2026/03/08 04:00');
+await page.keyboard.press('Tab');
+await page.getByRole('button', { name: '保存する' }).click();
+await expect(start).toBeFocused();
+await expect(start).toHaveAccessibleDescription(/存在しない時刻/);
+
+// 2 回ある時刻は、どちらかを選ぶと保存できる
+await start.fill('2026/11/01 01:30');
+await end.fill('2026/11/01 03:00');
+await page.keyboard.press('Tab');
+await expect(start).toHaveAccessibleDescription(/2 回あります/);
+await meeting.getByLabel('開始は何回目か').selectOption({ label: '2 回目（UTC-05:00）' });
+await save(page);
 ```
 
 ### 権限の取得中と、テナントの切り替え

@@ -42,6 +42,8 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     include: ['src/**/*.test.ts', 'site/**/*.test.ts', 'scripts/**/*.test.ts'],
+    // 配布物で動かすテストは、npm run check:package が実行する
+    exclude: ['**/node_modules/**', 'scripts/consumer/**'],
     coverage: { include: ['src/**/*.ts'], exclude: ['src/**/*.test.ts', 'src/test-utils.ts', 'src/test-navigation.ts'] },
   },
 });

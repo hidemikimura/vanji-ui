@@ -53,3 +53,53 @@ export function checkHeld(props: object, check: HeldCheck): void {
     if (!same(untrack(source as () => unknown), next)) warn(props, check, '読み取り専用の getter');
   });
 }
+
+// ---- フォームの非同期の検証（checks） ----
+type Dependent = { readonly dependsOn?: readonly string[] };
+const warnCheck = (check: object, pattern: string, read: string, path: string) => {
+  if (warned.has(check)) return;
+  warned.add(check);
+  console.warn(
+    `[vanji-ui] createForm: checks.${pattern} の run が ${read} を読みましたが、dependsOn に書かれていません。${path} が変わっても確かめ直さず、前の結果で保存されます。` +
+      `dependsOn: ['${path}'] を足してください（変わっても結果が同じなら dependsOn: []）。詳しくは @hidemikimura/vanji-ui/llms/form.md の「ほかの項目に依存する非同期の検証」。`,
+  );
+};
+
+/**
+ * run が、dependsOn に無い項目を values から読んだら知らせる（1 つの検証につき 1 回）。
+ * 見るのは一番外側の名前だけ（同じ配列の中のほかの項目は見つけられない）。dependsOn を書いた検証では、書いた項目との差だけを知らせる。
+ */
+export function watchValues<T>(check: Dependent, pattern: string, values: T): T {
+  if (check.dependsOn?.length === 0) return values;
+  const declared = new Set([pattern, ...(check.dependsOn ?? [])].map(path => path.split('.')[0]));
+  return Object.defineProperties(
+    {},
+    Object.fromEntries(
+      Object.entries(values as Record<string, unknown>).map(([name, value]) => [
+        name,
+        {
+          enumerable: true,
+          get: () => {
+            if (!declared.has(name)) warnCheck(check, pattern, `values.${name}`, name);
+            return value;
+          },
+        },
+      ]),
+    ),
+  ) as T;
+}
+
+/** dependency() で、dependsOn に無い項目を読んだら知らせる。 */
+export function reportDependency(check: Dependent, pattern: string, path: string): void {
+  if (!check.dependsOn?.includes(path)) warnCheck(check, pattern, `dependency('${path}')`, path);
+}
+
+// ---- 下書き（createDraft） ----
+const SECRET = /(password|passwd|passcode|secret|token|credential|cvv|cvc|card_?number|my_?number)/i;
+
+/** 秘密らしい名前の項目を下書きにしようとしたら知らせる。名前で判断するので、見つけられないものもある。 */
+export function reportSecretFields(fields: readonly string[]): void {
+  const found = fields.filter(path => SECRET.test(path));
+  if (!found.length) return;
+  console.warn(`[vanji-ui] createDraft: fields の ${found.join('・')} は、秘密の値のように見えます。下書きは暗号化せずに残るので、パスワードや認証の値は fields から外してください。詳しくは @hidemikimura/vanji-ui/llms/draft.md。`);
+}

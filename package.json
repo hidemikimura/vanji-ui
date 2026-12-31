@@ -52,6 +52,14 @@
       "types": "./dist/types/access/index.d.ts",
       "default": "./dist/access/index.js"
     },
+    "./draft": {
+      "types": "./dist/types/draft/index.d.ts",
+      "default": "./dist/draft/index.js"
+    },
+    "./datetime": {
+      "types": "./dist/types/datetime/index.d.ts",
+      "default": "./dist/datetime/index.js"
+    },
     "./style.css": "./dist/vanji-ui.css",
     "./package.json": "./package.json",
     "./tokens.css": "./dist/tokens.css",
@@ -114,7 +122,7 @@
     "@codemirror/language": "^6.0.0",
     "@codemirror/state": "^6.0.0",
     "@codemirror/view": "^6.0.0",
-    "@hidemikimura/vanji": ">=0.2.2 <0.3.0"
+    "@hidemikimura/vanji": ">=0.2.2 <0.4.0"
   },
   "devDependencies": {
     "@codemirror/autocomplete": "^6.20.4",

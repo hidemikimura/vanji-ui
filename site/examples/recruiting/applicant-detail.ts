@@ -2,13 +2,17 @@ import { each, html, signal, untrack, when } from '@hidemikimura/vanji';
 import { inject, resource } from '@hidemikimura/vanji/app';
 import { Alert, Button, DateInput, EmptyState, Input, Select, Skeleton, Stack, Textarea, toast } from '@hidemikimura/vanji-ui';
 import { AccessButton, AccessGate } from '@hidemikimura/vanji-ui/access';
+import { createDraft, DraftBar } from '@hidemikimura/vanji-ui/draft';
 import { createForm, FormField, type FormRow } from '@hidemikimura/vanji-ui/form';
 import { ApiError } from './api';
 import { App } from './app-context';
-import { toFormError, validateApplicant } from './applicant-form';
-import { OWNERS, STATUSES, type ApplicantDetail, type ApplicantInput, type Interview } from './data';
+import { toFormError, toInput, toValues, uniqueEmail, validateApplicant, type ApplicantValues } from './applicant-form';
+import { JOBS, ME, OWNERS, STATUSES, type ApplicantDetail, type Interview } from './data';
+import { MeetingFields } from './meeting-fields';
 
-const toInput = ({ name, email, owner, status, score, memo, interviews }: ApplicantDetail): ApplicantInput => ({ name, email, owner, status, score, memo, interviews });
+/** 下書きにする項目と、その名前。書いた項目だけが、端末に残る。 */
+const DRAFT_LABELS = { name: '名前', email: 'メールアドレス', job: '応募した求人', owner: '担当者', status: 'ステータス', score: '評価', memo: 'メモ', interviews: '面接の記録', meeting: '次の面接' } as const;
+const DRAFT_FIELDS = Object.keys(DRAFT_LABELS) as (keyof typeof DRAFT_LABELS)[];
 const BLANK: Interview = { id: '', date: '', interviewer: '', score: '' };
 
 /** 詳細の画面。読み込めたら、その値でフォームを作る。 */
@@ -41,33 +45,35 @@ const InterviewRow = (row: () => FormRow<Interview>, disabled: () => boolean) =>
 };
 
 const ApplicantForm = (tenant: string, initial: ApplicantDetail) => {
-  const { api, guard, access } = inject(App);
+  const { api, guard, drafts, access } = inject(App);
   /** 保存の土台にした版。入力欄には出さないので、フォームの値には入れない。 */
   const version = signal(initial.version);
   const conflicted = signal(false);
 
-  const form = createForm<ApplicantInput>({
-    initial: toInput(initial),
+  const form = createForm<ApplicantValues>({
+    initial: toValues(initial),
     validate: validateApplicant,
-    checks: { email: { run: async (email, { signal: abort }) => ((await api.emailTaken(tenant, email, initial.id, abort)) ? 'このメールアドレスは、ほかの応募者が使っています' : '') } },
-    onSubmit: async (input, { signal: abort }) => {
-      const saved = await api.update(tenant, initial.id, version(), input).catch(error => {
+    checks: { email: uniqueEmail(api, tenant, initial.id) },
+    onSubmit: async (values, { signal: abort }) => {
+      const saved = await api.update(tenant, initial.id, version(), toInput(values)).catch(error => {
         conflicted.set(error instanceof ApiError && error.code === 'conflict');
         return toFormError(error);
       });
       if (abort.aborted) return undefined; // 取り消したあと（別のテナントに移ったなど）は、何も出さない
       version.set(saved.version);
       toast.success(`${saved.name} さんを保存しました`);
-      return toInput(saved);
+      return toValues(saved);
     },
   });
   guard.register(form, { name: `${initial.name} さんの詳細` });
+  // テナントやレコードが変わると、この部品ごと作り直される。scope も、そのたびに決まる
+  const draft = createDraft(form, { store: drafts, scope: { tenant, user: ME, form: 'applicant', record: initial.id }, fields: DRAFT_FIELDS, version: 1 });
 
   /** 先に保存された内容を土台にし、自分の変更はその上に残す。 */
   const takeLatest = async () => {
     try {
       const latest = await api.detail(tenant, initial.id);
-      form.rebase(toInput(latest));
+      form.rebase(toValues(latest));
       version.set(latest.version);
       conflicted.set(false);
       toast.info('最新の内容を取り込みました。確かめてから、もう一度保存してください');
@@ -83,14 +89,17 @@ const ApplicantForm = (tenant: string, initial: ApplicantDetail) => {
     return html`<form novalidate @submit=${form.handleSubmit} class="recruiting-form" aria-describedby=${gate.describedBy() ?? null}>
       <div role="alert">${form.error() ? Alert({ variant: 'danger' }, form.error()) : null}</div>
       ${conflicted() ? html`<div>${Button({ onClick: () => void takeLatest() }, '最新の内容を取り込む')}</div>` : null}
+      ${DraftBar({ draft, labels: DRAFT_LABELS })}
       <div class="recruiting-fields">
         ${FormField({ field: form.field('name'), label: '名前', required: true }, (f, value) => Input({ ...f, value, disabled: locked }))}
         ${FormField({ field: form.field('email'), label: 'メールアドレス', required: true }, (f, value) => Input({ ...f, type: 'email', value, disabled: locked }))}
+        ${FormField({ field: form.field('job'), label: '応募した求人' }, (f, value) => Select({ ...f, value, options: JOBS, disabled: locked }))}
         ${FormField({ field: form.field('status'), label: 'ステータス' }, (f, value) => Select({ ...f, value, options: STATUSES, disabled: locked }))}
         ${FormField({ field: form.field('owner'), label: '担当者' }, (f, value) => Select({ ...f, value, options: OWNERS, disabled: locked }))}
         ${FormField({ field: form.field('score'), label: '評価', hint: '0 〜 100' }, f => Input({ ...f, type: 'number', min: 0, max: 100, value: () => String(score()), disabled: locked, onChange: text => score.set(Number(text)) }))}
       </div>
       ${FormField({ field: form.field('memo'), label: 'メモ' }, (f, value) => Textarea({ ...f, value, disabled: locked }))}
+      ${MeetingFields(form, locked)}
       <section aria-label="面接の記録" class="recruiting-interviews">
         <h2>面接の記録</h2>
         ${interviews.error() ? html`<p role="alert" class="recruiting-error">${interviews.error()}</p>` : null}

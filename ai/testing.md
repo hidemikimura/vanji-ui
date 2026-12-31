@@ -75,6 +75,10 @@ role と名前で選びます。`vj-` のクラスや DOM の並びには頼り�
 
 ::region async-check-order
 
+### ほかの項目に依存する、非同期の検証
+
+::region dependent-check
+
 ### 検索条件・URL からの復元
 
 ::region filter-search
@@ -90,6 +94,22 @@ role と名前で選びます。`vj-` のクラスや DOM の並びには頼り�
 ### タブの再読み込み
 
 ::region before-unload
+
+### 下書きの復元
+
+下書きと予定のテストでは、次の関数を使います。変更を残して開き直すので、先に `page.on('dialog', dialog => void dialog.accept())` を付けておきます。
+
+::region draft-helpers
+
+::region draft-restore
+
+ほかのテナント・ほかのレコードに出ないこと、サーバーの値が変わった項目を上書きしないことも確かめます。
+
+### タイムゾーンのある日時
+
+端末のタイムゾーンを変えて（`test.use({ timezoneId: 'America/New_York' })`）、同じ結果になることを確かめます。`meeting`・`start`・`end` は、次の面接の欄です。
+
+::region meeting-dst
 
 ### 権限の取得中と、テナントの切り替え
 

@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.4.0](https://github.com/hidemikimura/vanji-ui/compare/v0.3.0...v0.4.0) (2026-12-31)
+
+
+### 追加
+
+* add dependent form checks, drafts and time zone helpers ([ce227bd](https://github.com/hidemikimura/vanji-ui/commit/ce227bd700704ca68fb52e91d17a1a806f5f9344))
+* add dependent form checks, drafts and time zone helpers ([3bf0697](https://github.com/hidemikimura/vanji-ui/commit/3bf0697a450c5040f65d86c29165d8e6154c320a))
+
+
+### 修正
+
+* keep the inner ids of DateInput, ColorInput and DualListbox apart from Field ([f884db1](https://github.com/hidemikimura/vanji-ui/commit/f884db13b5526075dcbad7eb16527e9e1c0932c8))
+* Shift + Enter / Space on a table works in Firefox ([8ceaa6d](https://github.com/hidemikimura/vanji-ui/commit/8ceaa6d38aa68520257a7b4e210f871d42a5bbab))
+
 ## [0.3.0](https://github.com/hidemikimura/vanji-ui/compare/v0.2.0...v0.3.0) (2026-12-31)
 
 

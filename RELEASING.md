@@ -3,6 +3,7 @@
 ## ふだんのリリース（0.2.0 より後）
 
 1. コミットのメッセージを Conventional Commits で書いて、main に入れる（`feat:` は版の 2 番目、`fix:` は 3 番目が上がる。1.0.0 までは、`feat!:` などの破壊的な変更も 2 番目）。
+   PR は「Create a merge commit」でマージする。squash や rebase ではコミットが作り直され、前の版のタグが main の履歴から外れたり、`feat:`・`fix:` ごとの記録が 1 つにまとまったりする。
 2. main に push すると、Release のワークフロー（`.github/workflows/release.yml`）の release-please が「リリース PR」を作る・更新する。版と `CHANGELOG.md` を、コミットから書く。
 3. リリース PR をマージすると、タグ（`vX.Y.Z`）と GitHub Release ができ、続けて npm へ公開する（試験・ビルド・`check:package` のあと、provenance 付き）。
 

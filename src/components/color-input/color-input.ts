@@ -3,6 +3,8 @@ import { ariaInvalid, flag, optional, textFrameClass, TEXT_NATIVE, type ControlP
 import { t } from '../../internal/i18n';
 import { followLayout, setPopoverOpen } from '../../internal/overlay';
 import { placeFloating } from '../../internal/position';
+import { checkHeld } from '../../internal/diagnostics';
+import { isImeKey } from '../../internal/keyboard';
 import { cx, uid, type MaybeReactive, model } from '../../internal/props';
 import { hslToRgb, parseColor, rgbToHsl, toHex, type Hsla } from './color-utils';
 
@@ -39,10 +41,12 @@ export function ColorInput(props: ColorInputProps = {}) {
   let frame!: HTMLElement;
   let popup!: HTMLElement;
   let swatchButton!: HTMLButtonElement;
+  let input!: HTMLInputElement;
 
   const emitInput = (next: string) => {
     value.set(next);
     props.onInput?.(next);
+    checkHeld(props, { component: 'ColorInput', prop: 'value', callbacks: 'onInput / onChange', source: props.value, next, handled: !!(props.onInput || props.onChange || props.name), fixed: true });
   };
   const emitChange = () => props.onChange?.(value());
   const syncFromValue = () => {
@@ -94,6 +98,7 @@ export function ColorInput(props: ColorInputProps = {}) {
       @change=${emitChange}
     /></label>`;
   const presets = props.presets ?? DEFAULT_PRESETS;
+  const errorText = () => t(props.alpha ? 'color.invalidAlpha' : 'color.invalid');
 
   const node = html`<div class=${cx('vj-color-input relative', props.class)}>
     <div class=${textFrameClass({ ...props, invalid: () => flag(props.invalid) || invalid() }, 'items-center pl-1.5')} ref=${(el: HTMLElement) => (frame = el)}>
@@ -101,7 +106,6 @@ export function ColorInput(props: ColorInputProps = {}) {
       <input
         class=${cx(TEXT_NATIVE, 'font-mono')}
         id=${id}
-        name=${props.name ?? null}
         autocomplete="off"
         spellcheck="false"
         placeholder=${props.placeholder ?? (props.alpha ? '#RRGGBBAA' : '#RRGGBB')}
@@ -112,12 +116,14 @@ export function ColorInput(props: ColorInputProps = {}) {
         aria-labelledby=${props.labelledBy ?? null}
         aria-invalid=${invalid() ? 'true' : ariaInvalid(props)}
         aria-describedby=${[optional(props.describedBy), invalid() ? `${id}-error` : null].filter(Boolean).join(' ') || null}
+        ref=${(el: HTMLInputElement) => (input = el)}
         @input=${(e: Event) => text.set((e.target as HTMLInputElement).value)}
         @change=${commitText}
-        @keydown=${(e: KeyboardEvent) => e.key === 'Enter' && !e.isComposing && commitText()}
+        @keydown=${(e: KeyboardEvent) => e.key === 'Enter' && !isImeKey(e) && commitText()}
       />
     </div>
-    <p id=${`${id}-error`} class="mt-1 text-sm text-fg-danger" ?hidden=${!invalid()}>${t('color.invalid')}</p>
+    ${props.name ? html`<input type="hidden" name=${props.name} .value=${value()} ?disabled=${flag(props.disabled)} />` : null}
+    <p id=${`${id}-error`} class="mt-1 text-sm text-fg-danger" ?hidden=${!invalid()}>${errorText()}</p>
     <div popover="auto" role="dialog" aria-label=${t('color.dialog')} class=${POPUP} ref=${(el: HTMLElement) => (popup = el)} @toggle=${(e: Event) => (e as ToggleEvent).newState === 'closed' && open() && open.set(false)} @keydown=${(e: KeyboardEvent) => e.key === 'Escape' && (e.preventDefault(), open.set(false), swatchButton.focus())}>
       <div class="flex flex-col gap-3">
         <div class=${cx('h-10 overflow-hidden rounded-md ring-1 ring-inset ring-line', CHECKER)}><div class="size-full" style=${`background: ${value() || toHex(hslToRgb(hsl()))}`}></div></div>
@@ -130,6 +136,9 @@ export function ColorInput(props: ColorInputProps = {}) {
       </div>
     </div>
   </div>`;
+
+  // 誤りのある入力のままではフォームを送れないようにする
+  effect(() => input.setCustomValidity(invalid() ? errorText() : ''));
 
   effect(() => {
     const isOpen = open();

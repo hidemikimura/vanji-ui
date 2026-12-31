@@ -32,6 +32,12 @@ export const pick = <K extends string>(value: string | undefined, table: Readonl
   value !== undefined && Object.hasOwn(table, value) ? (value as K) : fallback;
 
 /**
+ * 操作で変わる値（表の選択・並び順など）を読む元。固定値（と省略）は最初の値として部品の中で持ち、
+ * シグナルと getter はそのまま使う。model と違い、getter のときは操作しても値を変えない（getter の値だけを表示する）。
+ */
+export const held = <T>(prop: MaybeReactive<T> | undefined, fallback: T): MaybeReactive<T> => (typeof prop === 'function' ? prop : signal(prop === undefined ? fallback : prop));
+
+/**
  * 部品の値（value・open など）の入れ物。
  * - 書き込めるシグナル: そのまま使う（双方向）
  * - 読み取り専用の getter: 部品の中の値を持ち、getter の値が変わるたびに、その値に合わせ直す（外からの変化に追従しつつ、操作でも変わる）

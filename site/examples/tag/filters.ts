@@ -1,5 +1,5 @@
 // title: 絞り込みの条件を外す（onRemove）
-import { each, html, signal } from '@hidemikimura/vanji';
+import { each, html, signal, untrack } from '@hidemikimura/vanji';
 import { Button, Stack, Tag, TagGroup } from '@hidemikimura/vanji-ui';
 
 const INITIAL = [
@@ -19,7 +19,7 @@ export default () => {
     TagGroup(
       { label: '絞り込みの条件' },
       // each で並べると、残ったタグは作り直されない（外したあと、フォーカスが隣のタグへ移れる）
-      html`<span style="display: contents">${each(filters(), f => Tag({ removable: true, value: f.value, onRemove: remove }, f.label), { key: 'value' })}</span>`,
+      html`<span style="display: contents">${each(filters(), f => Tag({ removable: true, value: untrack(() => f.value), onRemove: remove }, () => f.label), { key: 'value' })}</span>`,
     ),
     html`<p role="status" style="margin: 0; font-size: 0.875rem">${message()}</p>`,
     html`<div>${Button({ size: 'sm', variant: 'ghost', onClick: () => (filters.set(INITIAL), message.set('')) }, '条件を元に戻す')}</div>`,

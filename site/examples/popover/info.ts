@@ -8,7 +8,8 @@ const REASONS: Record<PopoverCloseReason, string> = {
   outside: '外側のクリック',
   tab: 'Tab で外へ出た',
   'close-button': '× ボタン',
-  api: 'トリガーをもう一度押した',
+  trigger: 'トリガーをもう一度押した',
+  api: 'open を false にした',
 };
 
 export default () => {

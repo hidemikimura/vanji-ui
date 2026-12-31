@@ -1,0 +1,46 @@
+name: CI
+on:
+  push: { branches: [main] }
+  pull_request:
+permissions: { contents: read }
+
+# 同じ PR に続けて push したら、古い実行は止める（main は止めない）
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc, cache: npm }
+      - run: npm ci
+      - run: npm run typecheck
+      # AI 向けの仕様（llms.txt・llms・skills）が実装と合っていること、その中のコードが型に合うこと
+      - run: npm run check:ai
+      - run: npm test
+      - run: npm run build
+      # 配布物を取り出して、利用側と同じ形で型検査・ビルドする
+      - run: npm run check:package
+      # ドキュメントサイト（公開は pages.yml）。ページが作れること、見本が型に合うことだけを確かめる
+      - run: npm run typecheck:site
+      - run: npm run check:site
+
+  # 実ブラウザの操作テスト（ドキュメントサイトの見本を操作する）
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build:site
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: playwright-results, path: test-results, retention-days: 7 }

@@ -13,6 +13,7 @@ export interface PageHeaderProps {
   breadcrumb?: Content;
   /** 右側の操作（ボタンなど）。狭い画面では下へ折り返す。 */
   actions?: Content;
+  /** 外側の要素に足すクラス。 */
   class?: string;
 }
 

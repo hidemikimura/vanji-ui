@@ -37,7 +37,8 @@ export const DENSITIES: Preset[] = parseDensityCss(tokensRaw);
 
 /** ライブラリの既定のライト・ダーク（tokens.css の light-dark）。変数名 → [ライト, ダーク] */
 const DEFAULTS = new Map(
-  scanDecls(tokensRaw.slice(0, tokensRaw.indexOf('\n}\n') + 3)).flatMap(d => {
+  // 余白の段階より前（:root の基本の値と、参照する値の 2 つのかたまり）。見つからなければ全体（>>> 0 で -1 が最大値になる）
+  scanDecls(tokensRaw.slice(0, tokensRaw.indexOf(':where([data-vj-density') >>> 0)).flatMap(d => {
     const pair = splitLightDark(d.value);
     return pair ? [[d.name, pair] as const] : [];
   }),

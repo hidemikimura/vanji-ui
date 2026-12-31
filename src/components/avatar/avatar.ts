@@ -19,6 +19,7 @@ export interface AvatarProps {
   shape?: AvatarShape;
   /** 隣に名前が書いてあるときなど、読み上げない。 */
   decorative?: boolean;
+  /** 外側の要素に足すクラス。 */
   class?: string;
 }
 
@@ -59,6 +60,7 @@ export interface AvatarGroupProps {
   size?: AvatarSize;
   /** まとまりの名前（「担当者」など）。 */
   label?: string;
+  /** 外側の要素に足すクラス。 */
   class?: string;
 }
 

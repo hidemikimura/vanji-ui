@@ -1,4 +1,4 @@
-import { effect, html } from '@hidemikimura/vanji';
+import { effect, html, onCleanup } from '@hidemikimura/vanji';
 import { xMark } from '../../icons/heroicons';
 import { renderIcon } from '../../icons/render';
 import { t } from '../../internal/i18n';
@@ -15,6 +15,7 @@ export interface TagProps {
   size?: TagSize;
   /** 外すボタンが押されたとき（Delete / Backspace でも）。一覧から自分で取り除く。 */
   onRemove?: (value: string) => void;
+  /** 外側の要素に足すクラス。 */
   class?: string;
 }
 
@@ -40,7 +41,8 @@ const focusTargetAfter = (tag: Element): HTMLElement | null => {
 export function Tag(props: TagProps = {}, children?: Content) {
   const size = pick(props.size, SIZES, 'md');
   let root!: HTMLElement;
-  const text = () => (root.textContent ?? '').replace(/\s+/g, ' ').trim();
+  let labelEl!: HTMLElement;
+  const text = () => (labelEl.textContent ?? '').replace(/\s+/g, ' ').trim();
   const remove = () => {
     const target = focusTargetAfter(root);
     props.onRemove?.(props.value ?? text());
@@ -51,16 +53,23 @@ export function Tag(props: TagProps = {}, children?: Content) {
     event.preventDefault();
     remove();
   };
-  const node = html`<span class=${cx(BASE, SIZES[size], props.removable ? 'pe-0.5' : END[size], props.class)} ref=${(el: HTMLElement) => (root = el)}><span class="min-w-0 truncate">${read(children)}</span>${props.removable ? html`<button type="button" class=${cx('vj-tag-remove', REMOVE, BUTTON_SIZES[size])} @click=${remove} @keydown=${onKeydown}>${renderIcon(xMark, size === 'sm' ? 'size-3' : 'size-3.5')}</button>` : null}</span>`;
+  const node = html`<span class=${cx(BASE, SIZES[size], props.removable ? 'pe-0.5' : END[size], props.class)} ref=${(el: HTMLElement) => (root = el)}><span class="min-w-0 truncate" ref=${(el: HTMLElement) => (labelEl = el)}>${read(children)}</span>${props.removable ? html`<button type="button" class=${cx('vj-tag-remove', REMOVE, BUTTON_SIZES[size])} @click=${remove} @keydown=${onKeydown}>${renderIcon(xMark, size === 'sm' ? 'size-3' : 'size-3.5')}</button>` : null}</span>`;
   const button = root.querySelector('.vj-tag-remove');
+  if (!button) return node;
   // 名前は中身の文字から作る（中身が入ったあとでないと読めない）
-  if (button) effect(() => button.setAttribute('aria-label', t('tag.remove', { label: text() })));
+  const updateLabel = () => button.setAttribute('aria-label', t('tag.remove', { label: text() }));
+  effect(updateLabel);
+  // 中身の文字が変わったら、名前も作り直す
+  const observer = new MutationObserver(updateLabel);
+  observer.observe(labelEl, { childList: true, characterData: true, subtree: true });
+  onCleanup(() => observer.disconnect());
   return node;
 }
 
 export interface TagGroupProps {
   /** まとまりの名前（「絞り込みの条件」など）。 */
   label?: string;
+  /** 外側の要素に足すクラス。 */
   class?: string;
 }
 

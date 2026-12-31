@@ -13,6 +13,7 @@ export interface BadgeProps {
   dot?: boolean;
   /** 文字の前に置く中身（アイコンなど）。 */
   prefix?: Content;
+  /** 外側の要素に足すクラス。 */
   class?: string;
 }
 

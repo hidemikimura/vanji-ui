@@ -3,6 +3,7 @@
 //
 // Markdown の中で使える指示（行に単独で書く）:
 //   ::example <部品>/<名前>   examples/<部品>/<名前>.ts を、動く見本とソースで出す
+//   ::source <パス>           examples/<パス> のソースだけを出す（見本を分けたファイル）
 //   ::api <型の名前>          props の表（TypeScript の型から。例: ::api ButtonProps）
 //   ::dos <部品>              dos/<部品>.md の Do / Don't を 2 つの欄で出す
 //   ::tokens                  デザイントークンの表（src/styles/tokens.css から）
@@ -23,7 +24,7 @@ const LANGS = ['html', 'css', 'ts', 'bash', 'json'];
 const THEMES = { light: 'github-light-high-contrast', dark: 'github-dark-high-contrast' };
 const GENERATED = ['index.html', 'guide', 'components', 'frames'];
 /** 部品のページの、サイドバーでのまとまりの順 */
-export const CATEGORIES = ['枠組み', '表示', '入力', 'オーバーレイ'];
+export const CATEGORIES = ['枠組み', '表示', '入力', 'オーバーレイ', '業務機能'];
 const GITHUB = 'https://github.com/hidemikimura/vanji-ui';
 /** 選んだライト・ダークを、描く前に戻す（一瞬、別の色で描かれないように。src/main.ts と同じキー） */
 const SCHEME_SCRIPT = `<script>try{var s=localStorage.getItem('vj-docs-scheme');if(s)document.documentElement.dataset.vjScheme=s}catch(e){}</script>`;
@@ -82,7 +83,10 @@ function apiHtml(name: string, md: Markdown): string {
 // ---- トークンの表 ----
 function tokensHtml(): string {
   const css = readFileSync(resolve(repoRoot, 'src/styles/tokens.css'), 'utf8');
-  const rootBlock = css.slice(0, css.indexOf('\n}\n'));
+  // 余白の段階より前（:root の基本の値と、参照する値の 2 つのかたまり）
+  const densityAt = css.indexOf(':where([data-vj-density');
+  if (densityAt < 0) throw new Error('tokens.css: 余白の段階（data-vj-density）が見つかりません');
+  const rootBlock = css.slice(0, densityAt);
   const decls = [...rootBlock.matchAll(/^\s*(--vj-[\w-]+):\s*([^;]+);/gm)].map(m => ({ name: m[1]!, value: m[2]!.trim() }));
   const scaleRe = /^--vj-color-(primary|neutral|success|warning|danger|info)-(\d+)$/;
   const scales = new Map<string, string[]>();
@@ -157,6 +161,13 @@ function exampleHtml(id: string, fromDir: string): string {
 </section>`;
 }
 
+/** 見本の一部のファイル。長いので、たたんで出す */
+function sourceHtml(path: string): string {
+  const file = resolve(siteRoot, 'examples', path);
+  if (!existsSync(file)) throw new Error(`::source ${path}: examples/${path} がありません`);
+  return `<details><summary><code>${esc(path.split('/').at(-1)!)}</code></summary>${highlight(readFileSync(file, 'utf8'), path.endsWith('.css') ? 'css' : 'ts')}</details>`;
+}
+
 // ---- ページ ----
 function loadPages(): Page[] {
   const dir = resolve(siteRoot, 'content');
@@ -188,11 +199,13 @@ function render(page: Page, pages: Page[], md: Markdown): string {
     const r = relative(here, dirname(out)) || '.';
     return (r === '.' ? './' : `${r}/`).replace(/^(?!\.)/, './');
   };
-  const source = page.body.replace(/^::(example|api|tokens|icons|dos)(?:[ \t]+(\S+))?[ \t]*$/gm, (_: string, kind: string, arg?: string) => `\n<div data-directive="${kind}" data-arg="${arg ?? ''}"></div>\n`);
-  const body = md.render(source).replace(/<div data-directive="(example|api|tokens|icons|dos)" data-arg="([^"]*)"><\/div>/g, (_, kind: string, arg: string) => {
+  const source = page.body.replace(/^::(example|source|api|tokens|icons|dos)(?:[ \t]+(\S+))?[ \t]*$/gm, (_: string, kind: string, arg?: string) => `\n<div data-directive="${kind}" data-arg="${arg ?? ''}"></div>\n`);
+  const body = md.render(source).replace(/<div data-directive="(example|source|api|tokens|icons|dos)" data-arg="([^"]*)"><\/div>/g, (_, kind: string, arg: string) => {
     switch (kind) {
       case 'example':
         return exampleHtml(arg, here);
+      case 'source':
+        return sourceHtml(arg);
       case 'api':
         return apiHtml(arg, md);
       case 'dos':

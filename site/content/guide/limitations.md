@@ -45,13 +45,13 @@ vanji-ui は、[jimble-ui](https://www.npmjs.com/package/@hidemikimura/jimble-ui
 | `data-jimble-theme`・`data-jimble-density` | `data-vj-theme`・`data-vj-density`。ダークの近道に `data-vj-scheme` |
 | `density.css` を別に読み込む | 余白の段階は `style.css` に入っている |
 | フォーム関連カスタム要素（`<form>` に参加） | 中がネイティブの `<input>`・`<select>`・`<button>` なので、ブラウザがそのまま扱う。値はシグナルから読む（[フォーム](../forms/)） |
-| `jimble-field` の `validate`（非同期の検証） | なし。`error` に `computed` を渡す |
-| 誤りは「触れた後」だけ表示 | `error` に渡したものがそのまま出る。表示の条件はアプリで書く |
+| `jimble-field` の `validate`（非同期の検証） | [Form](../../components/form/) の `checks`。`Field` だけなら `error` に `computed` を渡す |
+| 誤りは「触れた後」だけ表示 | `error` に渡したものがそのまま出る。表示の条件はアプリで書く（[Form](../../components/form/) の `FormField` は、触れた後だけ出す） |
 | `setMessages` | `setLocale` に一部だけを渡す（[言語](../i18n/)） |
 | 独自のリストボックスの Select | ネイティブの `<select>`。絞り込み・複数選択は Combobox |
 | 位置は CSS Anchor Positioning | JavaScript で計算（スクロール・画面の大きさの変化に追従） |
 | Table の並べ替え | `sortRows(rows, sort)` で、利用側が並べ替える |
-| CDN・CLI・AI 向けの説明（skill）・`high-contrast` テーマ | なし |
+| CDN・CLI・`high-contrast` テーマ | なし |
 
 そのほかの細かい違いです。
 
@@ -62,7 +62,6 @@ vanji-ui は、[jimble-ui](https://www.npmjs.com/package/@hidemikimura/jimble-ui
 ## 仕組み上の制約
 
 - **部品の関数は 1 回しか実行されません**（vanji の決まり）。props に固定値を渡すと、あとから変わりません。変わる値はシグナルか getter で渡します。
-- **`FormData` には頼れない部品があります。** Combobox・DateInput の `name` は表示用の入力欄に付くので、値ではなく画面の文字が入ります。DualListbox は `name` を持ちません。送る値はシグナルから組み立ててください。
-- **ページの一部にテーマや色を当てたとき、意味の色は変わりません。** 意味の色（文字・面・フォーカスの輪など）は `:root` で決まるので、`data-vj-theme` や要素の `style` で変わるのは、色の段階を直接使うところです（[テーマ](../theming/)）。
+- **要素の `style` で色の段階だけを変えても、意味の色は変わりません。** 意味の色（文字・面・フォーカスの輪など）を計算し直すのは、`:root` と `data-vj-theme` の付いた要素だけです。ページの一部の色を変えるときは、その要素に `data-vj-theme` を付けます（[テーマ](../theming/)）。
 - **内部のクラス名は公開の API ではありません。** Tailwind のユーティリティを狙った CSS は、更新で効かなくなることがあります。
 - 右から左へ書く言語（RTL）には対応していません。

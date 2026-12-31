@@ -1,9 +1,9 @@
-import { html, signal } from '@hidemikimura/vanji';
+import { html } from '@hidemikimura/vanji';
 import { checkCircle, exclamationTriangle, informationCircle, xCircle, xMark } from '../../icons/heroicons';
 import { renderIcon } from '../../icons/render';
 import type { IconDef } from '../../icons/types';
 import { t, type MessageKey } from '../../internal/i18n';
-import { cx, pick, read, type Content, type MaybeReactive } from '../../internal/props';
+import { cx, model, pick, read, type Content, type MaybeReactive } from '../../internal/props';
 
 export type AlertVariant = 'info' | 'success' | 'warning' | 'danger';
 
@@ -18,8 +18,11 @@ export interface AlertProps {
   icon?: Content;
   /** 閉じるボタンを出す。 */
   dismissible?: boolean;
+  /** 出しているか（既定 true）。書き込めるシグナルを渡すと、閉じるボタンで false が書かれ、true に戻すとまた出る。 */
+  open?: MaybeReactive<boolean>;
   /** 閉じるボタンが押されたとき。false を返すと閉じない。 */
   onDismiss?: () => boolean | void;
+  /** 外側の要素に足すクラス。 */
   class?: string;
 }
 
@@ -54,19 +57,20 @@ const CLOSE =
 
 /** ページ内の通知。 */
 export function Alert(props: AlertProps = {}, children?: Content) {
-  const visible = signal(true);
+  const visible = model(props.open, true);
   const variant = () => pick(read(props.variant), VARIANTS, 'info');
   const dismiss = () => {
     if (props.onDismiss?.() === false) return;
     visible.set(false);
   };
+  // アイコンは飾り（種類は sr-only の文字で伝える）。差し替えたものも読み上げない
   const icon = () => props.icon ?? renderIcon(STATUS_ICONS[variant()], 'size-5');
   return html`<div
     class=${cx(BASE, VARIANTS[variant()], props.class)}
     role=${variant() === 'danger' || variant() === 'warning' ? 'alert' : 'status'}
     ?hidden=${!visible()}
   >
-    <span class=${cx('mt-0.5 inline-flex shrink-0', STATUS_ICON_COLORS[variant()])}>${icon()}</span>
+    <span class=${cx('mt-0.5 inline-flex shrink-0', STATUS_ICON_COLORS[variant()])} aria-hidden="true">${icon()}</span>
     <div class="min-w-0 flex-1 text-sm">
       <span class="sr-only">${t(STATUS_LABELS[variant()])}: </span>
       ${props.title ? html`<div class="font-semibold">${read(props.title)}</div>` : null}

@@ -2,6 +2,7 @@ import { each, html } from '@hidemikimura/vanji';
 import { chevronUpDown } from '../../icons/heroicons';
 import { renderIcon } from '../../icons/render';
 import { ariaInvalid, flag, optional, textFrameClass, TEXT_AFFIX, TEXT_NATIVE, type ControlProps } from '../../internal/control';
+import { checkHeld } from '../../internal/diagnostics';
 import { t } from '../../internal/i18n';
 import { cx, read, writeBack, type MaybeReactive } from '../../internal/props';
 
@@ -11,7 +12,7 @@ export interface SelectOption {
   disabled?: boolean;
 }
 
-export interface SelectProps extends ControlProps {
+export interface SelectProps extends Omit<ControlProps, 'labelledBy'> {
   /** 選んでいる値。書き込めるシグナルを渡すと双方向。 */
   value?: MaybeReactive<string>;
   /** 選択肢（{ value, label, disabled? } の配列）。 */
@@ -36,6 +37,7 @@ export function Select(props: SelectProps) {
     const value = (event.target as HTMLSelectElement).value;
     writeBack(props.value, value);
     props.onChange?.(value, event);
+    checkHeld(props, { component: 'Select', prop: 'value', callbacks: 'onChange', source: props.value, next: value, handled: !!(props.onChange || props.name || props.ref), fixed: true });
   };
   const ref = (el: HTMLSelectElement) => props.ref?.(el);
   return html`<div class=${textFrameClass(props, 'vj-select items-center pr-2')}>

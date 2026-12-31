@@ -62,6 +62,7 @@ mount(App, document.getElementById('app')!);
 `ctx` には、`params`・`query`（`URLSearchParams`）・`url`・`navigationType`（`push`・`replace`・`reload`・`traverse`。最初の表示は `undefined`）・`data`・`state`・`loaded` があります。`load` には、さらに `signal`（別の遷移に置き換わると中止される。`fetch` に渡す）が渡ります。
 
 - どのルートにも合わないときは `notFound(ctx)` を、`load` が失敗したときは `error(error, ctx)` を表示します。指定しないときは、何も表示しません。
+- そのときのページのタイトルは `notFoundTitle`・`errorTitle`（文字列、または関数）で決めます。既定は「ページが見つかりません」「ページを読み込めませんでした」です（[言語の切り替え](../../guide/i18n/)に従います）。
 - `render` に渡る `ctx` は、そのページを作ったときの値です。`setQuery` で変わる検索文字列は、`router.current()` から読みます（下の「検索文字列だけを差し替える」）。
 
 ## 読み込み（load）
@@ -104,6 +105,20 @@ router.navigate(router.href('user', { id: 2 }), { replace: true });
 - ブラウザに任せるもの: リロード（本当に読み直す）、ページ内リンク（`#` だけの変化）、ダウンロード（`download`）、フォームの POST 送信、別のオリジン、新しいタブで開くクリック、`base` の外。リンク（またはその外側の要素）に `data-router-ignore` を付けると、それもブラウザに任せます（ファイルや、アプリの外の画面へのリンク）。
 - `router.current()` で、いま表示しているルート・`ctx`・`error` を読めます（シグナルなので、テンプレートの穴の中ではリアクティブ）。表示が変わるたびに `onChange` も呼ばれます。
 
+## 移動の前に確認する（beforeLeave）
+
+`beforeLeave` は、ほかのページへ移る前に呼ばれます。`false`（または `false` になる Promise）を返すと、移動を取りやめます。保存していない変更の確認には、[Leave Guard](../guard/) の `guard.beforeLeave` をそのまま渡します。
+
+```ts
+const guard = createLeaveGuard();
+createRouter({ routes, beforeLeave: guard.beforeLeave });
+```
+
+- 呼ばれるのは、`base` の中のページの移動・`navigate()`・戻る・進むです。`setQuery`・ハッシュだけの変更・再読み込み・ほかのサイトへの移動では呼ばれません（再読み込みとほかのサイトへの移動は、`beforeunload` の仕事です）。
+- 確認を待つとき、`await router.navigate()` は、移動が終わる前（いったん取りやめた時点）に進みます。移動したあとの処理は、`onChange` か、移動した先の画面に書きます。
+- 答えを待つ間、URL も画面も元のままです。待っている間に別の移動が起きると、前の移動は取りやめになります。
+- **ブラウザが取り消しを許さない「戻る」「進む」があります**（利用者の操作がないまま続けて戻るときなど）。そのときは呼ばれずに移動します。
+
 ## 検索文字列だけを差し替える（setQuery）
 
 ```ts
@@ -119,7 +134,7 @@ const page = computed(() => Number(router.current()?.ctx.query.get('page') ?? 1)
 
 ## base・スクロール
 
-- **`base`**: アプリが `/admin` の下にあるときは `base: '/admin'` を渡します。ルートの `path` には `base` を付けません（`'/users/:id'`）。`router.href()` は `base` を付けた URL を返します。`navigate()` は渡した URL のまま移るので、`router.href()` の結果か、`base` を付けた URL を渡します。
+- **`base`**: アプリが `/admin` の下にあるときは `base: '/admin'` を渡します。ルートの `path` には `base` を付けません（`'/users/:id'`）。`router.href()` は `base` を付けた URL を返します。`navigate()` は、`/` で始まるパスをアプリの中のパスとみなし、`base` を付けます（`router.navigate('/users/1')` は `/admin/users/1` へ）。すでに `base` の下にあるパス（`router.href()` の結果など）には付けません。完全な URL や `users/1` のような相対パスは、そのまま使います。
 - **スクロール**: 新しい遷移は先頭へ、戻る・進むは前の位置へ戻ります（ページの中身が入ったあと）。リロード・別のサイトから戻ってきたときも、前の位置へ戻します。
 - **`scrollContainer`**: スクロールが window ではなく内側の要素で起きるレイアウトでは、その要素のセレクター（`'#main'` など）を渡します。位置は履歴のエントリーごとに保存されます。[App Shell](../app-shell/) は本文が window でスクロールするので、要りません。
 

@@ -1,4 +1,4 @@
-import { each, effect, html, onCleanup, root, signal } from '@hidemikimura/vanji';
+import { each, effect, html, onCleanup, root, signal, untrack } from '@hidemikimura/vanji';
 import { xMark } from '../../icons/heroicons';
 import { renderIcon } from '../../icons/render';
 import { t } from '../../internal/i18n';
@@ -101,8 +101,8 @@ function createRegion(): { el: HTMLElement; dispose: () => void } {
     const polite = () => items().filter(item => !isAssertive(item));
     const assertive = () => items().filter(isAssertive);
     const el = html`<div popover="manual" class="vj-toast-region pointer-events-none fixed inset-auto right-4 bottom-4 m-0 flex flex-col gap-2 overflow-visible border-0 bg-transparent p-0">
-      <div role="status" aria-live="polite" class="flex flex-col gap-2">${each(polite(), item => ToastView(item), { key: 'id' })}</div>
-      <div role="alert" class="flex flex-col gap-2">${each(assertive(), item => ToastView(item), { key: 'id' })}</div>
+      <div role="status" aria-live="polite" class="flex flex-col gap-2">${each(polite(), item => ToastView(untrack(() => item)), { key: 'id' })}</div>
+      <div role="alert" class="flex flex-col gap-2">${each(assertive(), item => ToastView(untrack(() => item)), { key: 'id' })}</div>
     </div>` as HTMLElement;
     effect(() => {
       const host = topModal() ?? document.body;

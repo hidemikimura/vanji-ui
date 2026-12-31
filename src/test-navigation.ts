@@ -14,6 +14,8 @@ export class FakeNavigation extends EventTarget implements NavigationLike {
   index = 0;
   /** intercept されなかった遷移（ブラウザならページごと読み込む）。 */
   readonly fullNavigations: string[] = [];
+  /** 「戻る」を取り消せるか（ブラウザは、直前にページを操作していないと取り消させない）。 */
+  traverseCancelable = true;
   private controller: AbortController | undefined;
   private counter = 0;
 
@@ -37,6 +39,10 @@ export class FakeNavigation extends EventTarget implements NavigationLike {
     return this.traverse(this.index - 1);
   }
 
+  traverseTo(key: string, options: { info?: unknown } = {}): NavigationResultLike {
+    return this.traverse(this.entries.findIndex(entry => entry.key === key), options.info);
+  }
+
   forward(): NavigationResultLike {
     return this.traverse(this.index + 1);
   }
@@ -49,9 +55,9 @@ export class FakeNavigation extends EventTarget implements NavigationLike {
     document.removeEventListener('click', this.onClick);
   }
 
-  private traverse(to: number): NavigationResultLike {
+  private traverse(to: number, info?: unknown): NavigationResultLike {
     if (to < 0 || to >= this.entries.length) throw new Error('no entry');
-    return this.run('traverse', this.entries[to], undefined, null, to);
+    return this.run('traverse', this.entries[to], info, null, to);
   }
 
   private entry(url: string, state: unknown): FakeEntry {
@@ -67,7 +73,7 @@ export class FakeNavigation extends EventTarget implements NavigationLike {
     const from = new URL(location.href);
     const to = new URL(target.url);
     let intercept: NavigationInterceptOptionsLike | undefined;
-    const event = Object.assign(new Event('navigate', { cancelable: true }), {
+    const event = Object.assign(new Event('navigate', { cancelable: type !== 'traverse' || this.traverseCancelable }), {
       navigationType: type,
       destination,
       canIntercept: to.origin === from.origin,
@@ -80,6 +86,12 @@ export class FakeNavigation extends EventTarget implements NavigationLike {
       intercept: (options: NavigationInterceptOptionsLike = {}) => (intercept = options),
     }) as NavigateEventLike;
     this.dispatchEvent(event);
+    if (event.defaultPrevented) {
+      // ブラウザと同じく、取り消した遷移の Promise は AbortError になる
+      const aborted = Promise.reject(new DOMException('cancelled', 'AbortError'));
+      aborted.catch(() => undefined);
+      return { committed: aborted, finished: aborted };
+    }
     if (!intercept) {
       this.fullNavigations.push(target.url);
       const settled = Promise.resolve(undefined);

@@ -1,0 +1,101 @@
+/* 配置だけを書く。色・角丸・余白は、vanji-ui のトークン（--vj-*）を使う。 */
+.recruiting {
+  min-height: 100dvh;
+  background: var(--vj-color-surface-muted);
+}
+.recruiting-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: calc(var(--vj-spacing) * 3) calc(var(--vj-spacing) * 6);
+  padding: calc(var(--vj-spacing) * 4) calc(var(--vj-spacing) * 6);
+  background: #14213d;
+}
+.recruiting h1,
+.recruiting h2,
+.recruiting p {
+  margin: 0;
+}
+.recruiting h1 {
+  font-size: var(--vj-font-size-xl);
+  font-weight: var(--vj-font-weight-semibold);
+}
+.recruiting h2 {
+  font-size: var(--vj-font-size-base);
+  font-weight: var(--vj-font-weight-semibold);
+}
+.recruiting-tenant {
+  width: min(100%, 18rem);
+}
+.recruiting-body {
+  max-width: 80rem;
+  margin: 0 auto;
+  padding: calc(var(--vj-spacing) * 6);
+}
+.recruiting-list,
+.recruiting-detail,
+.recruiting-form,
+.recruiting-interviews {
+  display: grid;
+  gap: calc(var(--vj-spacing) * 4);
+  grid-template-columns: minmax(0, 1fr);
+}
+.recruiting-toolbar,
+.recruiting-actions,
+.recruiting-notice,
+.recruiting-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--vj-spacing) * 2);
+}
+.recruiting-toolbar {
+  justify-content: space-between;
+}
+.recruiting-notice {
+  margin-bottom: calc(var(--vj-spacing) * 4) !important;
+}
+.recruiting-link {
+  color: var(--vj-color-text-link);
+  font-weight: var(--vj-font-weight-medium);
+}
+.recruiting-detail {
+  padding: calc(var(--vj-spacing) * 5);
+  border-radius: var(--vj-radius-card);
+  background: var(--vj-color-surface);
+  box-shadow: inset 0 0 0 1px var(--vj-color-ring-card);
+}
+.recruiting-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: calc(var(--vj-spacing) * 4);
+}
+.recruiting-interview {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  align-items: start;
+  gap: calc(var(--vj-spacing) * 3);
+  min-width: 0;
+  margin: 0;
+  padding: calc(var(--vj-spacing) * 3);
+  border: 1px solid var(--vj-color-ring-card);
+  border-radius: var(--vj-radius-card);
+}
+.recruiting-row-actions {
+  align-self: end;
+}
+.recruiting-error {
+  color: var(--vj-color-text-danger);
+  font-size: var(--vj-font-size-sm);
+}
+.recruiting-status {
+  color: var(--vj-color-text-muted);
+  font-size: var(--vj-font-size-sm);
+}
+@media (max-width: 47.99rem) {
+  .recruiting-bar,
+  .recruiting-body {
+    padding: calc(var(--vj-spacing) * 4);
+  }
+}

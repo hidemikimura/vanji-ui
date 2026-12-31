@@ -8,8 +8,13 @@
     "paths": {
       "@hidemikimura/vanji-ui": ["../src/index.ts"],
       "@hidemikimura/vanji-ui/icons": ["../src/icons/index.ts"],
-      "@hidemikimura/vanji-ui/code-editor": ["../src/code-editor/index.ts"]
+      "@hidemikimura/vanji-ui/code-editor": ["../src/code-editor/index.ts"],
+      "@hidemikimura/vanji-ui/form": ["../src/form/index.ts"],
+      "@hidemikimura/vanji-ui/filter": ["../src/filter/index.ts"],
+      "@hidemikimura/vanji-ui/data-table": ["../src/data-table/index.ts"],
+      "@hidemikimura/vanji-ui/guard": ["../src/guard/index.ts"],
+      "@hidemikimura/vanji-ui/access": ["../src/access/index.ts"]
     }
   },
-  "include": ["src", "examples", "plugins", "vite.config.ts"]
+  "include": ["src", "examples", "plugins", "vite.config.ts", "*.test.ts", "../scripts", "../e2e", "../playwright.config.ts"]
 }

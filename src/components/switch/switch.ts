@@ -1,8 +1,9 @@
 import { html } from '@hidemikimura/vanji';
 import { ariaInvalid, flag, optional, toggleLabelClass, TOGGLE_TEXT, type ControlProps, type ControlSize } from '../../internal/control';
+import { checkHeld } from '../../internal/diagnostics';
 import { cx, pick, read, writeBack, type Content, type MaybeReactive } from '../../internal/props';
 
-export interface SwitchProps extends ControlProps {
+export interface SwitchProps extends Omit<ControlProps, 'labelledBy'> {
   /** オンかどうか。書き込めるシグナルを渡すと双方向。 */
   checked?: MaybeReactive<boolean>;
   /** フォームで送る値（既定 on。オンのときだけ送られる）。 */
@@ -25,6 +26,7 @@ export function Switch(props: SwitchProps = {}, children?: Content) {
     const checked = (event.target as HTMLInputElement).checked;
     writeBack(props.checked, checked);
     props.onChange?.(checked, event);
+    checkHeld(props, { component: 'Switch', prop: 'checked', callbacks: 'onChange', source: props.checked, next: checked, handled: !!(props.onChange || props.name), fixed: true });
   };
   return html`<label class=${cx('vj-switch flex min-h-6 items-center gap-3', toggleLabelClass(props), props.class)}>
     <span class=${cx('relative inline-flex shrink-0', TRACK[size()])}>

@@ -4,6 +4,7 @@ import { renderIcon } from '../../icons/render';
 import { followLayout, isPopoverOpen, setPopoverOpen } from '../../internal/overlay';
 import { placeFloating, type Placement } from '../../internal/position';
 import { cx, type Content, read } from '../../internal/props';
+import { isImeKey } from '../../internal/keyboard';
 import { syncTrigger } from '../popover/popover';
 
 export interface MenuItem {
@@ -42,7 +43,7 @@ export interface DropdownMenuProps {
   items: readonly MenuEntry[];
   /** 出る位置（既定 bottom-start）。入らなければ反対側に出る。 */
   placement?: Placement;
-  /** メニューの名前（省略するとトリガーの文字）。 */
+  /** メニューの名前（省略するとトリガーの aria-label、なければトリガーの文字）。 */
   label?: string;
   /** 項目が選ばれたとき（サブメニューの項目も）。false を返すとメニューを閉じない。 */
   onSelect?: (value: string | undefined, item: MenuItem) => boolean | void;
@@ -50,6 +51,7 @@ export interface DropdownMenuProps {
   onOpen?: () => void;
   /** 閉じたとき（理由）。 */
   onClose?: (reason: MenuCloseReason) => void;
+  /** 外側の要素に足すクラス。 */
   class?: string;
 }
 
@@ -62,6 +64,8 @@ const TYPEAHEAD_RESET = 500;
 
 const isSeparator = (entry: MenuEntry): entry is MenuSeparator => 'separator' in entry;
 const textOf = (item: MenuItem) => item.text ?? (typeof item.label === 'string' ? item.label : '');
+/** トリガーの名前（aria-label、なければ文字）。アイコンだけで名前がなければ空。 */
+const triggerName = (trigger: HTMLElement) => trigger.getAttribute('aria-label')?.trim() || trigger.textContent?.trim() || '';
 
 /** ドロップダウンメニュー（WAI-ARIA の menu button）。矢印キー・Home / End・文字の頭・サブメニュー（→ ←）。 */
 export function DropdownMenu(props: DropdownMenuProps) {
@@ -191,7 +195,7 @@ export function DropdownMenu(props: DropdownMenuProps) {
       case 'Tab':
         return close('tab', true);
     }
-    if (event.key.length === 1 && !event.isComposing && event.key !== ' ') typeahead(event.key, menu, item);
+    if (event.key.length === 1 && !isImeKey(event) && event.key !== ' ') typeahead(event.key, menu, item);
   };
   const onMenuClick = (event: MouseEvent) => {
     const item = (event.target as Element).closest<HTMLElement>('[role="menuitem"]');
@@ -260,7 +264,10 @@ export function DropdownMenu(props: DropdownMenuProps) {
   effect(() => {
     const isOpen = open();
     const trigger = syncTrigger(anchor, 'menu', isOpen);
-    if (!props.label && trigger) root.setAttribute('aria-label', trigger.textContent?.trim() || '');
+    // 空の aria-label は名前を消してしまうので付けない
+    const name = !props.label && trigger ? triggerName(trigger) : '';
+    if (name) root.setAttribute('aria-label', name);
+    else if (!props.label) root.removeAttribute('aria-label');
     if (isOpen === opened) return;
     opened = isOpen;
     if (isOpen) {

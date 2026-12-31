@@ -1,4 +1,6 @@
 import { each, html, onCleanup, signal } from '@hidemikimura/vanji';
+import { lockClosed } from '../../icons/heroicons';
+import { renderIcon } from '../../icons/render';
 import { arrowsMove } from './move-icon';
 import { insertionIndex, startPointerDrag } from '../../internal/pointer-drag';
 import { t } from '../../internal/i18n';
@@ -27,11 +29,15 @@ export interface KanbanProps<C extends KanbanCardData> {
   readonly?: boolean;
   /** カードを動かす直前。false（か false になる Promise）を返すと動かさない（サーバーが拒否したときなど）。 */
   onMove?: (move: CardMove) => boolean | void | Promise<boolean | void>;
+  /** 外側の要素に足すクラス。 */
   class?: string;
 }
 
 const COLUMN = 'flex w-(--vj-kanban-column-width,18rem) shrink-0 flex-col rounded-lg bg-surface-sunken';
-const CARD = 'relative flex items-start gap-2 rounded-md bg-surface-raised p-3 text-sm text-fg ring-1 ring-inset ring-line-card shadow-[var(--vj-shadow-raised)] outline-none focus-visible:ring-2 focus-visible:ring-focus';
+const CARD = 'relative flex items-start gap-2 rounded-md p-3 text-sm ring-1 ring-inset ring-line-card outline-none focus-visible:ring-2 focus-visible:ring-focus';
+const CARD_RAISED = 'bg-surface-raised text-fg shadow-[var(--vj-shadow-raised)]';
+// 動かせないカードは、浮かせずに沈めて、文字を薄くする
+const CARD_LOCKED = 'bg-surface text-fg-muted';
 const MOVE_BUTTON = 'inline-flex size-6 shrink-0 items-center justify-center rounded-md text-fg-muted cursor-pointer hover:bg-surface-sunken hover:text-fg outline-none focus-visible:ring-2 focus-visible:ring-focus';
 const DROP_HERE = 'block w-full rounded-md border border-dashed border-line-control bg-surface px-3 py-1.5 text-center text-sm font-medium text-fg-accent cursor-pointer hover:bg-surface-accent outline-none focus-visible:ring-2 focus-visible:ring-focus';
 
@@ -152,17 +158,26 @@ export function Kanban<C extends KanbanCardData>(props: KanbanProps<C>) {
   const dropHere = (column: string, index: number) =>
     moving() ? html`<li class="list-none"><button type="button" data-drop-here class=${DROP_HERE} @click=${() => moveHere(column, index)}>${t('kanban.moveHere')}</button></li>` : null;
 
+  /** 動かせないカードの印（読み上げは aria-describedby で伝える）。 */
+  const lockIcon = () => {
+    const svg = renderIcon(lockClosed, 'size-4 shrink-0 text-fg-muted');
+    svg.setAttribute('data-lock', '');
+    return svg;
+  };
+  const describedBy = (card: C) => (card.locked ? `${uidBase}-locked` : props.readonly ? null : `${uidBase}-hint`);
+
   const cardView = (card: C) => {
     const movable = () => !card.locked && !props.readonly;
     return html`<li
       data-card=${card.value}
+      data-locked=${card.locked ? '' : null}
       tabindex="0"
       aria-label=${card.title}
-      aria-describedby=${movable() ? `${uidBase}-hint` : null}
-      class=${cx(CARD, movable() && 'cursor-grab select-none [-webkit-touch-callout:none]', dragging() === card.value && 'opacity-40', moving() === card.value && 'ring-2 ring-focus')}
+      aria-describedby=${describedBy(card)}
+      class=${cx(CARD, card.locked ? CARD_LOCKED : CARD_RAISED, movable() && 'cursor-grab select-none [-webkit-touch-callout:none]', dragging() === card.value && 'opacity-40', moving() === card.value && 'ring-2 ring-focus')}
       @keydown=${(e: KeyboardEvent) => e.target === e.currentTarget && onCardKeydown(card, e)}
       @pointerdown=${(e: PointerEvent) => movable() && startDrag(card, e)}
-    ><div class="min-w-0 flex-1">${props.renderCard(card)}</div>${movable() ? html`<button type="button" tabindex="-1" class=${MOVE_BUTTON} aria-label=${t('kanban.move')} @click=${() => startMoving(card)}>${arrowsMove()}</button>` : null}</li>`;
+    ><div class="min-w-0 flex-1">${props.renderCard(card)}</div>${card.locked ? lockIcon() : null}${movable() ? html`<button type="button" class=${MOVE_BUTTON} aria-label=${t('kanban.move')} @click=${() => startMoving(card)}>${arrowsMove()}</button>` : null}</li>`;
   };
   const uidBase = `vj-kanban-${Math.random().toString(36).slice(2, 8)}`;
 
@@ -176,6 +191,7 @@ export function Kanban<C extends KanbanCardData>(props: KanbanProps<C>) {
       </ul>
     </section>`)}
     <p id=${`${uidBase}-hint`} class="sr-only">${t('kanban.hint')}</p>
+    <p id=${`${uidBase}-locked`} class="sr-only">${t('kanban.locked')}</p>
     <span class="sr-only" role="status" aria-live="polite">${announcement()}</span>
   </div>`;
 }

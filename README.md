@@ -52,7 +52,7 @@ jimble-ui のすべての部品（46 種）があります。
 | `createRouter` / `RouterView` | `const router = createRouter({ routes: [{ path: '/users/:id', load, render, title }] })`、`RouterView(router)`。Navigation API。同じオリジンのリンク・戻る・進むをアプリの中の移動にし、`load` の中止・タイトル・フォーカス・スクロールの復元（戻る・進む・リロード）、`setQuery`、`scrollContainer`、古いチャンクの自動復旧 |
 | `PageHeader` / `Breadcrumb` | `PageHeader({ heading, description, breadcrumb: Breadcrumb({ items }), actions })` |
 | `Tabs` | `Tabs({ value, items: [{ value, label, panel }] })`。矢印キー・Home / End、`activation: 'manual'` |
-| `Pagination` | `Pagination({ page, total, pageSize })`。`hrefTemplate: '?page={page}'` でリンク |
+| `Pagination` | `Pagination({ page, total, pageSize })`。`hrefTemplate: '?page={page}'` でリンク。`disabled` で操作を止める |
 | `Stepper` | `Stepper({ steps, value, navigable: true, onChange })`（狭いと縦に並ぶ） |
 | `Stack` / `Grid` | `Stack({ direction: 'horizontal', gap: 2 }, [a, b])`、`Grid({ minColumnWidth: '14rem' }, items)`（gap は 4px の何倍か） |
 
@@ -68,7 +68,7 @@ jimble-ui のすべての部品（46 種）があります。
 | `Progress` / `Spinner` / `Skeleton` | `Progress({ value, label, showValue: true })`（value なしで不確定）、`Skeleton({ lines: 3 })` |
 | `EmptyState` | `EmptyState({ heading, description, icon, actions })` |
 | `DescriptionList` | `DescriptionList({ items: [{ label: '名前', value: '山田' }] })` |
-| `Table` | `Table({ columns, rows, sort, selectable: true, selected })`。並べ替えは `sortRows(rows, sort)`。Shift + クリックで範囲を選ぶ。`rowHeight: 40` で仮想スクロール（見えている行とその前後だけを描くので、数万行でも軽い。見出しは固定、表の高さは `maxHeight` か `--vj-table-max-height`） |
+| `Table` | `Table({ columns, rows, sort, selectable: true, selected })`。並べ替えは `sortRows(rows, sort)`。Shift + クリックで範囲を選ぶ。操作を止めるのは `disabled`（`loading` は表示だけ）。`rowHeight: 40` で仮想スクロール（見えている行とその前後だけを描くので、数万行でも軽い。見出しは固定、表の高さは `maxHeight` か `--vj-table-max-height`） |
 | `Tree` | `Tree({ nodes, selection: 'multiple', values, onExpand })`（WAI-ARIA tree。`lazy` の子は `onExpand` で読み込む）。`checkedValues: 'leaves'` で子の無い項目だけを値にする |
 | `Kanban` | `Kanban({ columns, cards, renderCard, onMove })`。ドラッグ（タッチは長押し）・移動ボタン・Alt + 矢印キー |
 | `Icon` | `Icon({ icon: home })`、または `registerIcons([home])` のあと `Icon({ name: 'home' })`。アイコンは `@hidemikimura/vanji-ui/icons`（Heroicons 105 個） |
@@ -98,6 +98,16 @@ jimble-ui のすべての部品（46 種）があります。
 | `DropdownMenu` | `DropdownMenu({ trigger, items: [{ value, label }, { separator: true }, { label, items: [...] }], onSelect })`（サブメニュー・文字の頭で移動） |
 | `Tooltip` | `Tooltip({ text: '削除' }, Button({ iconOnly: true, label: '削除' }, icon))` |
 | `CommandPalette` | `CommandPalette({ open, commands, hotkey: 'mod+k', navigate: href => router.navigate(href) })` |
+
+### 業務機能（別の入口。使わなければ JS は増えない）
+
+| 入口 | 例 |
+| --- | --- |
+| `@hidemikimura/vanji-ui/form` | `createForm({ initial, validate, checks, onSubmit })` と `FormField({ field: form.field('name'), label }, (f, value) => Input({ ...f, value }))`。変更の有無・非同期の検証・サーバーの項目ごとの誤り・明細行・保存の競合 |
+| `…/filter` | `FilterBuilder({ filter: createFilter({ fields }) })`。AND / OR の検索条件を、版の付いた JSON で受け取る。保存・URL への変換・検証 |
+| `…/data-table` | `Table({ columns, columnState: createColumns(columns) })` で列の表示・順序・幅・固定。`createSelection` でページをまたぐ選択と全件の選択 |
+| `…/guard` | `createLeaveGuard()` と `LeaveDialog({ guard })`。画面の移動・Dialog・テナントの切り替え・タブを閉じる前の確認 |
+| `…/access` | `createAccess({ scope, data, loading })` と `AccessButton({ access, action: 'edit' }, '編集')`。権限に応じた表示と理由（認可はサーバーで行う） |
 
 ### 規約
 
@@ -138,6 +148,14 @@ jimble-ui のすべての部品（46 種）があります。
 - `Table` の並べ替えは `sortRows` で利用側が行います。仮想スクロールでは、描いていない行はページ内検索にかかりません（フォーカスのある行は、範囲の外へスクロールしても描いたままにします）
 - Custom Elements ではないので、素の HTML から `<script>` 1 行では使えません（vanji のビルドが前提）
 
+## AI に書かせるとき
+
+インストールした版の実装から作った仕様を、パッケージに同梱しています（アプリの JS・CSS には入りません）。
+
+- [`llms.txt`](llms.txt): 値の渡し方・コールバック・止め方の決まりと、部品の一覧
+- [`llms/<部品>.md`](llms/): 部品ごとの props・型・名前の付け方・よくある誤りと正しい例
+- [`skills/vanji-ui/`](skills/vanji-ui/): Claude Code などの Skill。一覧・詳細・編集のある管理画面の見本と、操作テストの手本を含む。`.claude/skills/` に写すか、`node_modules/@hidemikimura/vanji-ui/skills/vanji-ui/SKILL.md` を読むように指示します
+
 ## 開発
 
 ```sh
@@ -146,6 +164,8 @@ npm run dev        # デモ（demo/。AppShell + ルーター + 全部品）を 
 npm test           # Vitest + jsdom
 npm run coverage
 npm run build      # dist/（JS・CSS・型定義）
+npm run gen:ai     # llms.txt・llms/・skills/ の参照を、型と文書から作り直す（props・JSDoc・見本を変えたら実行。CI がずれを検出する）
+npm run test:e2e   # 実ブラウザの操作テスト（先に npm run build:site。初回は npx playwright install chromium）
 npm run dev:site   # ドキュメントサイト（site/）を起動
 npm run build:site # site/dist に出す（GitHub Pages には .github/workflows/pages.yml が公開する）
 ```

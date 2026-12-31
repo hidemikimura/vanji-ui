@@ -17,6 +17,7 @@ export interface StackProps {
   justify?: StackJustify;
   /** 入りきらないとき折り返す（横の並びで使う）。 */
   wrap?: boolean;
+  /** 外側の要素に足すクラス。 */
   class?: string;
 }
 

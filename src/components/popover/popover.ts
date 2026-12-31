@@ -2,17 +2,18 @@ import { effect, html, onCleanup } from '@hidemikimura/vanji';
 import { xMark } from '../../icons/heroicons';
 import { renderIcon } from '../../icons/render';
 import { t } from '../../internal/i18n';
-import { focusFirst, followLayout, isPopoverOpen, setPopoverOpen } from '../../internal/overlay';
+import { isImeKey } from '../../internal/keyboard';
+import { activeElement, focusFirst, followLayout, isPopoverOpen, setPopoverOpen } from '../../internal/overlay';
 import { placeFloating, type Placement } from '../../internal/position';
 import { cx, read, uid, type Content, type MaybeReactive, model } from '../../internal/props';
 
-/** 閉じた理由。outside = 外側のクリック、tab = フォーカスが外に出た。 */
-export type PopoverCloseReason = 'escape' | 'outside' | 'tab' | 'close-button' | 'api';
+/** 閉じた理由。outside = 外側のクリック、tab = フォーカスが外に出た、trigger = トリガーをもう一度押した、api = open に false を入れた。 */
+export type PopoverCloseReason = 'escape' | 'outside' | 'tab' | 'close-button' | 'trigger' | 'api';
 
 export interface PopoverProps {
   /** 開くボタン（Button など）。押すと開閉する。 */
   trigger: Content;
-  /** 開いているか。書き込めるシグナルを渡すと双方向。 */
+  /** 開いているか。書き込めるシグナルを渡すと双方向。外から false にすると、理由は api。 */
   open?: MaybeReactive<boolean>;
   /** 出る位置（既定 bottom-start）。入らなければ反対側に出る。 */
   placement?: Placement;
@@ -26,6 +27,7 @@ export interface PopoverProps {
   onOpen?: () => void;
   /** 閉じたとき（理由）。 */
   onClose?: (reason: PopoverCloseReason) => void;
+  /** 外側の要素に足すクラス。 */
   class?: string;
 }
 
@@ -51,7 +53,8 @@ export function Popover(props: PopoverProps, children?: Content) {
   let panel!: HTMLElement;
   let body!: HTMLElement;
   let wasOpenOnPointerDown = false;
-  let reason: PopoverCloseReason = 'outside';
+  // 部品の中で閉じたときだけ理由を書く。書かずに閉じたら、外から open を変えた（api）
+  let reason: PopoverCloseReason = 'api';
   let returnFocus = false;
   let opened = false;
 
@@ -62,7 +65,7 @@ export function Popover(props: PopoverProps, children?: Content) {
     state.set(false);
   };
   const onKeydown = (event: KeyboardEvent) => {
-    if (event.key !== 'Escape' || event.isComposing || !state()) return;
+    if (event.key !== 'Escape' || isImeKey(event) || !state()) return;
     event.preventDefault();
     close('escape', true);
   };
@@ -84,7 +87,7 @@ export function Popover(props: PopoverProps, children?: Content) {
       class="inline-flex"
       ref=${(el: HTMLElement) => (anchor = el)}
       @pointerdown=${() => (wasOpenOnPointerDown = state())}
-      @click=${() => (wasOpenOnPointerDown ? close('api', true) : state.set(!state()))}
+      @click=${() => (wasOpenOnPointerDown ? close('trigger', true) : state.set(!state()))}
     >${read(props.trigger)}</span>
     <div
       popover="auto"
@@ -120,10 +123,12 @@ export function Popover(props: PopoverProps, children?: Content) {
       onCleanup(stop);
       return;
     }
+    // パネルの中にフォーカスがあったまま閉じると行き場がなくなるので、トリガーへ戻す
+    const focusWasInside = panel.contains(activeElement());
     if (isPopoverOpen(panel)) setPopoverOpen(panel, false);
-    if (returnFocus) trigger?.focus();
+    if (returnFocus || focusWasInside) trigger?.focus();
     props.onClose?.(reason);
-    reason = 'outside';
+    reason = 'api';
     returnFocus = false;
   });
   return node;

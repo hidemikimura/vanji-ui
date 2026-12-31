@@ -1,7 +1,7 @@
 import { signal } from '@hidemikimura/vanji';
 import { describe, expect, test, vi } from 'vitest';
 import { $, render } from '../test-utils';
-import { FileInput } from './file-input/file-input';
+import { FileInput, type FileEntry } from './file-input/file-input';
 import { acceptsFile, formatBytes, screenFiles } from './file-input/file-rules';
 
 const file = (name: string, size = 10, type = '') => new File([new Uint8Array(size)], name, { type });
@@ -86,5 +86,107 @@ describe('FileInput', () => {
     $<HTMLButtonElement>(host, 'button[aria-label="a.pdf を再試行"]').click();
     await new Promise(r => setTimeout(r));
     expect($(host, 'li').dataset.status).toBe('done');
+  });
+
+  test('files signal is two-way: outside changes update the list', () => {
+    const files = signal<readonly File[]>([file('a.txt')]);
+    const host = render(() => FileInput({ files, multiple: true }));
+    expect(host.querySelectorAll('li')).toHaveLength(1);
+    files.set([]);
+    expect(host.querySelectorAll('li')).toHaveLength(0);
+    const b = file('b.txt');
+    files.set([b]);
+    expect([...host.querySelectorAll('li')].map(li => li.textContent)).toEqual([expect.stringContaining('b.txt')]);
+    drop(zoneOf(host), [file('c.txt')]);
+    expect(files().map(f => f.name)).toEqual(['b.txt', 'c.txt']);
+  });
+
+  test('a read-only getter is followed too', () => {
+    const source = signal<readonly File[]>([file('a.txt')]);
+    const host = render(() => FileInput({ files: () => source(), multiple: true }));
+    source.set([file('x.txt'), file('y.txt')]);
+    expect(host.querySelectorAll('li')).toHaveLength(2);
+  });
+
+  test('onUploadChange reports uploading and progress', async () => {
+    let progress!: (p: number) => void;
+    let finish!: (v: string) => void;
+    const upload = (_f: File, ctx: { onProgress: (p: number) => void }) => {
+      progress = ctx.onProgress;
+      return new Promise<string>(resolve => (finish = resolve));
+    };
+    const seen: string[] = [];
+    const onUploadChange = (list: readonly FileEntry[]) => seen.push(list.map(e => `${e.status}:${e.progress}`).join());
+    const host = render(() => FileInput({ upload, onUploadChange }));
+    drop(zoneOf(host), [file('a.pdf')]);
+    progress(50);
+    finish('id');
+    await new Promise(r => setTimeout(r));
+    expect(seen).toEqual(['waiting:0', 'uploading:0', 'uploading:50', 'done:100']);
+  });
+
+  test('old rejected rows are cleared by the next selection, and can be removed with ×', () => {
+    const onReject = vi.fn();
+    const host = render(() => FileInput({ multiple: true, accept: '.pdf', onReject }));
+    drop(zoneOf(host), [file('a.pdf'), file('b.png')]);
+    expect([...host.querySelectorAll('li')].map(li => li.dataset.status)).toEqual(['ready', 'rejected']);
+    drop(zoneOf(host), [file('c.pdf')]);
+    expect([...host.querySelectorAll('li')].map(li => li.dataset.status)).toEqual(['ready', 'ready']);
+    drop(zoneOf(host), [file('d.png')]);
+    $<HTMLButtonElement>(host, 'button[aria-label="d.png を削除"]').click();
+    expect([...host.querySelectorAll('li')].map(li => li.dataset.status)).toEqual(['ready', 'ready']);
+  });
+
+  test('announces rejected files in a polite live region', () => {
+    const host = render(() => FileInput({ multiple: true, accept: '.pdf', maxSize: 100 }));
+    const status = $(host, '[role=status]');
+    expect(status.getAttribute('aria-live')).toBe('polite');
+    expect(status.textContent).toBe('');
+    drop(zoneOf(host), [file('a.pdf'), file('b.png', 10, 'image/png'), file('c.pdf', 500)]);
+    expect(status.textContent).toBe('b.png は追加できません: 対応していないファイル形式です。 c.pdf は追加できません: サイズが 100 B を超えています。');
+    drop(zoneOf(host), [file('d.pdf')]);
+    expect(status.textContent).toBe('');
+  });
+});
+
+describe('FileInput folder rejects', () => {
+  const fileEntry = (fullPath: string, type: string) => ({
+    name: fullPath.split('/').pop()!,
+    fullPath,
+    isFile: true,
+    isDirectory: false,
+    file: (ok: (f: File) => void) => ok(new File(['x'], fullPath.split('/').pop()!, { type })),
+  });
+  const dirEntry = (fullPath: string, children: unknown[]) => {
+    let done = false;
+    return {
+      name: fullPath.split('/').pop()!,
+      fullPath,
+      isFile: false,
+      isDirectory: true,
+      createReader: () => ({ readEntries: (ok: (e: unknown[]) => void) => ok(done ? [] : ((done = true), children)) }),
+    };
+  };
+  const dropFolder = (zone: Element) => {
+    const folder = dirEntry('/docs', [fileEntry('/docs/a.pdf', 'application/pdf'), fileEntry('/docs/b.png', 'image/png')]);
+    const event = new Event('drop', { bubbles: true, cancelable: true });
+    Object.defineProperty(event, 'dataTransfer', { value: { items: [{ kind: 'file', webkitGetAsEntry: () => folder }], files: [new File([], 'docs')] } });
+    zone.dispatchEvent(event);
+  };
+
+  test('files inside a folder that break the rules call onReject', async () => {
+    const onReject = vi.fn();
+    const host = render(() => FileInput({ multiple: true, accept: '.pdf', onReject }));
+    dropFolder(zoneOf(host));
+    await new Promise(r => setTimeout(r));
+    expect(onReject.mock.calls.map(([f, reason]) => [f.name, reason])).toEqual([['docs/b.png', 'type']]);
+  });
+
+  test('a refused folder calls onReject with folder', async () => {
+    const onReject = vi.fn();
+    const host = render(() => FileInput({ onReject }));
+    dropFolder(zoneOf(host));
+    await new Promise(r => setTimeout(r));
+    expect(onReject.mock.calls.map(([f, reason]) => [f.name, reason])).toEqual([['docs', 'folder']]);
   });
 });

@@ -39,6 +39,42 @@ describe('ColorInput', () => {
     expect(value()).toBe('#4f46e5');
   });
 
+  test('the invalid message names the format that alpha accepts', () => {
+    const typeText = (input: HTMLInputElement, text: string) => {
+      input.value = text;
+      input.dispatchEvent(new Event('input'));
+      input.dispatchEvent(new Event('change'));
+    };
+    const plain = render(() => ColorInput({}));
+    typeText($<HTMLInputElement>(plain, 'input:not([type=range])'), 'nope');
+    expect($(plain, 'p').textContent).toBe('#RRGGBB の形で入力してください');
+    const withAlpha = render(() => ColorInput({ alpha: true }));
+    typeText($<HTMLInputElement>(withAlpha, 'input:not([type=range])'), 'nope');
+    expect($(withAlpha, 'p').textContent).toBe('#RRGGBB または #RRGGBBAA の形で入力してください');
+  });
+
+  test('submits the committed value with a hidden input and blocks submit while invalid', () => {
+    const form = document.createElement('form');
+    document.body.append(form);
+    const value = signal('#4f46e5');
+    const host = render(() => ColorInput({ value, name: 'color' }));
+    form.append(host);
+    const input = $<HTMLInputElement>(host, 'input:not([type=range]):not([type=hidden])');
+    expect(input.hasAttribute('name')).toBe(false);
+    expect(new FormData(form).getAll('color')).toEqual(['#4f46e5']);
+    input.value = 'nope';
+    input.dispatchEvent(new Event('input'));
+    expect(new FormData(form).getAll('color')).toEqual(['#4f46e5']);
+    input.dispatchEvent(new Event('change'));
+    expect(form.checkValidity()).toBe(false);
+    expect(input.validationMessage).toBe('#RRGGBB の形で入力してください');
+    input.value = '#00ff00';
+    input.dispatchEvent(new Event('input'));
+    input.dispatchEvent(new Event('change'));
+    expect(form.checkValidity()).toBe(true);
+    expect(new FormData(form).getAll('color')).toEqual(['#00ff00']);
+  });
+
   test('popup sliders and presets change the value', () => {
     const value = signal('#ff0000');
     const host = render(() => ColorInput({ value }));

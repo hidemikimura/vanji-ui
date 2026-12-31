@@ -4,6 +4,14 @@
   "description": "管理画面向け UI コンポーネントライブラリ（vanji + Tailwind CSS v4）。jimble-ui の vanji 版",
   "license": "MIT",
   "author": "hidemikimura",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hidemikimura/vanji-ui.git"
+  },
+  "homepage": "https://hidemikimura.github.io/vanji-ui/",
+  "bugs": {
+    "url": "https://github.com/hidemikimura/vanji-ui/issues"
+  },
   "type": "module",
   "sideEffects": [
     "*.css"
@@ -24,13 +32,43 @@
       "types": "./dist/types/code-editor/index.d.ts",
       "default": "./dist/code-editor/index.js"
     },
+    "./form": {
+      "types": "./dist/types/form/index.d.ts",
+      "default": "./dist/form/index.js"
+    },
+    "./filter": {
+      "types": "./dist/types/filter/index.d.ts",
+      "default": "./dist/filter/index.js"
+    },
+    "./data-table": {
+      "types": "./dist/types/data-table/index.d.ts",
+      "default": "./dist/data-table/index.js"
+    },
+    "./guard": {
+      "types": "./dist/types/guard/index.d.ts",
+      "default": "./dist/guard/index.js"
+    },
+    "./access": {
+      "types": "./dist/types/access/index.d.ts",
+      "default": "./dist/access/index.js"
+    },
     "./style.css": "./dist/vanji-ui.css",
     "./package.json": "./package.json",
     "./tokens.css": "./dist/tokens.css",
     "./themes/*.css": "./dist/themes/*.css"
   },
+  "imports": {
+    "#diagnostics": {
+      "development": "./dist/internal/diagnostics.js",
+      "node": "./dist/internal/diagnostics.js",
+      "default": "./dist/internal/diagnostics-off.js"
+    }
+  },
   "files": [
     "dist",
+    "llms.txt",
+    "llms",
+    "skills",
     "README.md",
     "LICENSE"
   ],
@@ -47,16 +85,21 @@
   },
   "scripts": {
     "dev": "vite --config vite.demo.config.ts",
-    "build": "npm run build:js && npm run build:css && npm run build:types",
+    "build": "npm run clean && npm run build:js && npm run build:css && npm run build:types",
+    "clean": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\"",
     "build:js": "vite build",
     "build:css": "tailwindcss -i src/styles/index.css -o dist/vanji-ui.css --minify && mkdir -p dist/themes && cp src/styles/tokens.css dist/tokens.css && cp src/styles/themes/*.css dist/themes/",
     "build:types": "tsc -p tsconfig.build.json",
     "build:demo": "vite build --config vite.demo.config.ts",
+    "gen:ai": "node scripts/gen-ai.ts",
+    "check:ai": "node scripts/gen-ai.ts --check",
+    "check:package": "node scripts/check-package.ts && node scripts/check-consumer.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:e2e": "playwright test",
     "coverage": "vitest run --coverage",
-    "prepublishOnly": "npm run typecheck && npm test && npm run build",
+    "prepublishOnly": "npm run typecheck && npm run check:ai && npm test && npm run build && npm run check:package",
     "dev:site": "vite --config site/vite.config.ts",
     "build:site": "vite build --config site/vite.config.ts",
     "preview:site": "vite preview --config site/vite.config.ts",
@@ -71,7 +114,7 @@
     "@codemirror/language": "^6.0.0",
     "@codemirror/state": "^6.0.0",
     "@codemirror/view": "^6.0.0",
-    "@hidemikimura/vanji": ">=0.1.0 <0.2.0"
+    "@hidemikimura/vanji": ">=0.2.2 <0.3.0"
   },
   "devDependencies": {
     "@codemirror/autocomplete": "^6.20.4",
@@ -81,7 +124,8 @@
     "@codemirror/language": "^6.13.1",
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.2",
-    "@hidemikimura/vanji": "^0.1.0",
+    "@hidemikimura/vanji": "^0.2.2",
+    "@playwright/test": "^1.66.0",
     "@tailwindcss/cli": "^4.3.5",
     "@tailwindcss/vite": "^4.3.5",
     "@types/markdown-it": "^14.2.0",

@@ -30,7 +30,8 @@ description: ボタンの近くに開く、操作できる小さなパネル
 ## 注意
 
 - 開閉の状態は `open` に渡したシグナルに入ります（書き込めるシグナルを渡すと双方向）。中の操作のあとで閉じるときは、`open` を変えるより `data-popover-close` を使います。トリガーへフォーカスが戻ります。
-- `onClose` は閉じた理由を受け取ります（`'escape'`・`'outside'`・`'tab'`・`'close-button'`・`'api'`）。Esc・× ボタン・`data-popover-close`・トリガーで閉じたときは、フォーカスがトリガーへ戻ります。
+- `onClose` は閉じた理由を受け取ります（`'escape'`・`'outside'`・`'tab'`・`'close-button'`・`'trigger'`・`'api'`）。`'trigger'` はトリガーをもう一度押したとき、`'api'` は `open` に外から `false` を入れたときです。
+- Esc・× ボタン・`data-popover-close`・トリガーで閉じたときは、フォーカスがトリガーへ戻ります。`open` を `false` にして閉じたときも、フォーカスがパネルの中にあれば、トリガーへ戻ります。
 - 出る位置は `placement`（既定 `'bottom-start'`）。パネルの幅は `--vj-popover-width`（既定 20rem）で変えられます。
 - `heading` を付けないときは、× ボタンも出ません。
 

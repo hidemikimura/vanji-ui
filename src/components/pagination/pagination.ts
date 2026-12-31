@@ -1,13 +1,14 @@
 import { each, html } from '@hidemikimura/vanji';
 import { chevronLeft, chevronRight } from '../../icons/heroicons';
 import { renderIcon } from '../../icons/render';
+import { checkHeld } from '../../internal/diagnostics';
 import { t } from '../../internal/i18n';
-import { cx, pick, read, writeBack, type Content, type MaybeReactive } from '../../internal/props';
+import { cx, held, pick, read, writeBack, type Content, type MaybeReactive } from '../../internal/props';
 
 export type PageEntry = number | 'ellipsis';
 
 export interface PaginationProps {
-  /** 今のページ（1 から）。書き込めるシグナルを渡すと双方向。 */
+  /** 今のページ（1 から）。書き込めるシグナルを渡すと双方向（固定値は最初のページ。hrefTemplate のときは固定のまま）。 */
   page: MaybeReactive<number>;
   /** 全ページ数。省略すると total と pageSize から求める。 */
   totalPages?: MaybeReactive<number | undefined>;
@@ -21,10 +22,13 @@ export interface PaginationProps {
   hrefTemplate?: string;
   /** 大きさ（既定 md）。 */
   size?: 'sm' | 'md' | 'lg';
+  /** ページの切り替えを止める（通信中など）。フォーカスは残る。 */
+  disabled?: MaybeReactive<boolean>;
   /** nav の名前（既定「ページネーション」）。1 ページに 2 つ置くときは変える。 */
   label?: string;
   /** ページが押されたとき。リンク（hrefTemplate）のときは event.preventDefault() で移動を止められる。 */
   onChange?: (page: number, event: MouseEvent) => void;
+  /** 外側の要素に足すクラス。 */
   class?: string;
 }
 
@@ -49,6 +53,9 @@ export function pageRange(current: number, total: number, siblings: number): Pag
 /** ページの切り替え。 */
 export function Pagination(props: PaginationProps) {
   const pageSize = props.pageSize ?? 20;
+  // リンクのときは移動した先で page が決まるので、固定値は動かさない
+  const pageSource = props.hrefTemplate ? props.page : held(props.page, 1);
+  const locked = () => !!read(props.disabled);
   const siblings = props.siblingCount ?? 1;
   const size = pick(props.size, SIZES, 'md');
   const pages = () => {
@@ -57,25 +64,27 @@ export function Pagination(props: PaginationProps) {
     const count = explicit ?? (total === undefined ? 1 : Math.ceil(total / pageSize));
     return Math.max(1, Math.floor(count));
   };
-  const current = () => Math.min(Math.max(1, read(props.page)), pages());
+  const current = () => Math.min(Math.max(1, read(pageSource)), pages());
   const href = (page: number) => props.hrefTemplate?.replace(/\{page\}/g, String(page));
   const go = (page: number, event: MouseEvent) => {
+    if (locked()) return event.preventDefault();
     const next = Math.min(Math.max(1, page), pages());
     if (next === current()) {
       if (!props.hrefTemplate) event.preventDefault();
       return;
     }
-    writeBack(props.page, next);
+    writeBack(pageSource, next);
     props.onChange?.(next, event);
+    checkHeld(props, { component: 'Pagination', prop: 'page', callbacks: 'onChange', source: props.page, next, handled: !!(props.onChange || props.hrefTemplate) });
   };
-  const itemClass = (state: 'idle' | 'current' | 'disabled') => cx(ITEM, SIZES[size], state === 'disabled' ? DISABLED : state === 'current' ? CURRENT : IDLE);
+  const itemClass = (state: 'idle' | 'current' | 'disabled') => cx(ITEM, SIZES[size], locked() && state !== 'disabled' && 'opacity-(--vj-opacity-disabled) cursor-not-allowed', state === 'disabled' ? DISABLED : state === 'current' ? CURRENT : IDLE);
   const pageState = (page: number) => (page === current() ? 'current' : 'idle');
   const stepState = (page: number) => (page < 1 || page > pages() ? 'disabled' : 'idle');
   /** ページを押しても DOM（とフォーカス）を残すため、ボタンは作り直さず属性だけを変える。 */
   const control = (content: Content, page: () => number, label: () => string, state: () => 'idle' | 'current' | 'disabled') =>
     props.hrefTemplate
-      ? html`<a class=${itemClass(state())} href=${state() === 'disabled' ? null : href(page()) ?? null} aria-label=${label()} aria-current=${state() === 'current' ? 'page' : null} aria-disabled=${state() === 'disabled' ? 'true' : null} @click=${(e: MouseEvent) => (state() === 'disabled' ? e.preventDefault() : go(page(), e))}>${content}</a>`
-      : html`<button type="button" class=${itemClass(state())} aria-label=${label()} aria-current=${state() === 'current' ? 'page' : null} ?disabled=${state() === 'disabled'} @click=${(e: MouseEvent) => go(page(), e)}>${content}</button>`;
+      ? html`<a class=${itemClass(state())} href=${state() === 'disabled' ? null : href(page()) ?? null} aria-label=${label()} aria-current=${state() === 'current' ? 'page' : null} aria-disabled=${state() === 'disabled' || locked() ? 'true' : null} @click=${(e: MouseEvent) => (state() === 'disabled' ? e.preventDefault() : go(page(), e))}>${content}</a>`
+      : html`<button type="button" class=${itemClass(state())} aria-label=${label()} aria-current=${state() === 'current' ? 'page' : null} ?disabled=${state() === 'disabled'} aria-disabled=${locked() ? 'true' : null} @click=${(e: MouseEvent) => go(page(), e)}>${content}</button>`;
   const summary = () => {
     const total = read(props.total);
     if (total === undefined) return null;

@@ -1,5 +1,6 @@
 import { each, html } from '@hidemikimura/vanji';
 import { flag, optional, toggleLabelClass, TOGGLE_TEXT, type ControlProps, type ControlSize } from '../../internal/control';
+import { checkHeld } from '../../internal/diagnostics';
 import { cx, pick, read, uid, writeBack, type MaybeReactive } from '../../internal/props';
 
 export interface RadioOption {
@@ -38,6 +39,7 @@ export function RadioGroup(props: RadioGroupProps) {
     const value = (event.target as HTMLInputElement).value;
     writeBack(props.value, value);
     props.onChange?.(value, event);
+    checkHeld(props, { component: 'RadioGroup', prop: 'value', callbacks: 'onChange', source: props.value, next: value, handled: !!(props.onChange || props.name), fixed: true });
   };
   const groupClass = () =>
     cx(

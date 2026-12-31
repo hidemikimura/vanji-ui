@@ -1,8 +1,9 @@
 import { html } from '@hidemikimura/vanji';
 import { ariaInvalid, flag, optional, textFrameClass, TEXT_AFFIX, TEXT_NATIVE, type ControlProps } from '../../internal/control';
+import { checkHeld } from '../../internal/diagnostics';
 import { read, writeBack, type Content, type MaybeReactive } from '../../internal/props';
 
-export interface InputProps extends ControlProps {
+export interface InputProps extends Omit<ControlProps, 'labelledBy'> {
   /** 値。書き込めるシグナルを渡すと、入力に合わせて書き換わる（双方向）。 */
   value?: MaybeReactive<string>;
   /** 入力の種類（既定 text）。日付は DateInput を使う。 */
@@ -49,6 +50,7 @@ export function Input(props: InputProps = {}) {
     const value = valueOf(event);
     writeBack(props.value, value);
     props.onInput?.(value, event);
+    checkHeld(props, { component: 'Input', prop: 'value', callbacks: 'onInput / onChange', source: props.value, next: value, handled: !!(props.onInput || props.onChange || props.name || props.ref), fixed: true });
   };
   const onChange = (event: Event) => props.onChange?.(valueOf(event), event);
   const onKeydown = (event: KeyboardEvent) => props.onKeydown?.(event);

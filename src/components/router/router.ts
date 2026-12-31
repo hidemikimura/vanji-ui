@@ -167,6 +167,13 @@ export function createRouter(options: RouterOptions): Router {
       settle();
       return show({ ...previous, ctx: { ...previous.ctx, query: url.searchParams, url, navigationType: opts.navigationType } }, true);
     }
+    if (previous && !found?.route.load) {
+      // render の途中で navigate されると、描いている最中の表示は自分の変化に気づけず、前のページが残る。描き終わってから切り替える
+      // （load のあるルートは、load を待つあいだに描き終わる）
+      settle();
+      await Promise.resolve();
+      if (opts.signal.aborted) return;
+    }
     if (!found) {
       settle();
       document.title = typeof options.notFoundTitle === 'function' ? options.notFoundTitle(ctx) : (options.notFoundTitle ?? t('router.notFound'));

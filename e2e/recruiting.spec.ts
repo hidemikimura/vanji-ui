@@ -487,6 +487,8 @@ test('390px の幅でも横にはみ出さず、検索・表の設定・編集�
   await page.getByRole('button', { name: '並べ替えを追加' }).click();
   await expect(page.getByLabel(/^並べ替え \d の項目$/)).toHaveCount(2);
   await page.keyboard.press('Escape');
+  // 並べ替えの読み込みが終わるまで（終わると行が描き直され、その瞬間に重なったクリックは消える）
+  await expect(table(page).getByRole('columnheader', { name: /応募日/ }).getByRole('button')).toBeEnabled();
   await openFirst(page);
   await fits();
   await page.getByLabel('メモ').fill('スマートフォンから');

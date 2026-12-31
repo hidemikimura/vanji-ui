@@ -8,6 +8,10 @@
 import { AppShell } from '@hidemikimura/vanji-ui';
 ```
 
+## サイドバーを濃い色にする
+
+`sidebarScheme: 'dark'` を渡します。背景の色は、CSS で `--vj-app-shell-sidebar-bg` に書きます。中身を `data-vj-scheme` で囲む方法では、狭い画面の閉じるボタンの色が変わりません。
+
 ## 名前の付け方
 
 サイドバーの名前は、中に置く `SidebarNav` の `label` で付けます。
@@ -62,6 +66,7 @@ AppShell(props: AppShellProps, main?: Content): Renderable // 管理画面の枠
 | --- | --- | --- | --- |
 | `header` | `Content` | 中身 | ヘッダーの中身（ロゴ・検索・ユーザーメニューなど）。 |
 | `sidebar` | `Content \| ((ctx: AppShellSidebarContext) => Content)` | 中身 | サイドバーの中身。関数にすると、細い表示かどうかを受け取れる。 |
+| `sidebarScheme` | `'light' \| 'dark'` | 作成時 | サイドバーの配色。'dark' で、ドロワーの閉じるボタンも含めて濃い背景用の色になる（背景の色は --vj-app-shell-sidebar-bg で変える）。省略するとページと同じ。 |
 | `banner` | `Content` | 中身 | ヘッダーの上に出す知らせ（Banner）。 |
 | `sidebarCollapsible` | `boolean` | 作成時 | 広い画面で、サイドバーの幅を切り替えるボタンを出す。 |
 | `sidebarCollapsed` | `MaybeReactive<boolean>` | 双方向 | サイドバーを細くしているか。書き込めるシグナルを渡すと双方向。 |
@@ -79,6 +84,7 @@ AppShell(props: AppShellProps, main?: Content): Renderable // 管理画面の枠
 
 - サイドバーの中身を関数で渡すと、細い表示かどうか（`compact`）を受け取れます。[Sidebar Nav](./sidebar-nav.md) の `compact` に渡します。
 - 細い表示の状態は `sidebarCollapsed` に渡したシグナルに入ります。覚えておくなら `onSidebarToggle` で保存します。
+- サイドバーだけを濃い色にするときは、`sidebarScheme: 'dark'` を渡します。背景の色は `--vj-app-shell-sidebar-bg` で変えられます。中身だけを `data-vj-scheme` で囲むと、狭い画面の閉じるボタンが見えにくくなります。
 - 1 つのページに 1 つだけ置きます（本文の `<main>` と「本文へ移動」を持つため）。
 
 ## CSS 変数

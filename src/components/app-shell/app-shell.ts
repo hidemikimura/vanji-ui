@@ -15,6 +15,8 @@ export interface AppShellProps {
   header?: Content;
   /** サイドバーの中身。関数にすると、細い表示かどうかを受け取れる。 */
   sidebar?: Content | ((ctx: AppShellSidebarContext) => Content);
+  /** サイドバーの配色。'dark' で、ドロワーの閉じるボタンも含めて濃い背景用の色になる（背景の色は --vj-app-shell-sidebar-bg で変える）。省略するとページと同じ。 */
+  sidebarScheme?: 'light' | 'dark';
   /** ヘッダーの上に出す知らせ（Banner）。 */
   banner?: Content;
   /** 広い画面で、サイドバーの幅を切り替えるボタンを出す。 */
@@ -127,6 +129,7 @@ export function AppShell(props: AppShellProps, main?: Content) {
     </header>
     <div
       id="vj-app-shell-sidebar"
+      data-vj-scheme=${props.sidebarScheme ?? null}
       class=${cx(SIDEBAR, isCollapsed() ? peek() && 'z-(--vj-z-drawer)' : 'overflow-auto p-3')}
       ref=${(el: HTMLElement) => (sidebarBox = el)}
       @pointerenter=${(e: PointerEvent) => e.pointerType !== 'touch' && ((hovered = true), updatePeek())}
@@ -137,6 +140,7 @@ export function AppShell(props: AppShellProps, main?: Content) {
     <main id="main" tabindex="-1" class="min-w-0 p-(--vj-app-shell-main-padding,calc(var(--vj-spacing)*4)) outline-none md:p-(--vj-app-shell-main-padding,calc(var(--vj-spacing)*6))" ref=${(el: HTMLElement) => (mainEl = el)}>${read(main) ?? null}</main>
     <dialog
       aria-label=${t('shell.openMenu')}
+      data-vj-scheme=${props.sidebarScheme ?? null}
       class="m-0 h-dvh max-h-none w-[min(20rem,calc(100vw-3rem))] max-w-none overflow-auto border-0 p-0 text-fg shadow-overlay backdrop:bg-backdrop [background-color:var(--vj-app-shell-sidebar-bg,var(--vj-color-surface))]"
       ref=${(el: HTMLDialogElement) => (drawer = el)}
       @cancel=${(e: Event) => (e.preventDefault(), drawerOpen.set(false))}

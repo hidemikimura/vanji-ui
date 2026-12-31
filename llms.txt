@@ -161,6 +161,7 @@ const List = () => html`<ul>${each(rows(), row => Row(row), { key: 'id' })}</ul>
 - 全体: `:root` に `--vj-color-primary-600` などのトークンを書きます。画面の CSS でも、色は `var(--vj-color-text-muted)`、余白は `calc(var(--vj-spacing) * 4)` のように、トークンを使います。
 - 部品ごと: `llms/<部品>.md` の「CSS 変数」。部品の内部のクラスには頼りません。
 - 濃い色の領域: 囲む要素に `data-vj-scheme="dark"` を付け、背景は自分で塗ります。中の Field・Input の文字・枠・フォーカスが、濃い背景用に変わります。ラベルの色を 1 つずつ直しません。
+- ライト・ダークは `data-vj-scheme` で切り替えます。`style` 属性やクラスの `color-scheme` は、Vite の既定の本番ビルドでは部品の色に効きません。
 - 全体のダークは `<html data-vj-scheme="dark">`、余白の段階は `data-vj-density`、部分的なテーマは `data-vj-theme` です。
 
 ## 通信のある画面

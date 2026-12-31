@@ -35,7 +35,7 @@ vanji-ui の見た目は、すべて CSS 変数（`--vj-*`）で決まってい�
 
 段階を変えれば、それを参照する意味の色もまとめて変わります。特定の役割だけを変えたいときは、意味の色を直接書きます。
 
-**ふつうは `:root` に書きます。** 意味の色は、宣言した要素で段階を参照して値が決まり、子の要素へはその決まった値が受け継がれます。意味の色を宣言し直すのは `:root` と `data-vj-theme` の付いた要素だけです。ページの一部だけ色を変えるときは、その要素に `data-vj-theme` を付けて段階を書きます（値は何でもかまいません。下の見本の右側）。その中の意味の色（フォーカスの輪・リンクの色など）も、角丸の倍率 `--vj-radius-scale` も、その要素の値から計算し直します。`data-vj-theme` のない要素に段階だけを書くと、その中の意味の色は元のままです。
+**ふつうは `:root` に書きます。** 意味の色は、宣言した要素で段階を参照して値が決まり、子の要素へはその決まった値が受け継がれます。意味の色を宣言し直すのは `:root` と、`data-vj-theme`・`data-vj-scheme` の付いた要素だけです。ページの一部だけ色を変えるときは、その要素に `data-vj-theme` を付けて段階を書きます（値は何でもかまいません。下の見本の右側）。その中の意味の色（フォーカスの輪・リンクの色など）も、角丸の倍率 `--vj-radius-scale` も、その要素の値から計算し直します。`data-vj-theme` のない要素に段階だけを書くと、その中の意味の色は元のままです。
 
 ::example guide-theming/primary
 
@@ -87,7 +87,7 @@ Button({ variant: 'primary', class: 'round' }, '保存');
 :root { color-scheme: dark; }       /* 常にダーク */
 ```
 
-属性でも切り替えられます。`data-vj-scheme="dark"` / `"light"` は、その要素に `color-scheme` を付けるだけの近道です。
+属性でも切り替えられます。`data-vj-scheme="dark"` / `"light"` は、その要素に `color-scheme` を付け、意味の色を決め直します。
 
 ```ts
 document.documentElement.dataset.vjScheme = 'dark'; // 常にダーク
@@ -96,12 +96,29 @@ delete document.documentElement.dataset.vjScheme; // CSS の color-scheme に戻
 ```
 
 - ページの一部だけに付けると、その中だけがダークになります。
+- 意味の色（`--vj-color-surface` など）を `:root` で上書きしていて、`data-vj-scheme` を付けた一部の中でも同じ値を使うときは、`:root, [data-vj-scheme] { … }` に書きます。段階（`primary-600` など）の上書きは、`:root` だけで中にも効きます。
 - 部品が `body` の文字の色とフォントを決めますが、**ページの背景は塗りません。** `body { background: var(--vj-color-surface-muted); }` のように、自分で付けてください。
 - 色を 1 つの値で上書きすると、両方のモードで同じ色になります。モードごとに変えるときは `light-dark(ライト, ダーク)` で書きます。
 - 主色などの段階（`primary-600` など）は、両方のモードで同じです。ダークで変わるのは、それを参照する意味の色の側です。
 - 読み込み直後にライトで一瞬描かれるのを避けるには、覚えておいたモードを `<head>` の中の普通の `<script>` で `<html>` に付けます。
 
 ::example guide-theming/scheme
+
+### 本番ビルドでの light-dark()
+
+Vite の既定の設定では、本番ビルドが `light-dark()` を古いブラウザ向けの書き方に変換します。`style.css` は、変換されても色が変わらないように作ってあるので、設定は要りません。ただし、変換後の CSS が切り替わるのは、**一緒にビルドされる CSS** に書いた `color-scheme` と、`data-vj-scheme` だけです。次の書き方は、開発サーバーでは効いても、本番では効きません。
+
+- `<html style="color-scheme: dark">` や、HTML に直接書いた `<style>` の `color-scheme`。`data-vj-scheme` を使います。
+- ページの一部のクラスに書いた `color-scheme`。その要素に `data-vj-scheme` を付けます。
+
+どうしても必要なら、変換を止めます。`light-dark()` のない古いブラウザでは、色が付かなくなります。
+
+```ts
+// vite.config.ts
+export default defineConfig({
+  build: { cssTarget: ['chrome123', 'edge123', 'firefox120', 'safari17.5'] },
+});
+```
 
 ### 濃い色の領域
 

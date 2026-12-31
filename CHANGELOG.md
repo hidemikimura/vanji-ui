@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.4.1](https://github.com/hidemikimura/vanji-ui/compare/v0.4.0...v0.4.1) (2026-12-31)
+
+
+### 修正
+
+* keep colors when the app's production build converts light-dark() ([0ff8bc4](https://github.com/hidemikimura/vanji-ui/commit/0ff8bc479a39e0e52746710426d0ef310be8dc2d))
+* keep colors when the app's production build converts light-dark() ([0886383](https://github.com/hidemikimura/vanji-ui/commit/088638317525be0fa6c3af4cd5241729bdd4f3ab))
+
 ## [0.4.0](https://github.com/hidemikimura/vanji-ui/compare/v0.3.0...v0.4.0) (2026-12-31)
 
 

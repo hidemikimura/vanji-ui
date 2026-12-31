@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.5.0](https://github.com/hidemikimura/vanji-ui/compare/v0.4.1...v0.5.0) (2026-12-31)
+
+
+### 追加
+
+* add sidebarScheme to AppShell ([870acdc](https://github.com/hidemikimura/vanji-ui/commit/870acdcb95cdb8c2a6631ca8dc5ea17b1ff64631))
+
+
+### 修正
+
+* show the new page when navigate is called while a page is rendering ([870acdc](https://github.com/hidemikimura/vanji-ui/commit/870acdcb95cdb8c2a6631ca8dc5ea17b1ff64631))
+* the label shown by Combobox and TimeZoneSelect follows its options ([870acdc](https://github.com/hidemikimura/vanji-ui/commit/870acdcb95cdb8c2a6631ca8dc5ea17b1ff64631))
+
 ## [0.4.1](https://github.com/hidemikimura/vanji-ui/compare/v0.4.0...v0.4.1) (2026-12-31)
 
 

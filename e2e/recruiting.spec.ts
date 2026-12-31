@@ -482,7 +482,7 @@ test('390px の幅でも横にはみ出さず、検索・表の設定・編集�
   await name.getByRole('textbox').fill('山田');
   await fits();
   await search(page);
-  await expect(total(page, '137 件')).toHaveCount(0);
+  await expect(total(page, '20 件')).toBeVisible(); // 検索の読み込みが終わるまで
   await page.getByRole('button', { name: '表の設定' }).click();
   await page.getByRole('button', { name: '並べ替えを追加' }).click();
   await expect(page.getByLabel(/^並べ替え \d の項目$/)).toHaveCount(2);

@@ -35,6 +35,11 @@ export type ErrorPath<T> = DeepPath<T, `${number}`>;
 /** 非同期の検証の場所。行は '*' で書く（'lines.*.code'）。 */
 export type CheckPath<T> = DeepPath<T, '*'>;
 
+/** D の行（'*'）が、P と同じ行を指すか。 */
+type SameRow<D extends string, P extends string> = D extends `${infer Head}*${infer Rest}` ? (P extends `${Head}*${infer Other}` ? SameRow<Rest, Other> : false) : true;
+/** 場所 P の検証が依存できる場所。行の外の項目か、同じ行の項目（ほかの行は、どの行か決まらない）。 */
+export type DependencyPath<T, P extends string> = { [D in CheckPath<T>]: SameRow<D, P> extends true ? D : never }[CheckPath<T>];
+
 /** 場所にある値の型。 */
 export type PathValue<T, P extends string> = P extends `${infer K}.${infer Rest}`
   ? T extends readonly (infer R)[]

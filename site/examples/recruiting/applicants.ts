@@ -1,9 +1,10 @@
-// title: 応募者管理（条件ビルダー・列設定・全件選択・編集・離脱確認・権限）
+// title: 応募者管理（条件ビルダー・列設定・全件選択・編集・離脱確認・下書き・権限）
 // frame: 900
 import { computed, html, signal } from '@hidemikimura/vanji';
 import { provide, resource } from '@hidemikimura/vanji/app';
 import { Button, createRouter, EmptyState, Field, RouterView, Select } from '@hidemikimura/vanji-ui';
 import { createAccess } from '@hidemikimura/vanji-ui/access';
+import { browserDrafts } from '@hidemikimura/vanji-ui/draft';
 import { createLeaveGuard, LeaveDialog } from '@hidemikimura/vanji-ui/guard';
 import { createRecruitingApi, type Action } from './api';
 import { App, type AppContext } from './app-context';
@@ -19,6 +20,8 @@ export default () => {
   const api = createRecruitingApi();
   const tenant = signal<string>(TENANTS[0].value);
   const guard = createLeaveGuard();
+  // 端末に残る。本物のアプリでは、サインアウトのときに drafts.clear({ tenant, user }) を呼ぶ
+  const drafts = browserDrafts();
 
   // keepData を付けないので、テナントを変えた瞬間に、前のテナントの権限は消える
   const permissions = resource(() => tenant(), (id, abort) => api.permissions(id, abort));
@@ -47,7 +50,7 @@ export default () => {
     tenant.set(next);
   };
 
-  const app: AppContext = { api, router, guard, access };
+  const app: AppContext = { api, router, guard, drafts, access };
   const failed = computed(() => permissions.status() === 'error');
   return html`<div class="recruiting">
     <header class="recruiting-bar" data-vj-scheme="dark">

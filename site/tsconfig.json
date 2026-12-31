@@ -13,6 +13,8 @@
       "@hidemikimura/vanji-ui/filter": ["../src/filter/index.ts"],
       "@hidemikimura/vanji-ui/data-table": ["../src/data-table/index.ts"],
       "@hidemikimura/vanji-ui/guard": ["../src/guard/index.ts"],
+      "@hidemikimura/vanji-ui/draft": ["../src/draft/index.ts"],
+      "@hidemikimura/vanji-ui/datetime": ["../src/datetime/index.ts"],
       "@hidemikimura/vanji-ui/access": ["../src/access/index.ts"]
     }
   },

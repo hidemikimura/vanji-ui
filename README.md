@@ -108,6 +108,8 @@ jimble-ui のすべての部品（46 種）があります。
 | `…/data-table` | `Table({ columns, columnState: createColumns(columns) })` で列の表示・順序・幅・固定。`createSelection` でページをまたぐ選択と全件の選択 |
 | `…/guard` | `createLeaveGuard()` と `LeaveDialog({ guard })`。画面の移動・Dialog・テナントの切り替え・タブを閉じる前の確認 |
 | `…/access` | `createAccess({ scope, data, loading })` と `AccessButton({ access, action: 'edit' }, '編集')`。権限に応じた表示と理由（認可はサーバーで行う） |
+| `…/draft` | `createDraft(form, { store: browserDrafts(), scope, fields, version })` と `DraftBar({ draft })`。下書きの自動保存・復元・期限・ほかのタブとの重なり（正式な保存とは区別する） |
+| `…/datetime` | `toInstant('2026-12-31T10:00', 'Asia/Tokyo')`・`formatInstant(instant, { timeZone })`・`TimeZoneSelect({ value })`。夏時間で存在しない・2 回ある時刻は、誤りとして返す |
 
 ### 規約
 

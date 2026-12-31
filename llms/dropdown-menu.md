@@ -10,7 +10,7 @@ DropdownMenu({
     { separator: true },
     { value: 'delete', label: '削除', variant: 'danger' },
   ],
-  onSelect: value => …,
+  onSelect: value => console.log(value),
 });
 ```
 

@@ -6,6 +6,7 @@
 // 動きを確かめるための URL の指定:
 //   ?delay=1500            すべての通信の待ち時間（ミリ秒）
 //   ?slowEmail=a@x.jp      このメールアドレスの重複確認だけを遅くする（応答の順序の逆転）
+//   ?slowJob=sales        この求人の重複確認だけを遅くする（依存する項目を変えたときの、応答の順序の逆転）
 //   ?slowTenant=aoba       このテナントの権限の取得だけを遅くする
 //   ?fail=list,save,bulk,permissions   種類ごとに、最初の 1 回だけ失敗させる
 //   ?conflict=1            最初の保存の直前に、ほかの人が保存したことにする
@@ -13,7 +14,8 @@ import type { SortState } from '@hidemikimura/vanji-ui';
 import type { AccessData } from '@hidemikimura/vanji-ui/access';
 import { parseFilter, type FilterData, type SavedFilter } from '@hidemikimura/vanji-ui/filter';
 import type { SelectionRequest, TableRequest } from '@hidemikimura/vanji-ui/data-table';
-import { FILTER_FIELDS, makeApplicants, STATUSES, type Applicant, type ApplicantDetail, type ApplicantInput, type Status } from './data';
+import { parseInstant } from '@hidemikimura/vanji-ui/datetime';
+import { FILTER_FIELDS, makeApplicants, ME, STATUSES, type Applicant, type ApplicantDetail, type ApplicantInput, type Status } from './data';
 import { matches } from './match';
 
 export type Action = 'edit' | 'create' | 'bulk' | 'export';
@@ -35,7 +37,6 @@ export class ApiError extends Error {
   }
 }
 
-const ME = 'u1';
 const COUNTS: Record<string, number> = { aoba: 137, kohoku: 24, minato: 12 };
 const READ_ONLY = new Set(['minato']);
 const DEFAULT_DELAY = 200;
@@ -93,10 +94,13 @@ export function createRecruitingApi(search: string = location.search) {
   };
   const validate = (tenant: string, id: string | undefined, input: Partial<ApplicantInput>) => {
     const fields: Record<string, string> = {};
-    if (rowsOf(tenant).some(row => row.id !== id && row.email === input.email)) fields.email = 'このメールアドレスは、ほかの応募者が使っています。';
+    if (rowsOf(tenant).some(row => row.id !== id && row.job === input.job && row.email === input.email)) fields.email = 'このメールアドレスは、同じ求人のほかの応募者が使っています。';
     input.interviews?.forEach((row, i) => {
       if (row.interviewer === NG_INTERVIEWER) fields[`interviews.${i}.interviewer`] = 'この面接官は、もう選べません。';
     });
+    // 予定は、確定した時点として読めて、前後が正しいものだけを保存する
+    const [startsAt, endsAt] = [parseInstant(input.meeting?.startsAt), parseInstant(input.meeting?.endsAt)];
+    if (input.meeting && !(startsAt && endsAt && startsAt < endsAt)) fields['meeting.start'] = '面接の日時が正しくありません。';
     if (Object.keys(fields).length) throw new ApiError('invalid', '入力内容を確かめてください。', fields);
   };
 
@@ -122,10 +126,10 @@ export function createRecruitingApi(search: string = location.search) {
       return find(tenant, id);
     },
 
-    /** メールアドレスが使われていないか（入力中の確認。保存のときにも確かめる）。 */
-    async emailTaken(tenant: string, email: string, exceptId: string, signal: AbortSignal): Promise<boolean> {
-      await wait(signal, params.get('slowEmail') === email ? SLOW_DELAY : delay);
-      return rowsOf(tenant).some(row => row.id !== exceptId && row.email === email);
+    /** 同じ求人の中で、メールアドレスが使われていないか（入力中の確認。保存のときにも確かめる）。 */
+    async emailTaken(tenant: string, { email, job, exceptId }: { email: string; job: string; exceptId?: string }, signal: AbortSignal): Promise<boolean> {
+      await wait(signal, params.get('slowEmail') === email || params.get('slowJob') === job ? SLOW_DELAY : delay);
+      return rowsOf(tenant).some(row => row.id !== exceptId && row.job === job && row.email === email);
     },
 
     async update(tenant: string, id: string, version: number, input: ApplicantInput): Promise<ApplicantDetail> {
@@ -143,13 +147,13 @@ export function createRecruitingApi(search: string = location.search) {
       return replace(tenant, { ...current, ...input, interviews: input.interviews.map(row => ({ ...row, id: row.id || `new-${++nextId}` })), version: version + 1 });
     },
 
-    async create(tenant: string, input: Pick<ApplicantInput, 'name' | 'email'>): Promise<ApplicantDetail> {
+    async create(tenant: string, input: Pick<ApplicantInput, 'name' | 'email' | 'job'>): Promise<ApplicantDetail> {
       await wait();
       failOnce('save');
       assertCanWrite(tenant);
       validate(tenant, undefined, input);
       const [template] = makeApplicants(tenant, 1);
-      const created: ApplicantDetail = { ...template!, ...input, id: `${tenant}-new-${++nextId}`, interviews: [], status: 'new' };
+      const created: ApplicantDetail = { ...template!, ...input, id: `${tenant}-new-${++nextId}`, interviews: [], meeting: null, status: 'new' };
       database.set(tenant, [created, ...rowsOf(tenant)]);
       return created;
     },

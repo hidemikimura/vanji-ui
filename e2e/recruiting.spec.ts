@@ -32,10 +32,12 @@ const addCondition = async (page: Page, field: string, operator: string) => {
 const search = (page: Page) => page.getByRole('button', { name: 'この条件で検索' }).click();
 
 const problems: string[] = [];
+/** Playwright が Firefox を動かすための内部のスクリプト。ここから出た警告は、見本の問題ではない。 */
+const PLAYWRIGHT_INTERNAL = 'chrome://juggler/';
 test.beforeEach(({ page }) => {
   problems.length = 0;
   page.on('pageerror', error => problems.push(error.message));
-  page.on('console', message => ['error', 'warning'].includes(message.type()) && problems.push(message.text()));
+  page.on('console', message => ['error', 'warning'].includes(message.type()) && !message.text().includes(PLAYWRIGHT_INTERNAL) && problems.push(message.text()));
 });
 test.afterEach(() => expect(problems).toEqual([]));
 
@@ -104,6 +106,46 @@ test('メールアドレスの確認の応答が前後しても、最後の値�
   await saveButton(page).click();
   await expect(page.getByText(/さんを保存しました/)).toBeVisible();
   // #endregion
+});
+
+test('求人だけを変えても、メールアドレスを確かめ直し、誤りがあるあいだは保存しない', async ({ page }) => {
+  // #region dependent-check
+  // applicant1 は「Web エンジニア」、applicant4 は「法人営業」に応募している
+  await open(page);
+  await openFirst(page);
+  const email = page.getByLabel('メールアドレス');
+  const job = page.getByLabel('応募した求人');
+  await email.fill('applicant4@aoba.example.com');
+  await email.blur();
+  await expect(page.getByText('確認しています…')).toBeHidden();
+  await expect(email).toHaveAccessibleDescription(''); // いまの求人では使われていない
+
+  await job.selectOption({ label: '法人営業' }); // メールアドレスは変えない
+  await expect(email).toHaveAccessibleDescription(/同じ求人のほかの応募者/);
+  await saveButton(page).click();
+  await expect(email).toBeFocused();
+  await expect(page.getByText(/さんを保存しました/)).toHaveCount(0);
+
+  await email.fill('free@example.com');
+  await saveButton(page).click();
+  await expect(page.getByText(/さんを保存しました/)).toBeVisible();
+  // #endregion
+});
+
+test('依存する項目を変えて戻したとき、遅れて届いた古い確認の結果は使わない', async ({ page }) => {
+  await open(page, '?slowJob=sales');
+  await openFirst(page);
+  const email = page.getByLabel('メールアドレス');
+  const job = page.getByLabel('応募した求人');
+  await email.fill('applicant4@aoba.example.com');
+  await job.selectOption({ label: '法人営業' });
+  await page.waitForTimeout(600); // 遅い確認が始まるまで
+  await job.selectOption({ label: 'Web エンジニア' });
+  await email.blur();
+  await page.waitForTimeout(2000); // 遅い応答が届くはずの時間が過ぎるまで
+  await expect(email).toHaveAccessibleDescription('');
+  await saveButton(page).click();
+  await expect(page.getByText(/さんを保存しました/)).toBeVisible();
 });
 
 test('保存に失敗しても入力は残り、連打しても 1 回だけ保存する', async ({ page }) => {
@@ -259,6 +301,17 @@ test('Shift を押して 2 つ目の列でも並べ替えられる（キーボ�
   await page.keyboard.press('Shift+Enter');
   await page.getByRole('button', { name: '表の設定' }).click();
   await expect(page.getByLabel(/^並べ替え \d の項目$/)).toHaveCount(3);
+});
+
+test('Shift + Space で、前に選んだ行からの範囲をまとめて選べる', async ({ page }) => {
+  await open(page);
+  const boxes = table(page).getByRole('checkbox', { name: /を選択$/ }); // 先頭は「すべての行を選択」
+  await boxes.nth(1).focus();
+  await page.keyboard.press('Space');
+  await expect(page.getByText('1 件を選択中')).toBeVisible();
+  await boxes.nth(4).focus();
+  await page.keyboard.press('Shift+Space');
+  await expect(page.getByText('4 件を選択中')).toBeVisible();
 });
 
 test('保存していない変更は、画面の移動・戻る・テナントの切り替えの前に確認する', async ({ page }) => {
@@ -429,11 +482,13 @@ test('390px の幅でも横にはみ出さず、検索・表の設定・編集�
   await name.getByRole('textbox').fill('山田');
   await fits();
   await search(page);
-  await expect(total(page, '137 件')).toHaveCount(0);
+  await expect(total(page, '20 件')).toBeVisible(); // 検索の読み込みが終わるまで
   await page.getByRole('button', { name: '表の設定' }).click();
   await page.getByRole('button', { name: '並べ替えを追加' }).click();
   await expect(page.getByLabel(/^並べ替え \d の項目$/)).toHaveCount(2);
   await page.keyboard.press('Escape');
+  // 並べ替えの読み込みが終わるまで（終わると行が描き直され、その瞬間に重なったクリックは消える）
+  await expect(table(page).getByRole('columnheader', { name: /応募日/ }).getByRole('button')).toBeEnabled();
   await openFirst(page);
   await fits();
   await page.getByLabel('メモ').fill('スマートフォンから');

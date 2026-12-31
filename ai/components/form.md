@@ -1,5 +1,5 @@
 ---
-examples: [form/rows]
+examples: [form/depends, form/rows]
 ---
 
 ## 責任の範囲
@@ -8,6 +8,8 @@ examples: [form/rows]
 | --- | --- | --- |
 | 値・変更の有無・操作済み | `createForm` | `initial` に保存済みの値を渡す |
 | 誤りを出す時期 | 項目を離れたあと・保存を押したあと | 変えるなら `showErrors` |
+| 非同期の検証のやり直し | 対象か `dependsOn` の項目が変わったとき | **`run` が読む項目を、すべて `dependsOn` に書く** |
+| 重複の最終判断 | しない（入力中の確認だけ） | 保存のときに、サーバーが同じ組み合わせで確かめる |
 | 二重送信 | 保存中の `submit` は送らず `'busy'` | 別のタブ・通信のやり直しは、サーバーで防ぐ |
 | サーバーの誤り | 項目に出し、値が変わったら消す | API の誤りを `FormSubmitError` に変える |
 | 数値・日付の変換 | しない（入力欄の値は文字列） | `onSubmit` で変換する |
@@ -41,10 +43,13 @@ const form = createForm({ initial: { lines: [{ code: '' }] }, onSubmit: () => {}
 form.field('lines.0.code');
 ```
 
-```ts right
-const form = createForm({ initial: { lines: [{ code: '' }] }, onSubmit: () => {} });
-html`${each(form.list('lines').rows(), row => html`<div>${FormField({ field: row.field('code'), label: 'コード' }, (f, value) => Input({ ...f, value }))}</div>`, { key: 'key' })}`;
+```ts right name=form-rows
+const form = createForm({ initial: { lines: [{ code: 'A' }, { code: 'B' }] }, onSubmit: () => {} });
+const Line = (row: () => FormRow<{ code: string }>) => html`<div>${FormField({ field: untrack(row).field('code'), label: 'コード' }, (f, value) => Input({ ...f, value }))}</div>`;
+const Lines = () => html`<section>${each(form.list('lines').rows(), row => Line(() => row), { key: 'key' })}</section>`;
 ```
+
+`FormRow` は、同じ行なら同じオブジェクトのままの「行の取っ手」です。並べ替えても値を変えても古くならないので、部品の先頭で `untrack(row)` として取り出せます。
 
 ### 失敗を握りつぶして、保存できたことにする
 
@@ -64,7 +69,51 @@ const save = async (values: { name: string }) => {
 createForm({ initial: { name: '' }, onSubmit: values => save(values) });
 ```
 
+### 非同期の検証が読む項目を、dependsOn に書かない
+
+会社だけを変えても確かめ直さず、前の会社での「重複なし」のまま保存されます。開発中は、`values.company` を読んだときに警告が出ます。
+
+```ts wrong
+declare const isTaken: (company: string, email: string, signal: AbortSignal) => Promise<boolean>;
+createForm({
+  initial: { company: 'a', email: '' },
+  checks: { email: { run: async (email, { values, signal }) => ((await isTaken(values.company, email, signal)) ? '使われています' : '') } },
+  onSubmit: () => {},
+});
+```
+
+```ts right
+declare const isTaken: (company: string, email: string, signal: AbortSignal) => Promise<boolean>;
+createForm({
+  initial: { company: 'a', email: '' },
+  checks: { email: { dependsOn: ['company'], run: async (email, { dependency, signal }) => ((await isTaken(dependency('company'), email, signal)) ? '使われています' : '') } },
+  onSubmit: () => {},
+});
+```
+
+`run` の外のシグナル（選択中のテナントなど）は、`dependsOn` では追えません。テナントが変わったら、フォームの部品ごと作り直します。
+
+### どの行か決まらない項目に依存させる
+
+```ts type-error
+createForm({
+  initial: { email: '', lines: [{ code: '' }] },
+  checks: { email: { dependsOn: ['lines.*.code'], run: () => '' } },
+  onSubmit: () => {},
+});
+```
+
+```ts right
+createForm({
+  initial: { email: '', lines: [{ code: '', warehouse: '' }] },
+  checks: { 'lines.*.code': { dependsOn: ['lines.*.warehouse'], run: (code, { dependency }) => (code && !dependency('lines.*.warehouse') ? '倉庫を選んでください' : '') } }, // 同じ行の倉庫
+  onSubmit: () => {},
+});
+```
+
 ## テスト
+
+- 依存する項目があるなら、**対象を変えずに依存する項目だけを変え**、誤りが出ること・保存が呼ばれないこと・直すと保存できることを確かめます。
 
 - 「入力 → 保存 → 閉じて開き直す」を、キー入力（`pressSequentially`）で確かめます。
 - 非同期の検証は、最初の確認だけを遅くして、続けて別の値を入れ、古い誤りが出ないことを確かめます（testing.md の「非同期の検証の順序」）。

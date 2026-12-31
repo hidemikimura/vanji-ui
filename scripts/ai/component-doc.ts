@@ -112,7 +112,7 @@ function siteSections(body: string): string {
 const SNIPPET_LABEL: Readonly<Record<string, string>> = { wrong: '誤り（型は通るが、動きが違う）', 'type-error': '誤り（型エラーになる）', right: '正しい' };
 /** 手書きのメモの ```ts wrong / type-error / right を、見出しの付いたふつうのコードにする */
 export const renderSnippets = (text: string) =>
-  text.replace(/^```ts (wrong|type-error|right)$/gm, (_, kind: string) => `${SNIPPET_LABEL[kind]}:\n\n\`\`\`ts`);
+  text.replace(/^```ts (wrong|type-error|right)(?: code=([\w-]+))?(?: name=[\w-]+)?$/gm, (_, kind: string, code?: string) => `${SNIPPET_LABEL[kind]}${code ? `。ビルドで vanji の警告 \`${code}\` が出る` : ''}:\n\n\`\`\`ts`);
 
 const filesUnder = (dir: string): string[] =>
   readdirSync(join(root, dir), { withFileTypes: true }).flatMap(e => (e.isDirectory() ? filesUnder(`${dir}${e.name}/`) : e.name.endsWith('.ts') && !e.name.endsWith('.test.ts') ? [`${dir}${e.name}`] : []));

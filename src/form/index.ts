@@ -6,6 +6,7 @@ export {
   type CheckContext,
   type Form,
   type FormCheck,
+  type FormChecks,
   type FormErrors,
   type FormFieldState,
   type FormList,
@@ -15,5 +16,5 @@ export {
   type SubmitResult,
 } from './form';
 export { FormField, type FormFieldProps } from './form-field';
-export type { CheckPath, ErrorPath, FieldPath, ListPath, PathValue } from './paths';
+export type { CheckPath, DependencyPath, ErrorPath, FieldPath, ListPath, PathValue } from './paths';
 export { formText } from './text';

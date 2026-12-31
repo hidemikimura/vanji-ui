@@ -74,6 +74,35 @@ Input({ value: () => form().name, onInput: name => form.update(f => ({ ...f, nam
 | 作成時 | 作るときに 1 回だけ読む。あとから変えられない（変えるなら、部品ごと作り直す） |
 | コールバック・関数 | 部品が呼ぶ |
 
+## 一覧の行
+
+`each` は、同じキーの行を残したまま、行の値だけを差し替えます。部品の関数は 1 回しか動かないので、**行の値をそのまま渡すと、差し替えたあとも古い表示が残ります。** getter で渡すか、行を `each` の中に直接書きます。
+
+正しい:
+
+```ts
+const rows = signal([{ id: 1, name: '山田' }]);
+const Row = (row: () => { id: number; name: string }) => html`<li>${row().name}</li>`;
+const List = () => html`<ul>${each(rows(), row => Row(() => row), { key: 'id' })}</ul>`;
+```
+
+正しい:
+
+```ts
+const rows = signal([{ id: 1, name: '山田' }]);
+const List = () => html`<ul>${each(rows(), row => html`<li>${row.name}</li>`, { key: 'id' })}</ul>`;
+```
+
+誤り（型は通るが、動きが違う）。ビルドで vanji の警告 `each-row-snapshot` が出る:
+
+```ts
+const rows = signal([{ id: 1, name: '山田' }]);
+const Row = (row: { id: number; name: string }) => html`<li>${row.name}</li>`;
+const List = () => html`<ul>${each(rows(), row => Row(row), { key: 'id' })}</ul>`; // 名前を変えても、画面は変わらない
+```
+
+`form.list('lines').rows()` の行（`FormRow`）は、値ではなく**行の取っ手**です。並べ替えても値を変えても、同じ行なら同じオブジェクトなので古くなりません。値は `row.field('code').value()` で読みます。書き方は、ほかの行と同じ `row => LineRow(() => row)` にそろえます（部品の先頭で `untrack(row)` として取り出せます）。
+
 ## コールバック
 
 - 入力部品の第 1 引数は、**イベントではなく値**です（`onInput: value => …`）。Input・Textarea・Select・Checkbox・Switch・RadioGroup は、第 2 引数がイベントです。
@@ -105,10 +134,12 @@ Input({ value: () => form().name, onInput: name => form.update(f => ({ ...f, nam
 | 列の表示・順序・幅・固定、ページをまたぐ選択、全件の選択 | `…/data-table` | `createColumns`・`createSelection`・`createTableQuery`（表は本体の `Table`） |
 | 保存していない変更の確認 | `…/guard` | `createLeaveGuard`・`LeaveDialog` |
 | 権限に応じた表示と、できない理由 | `…/access` | `createAccess`・`AccessButton`・`AccessGate` |
+| 入力の下書きの自動保存と復元（正式な保存とは別） | `…/draft` | `createDraft`・`DraftBar`・`browserDrafts` |
+| タイムゾーンのある日時（面接・会議の予定など）の入力・変換・表示 | `…/datetime` | `toInstant`・`formatInstant`・`TimeZoneSelect` |
 
 - 状態を作る関数（`create…`）は、**部品の関数の中で 1 回だけ**呼びます。穴の中や、イベントの中では呼びません。部品が消えると、通信や登録も片付きます。
 - 検索・一括操作・権限は、**画面の値を信用せず、サーバーが決め直します。** 各ページの「サーバーの責任」を実装するか、無ければ報告に書きます。
-- 文言は `formText`・`filterText`・`tableText`・`guardText`・`accessText` の `.override({ … })` で変えます。`setLocale(en)` にも追従します。
+- 文言は `formText`・`filterText`・`tableText`・`guardText`・`accessText`・`draftText`・`zoneErrorText` の `.override({ … })` で変えます。`setLocale(en)` にも追従します。
 - 2〜3 項目の検索や、1〜2 項目のフォームには使いません。Select・Input・Field とシグナルで足ります。
 
 ## React・jimble-ui から推測しやすい誤り
@@ -119,7 +150,7 @@ Input({ value: () => form().name, onInput: name => form.update(f => ({ ...f, nam
 | `Button({ children: '保存' })` | `Button({}, '保存')` |
 | `className` | `class` |
 | 状態が変われば部品の関数がもう一度動く、と考える | 1 回だけ動く。変わる値はシグナル・getter で渡す |
-| `rows().map(row => Row(row))` を穴に書く | `each(rows(), row => Row(row), { key: 'id' })` |
+| `rows().map(row => Row(row))` を穴に書く | `each(rows(), row => Row(() => row), { key: 'id' })`。`Row` は getter を受け取り、`${row().name}` と読む（「一覧の行」） |
 | `<jimble-button variant="primary">`・スロット・`jimble-change` | `Button({ variant: 'primary' }, …)`・props・`onChange` |
 | `variant: 'error'`・`'default'`・`'outline'` | `'danger'`・`'neutral'`（Badge）・`'secondary'`（Button） |
 | `size: 'small'` | `size: 'sm'` |
@@ -222,6 +253,8 @@ Input({ value: () => form().name, onInput: name => form.update(f => ({ ...f, nam
 - [createColumns・ColumnSettings・SortSettings・createTableQuery・createSelection・SelectionBar・tableText](llms/data-table.md): Table に、列の設定・複数の列の並べ替え・サーバー側の検索・ページをまたぐ選択を足す（createColumns・createSelection など）
 - [createLeaveGuard・LeaveDialog・guardText](llms/guard.md): 保存していない変更があるとき、画面の移動・Dialog を閉じる・タブを閉じる・テナントの切り替えの前に確認する（createLeaveGuard・LeaveDialog）
 - [createAccess・AccessButton・AccessGate・accessText](llms/access.md): 権限や設定の判定結果を、表示・非表示・操作不可・理由にそろえる（createAccess・AccessButton・AccessGate）
+- [createDraft・DraftBar・browserDrafts・DraftClosedError・DraftConflictError・draftText](llms/draft.md): フォームの入力を下書きとして自動で保存し、開き直したときに復元する（createDraft・DraftBar・browserDrafts）
+- [browserTimeZone・formatInstant・formatLocal・isTimeZone・offsetOf・parseInstant・toInstant・toLocalDateTime・TimeZoneSelect・timeZoneOptions・zoneErrorText](llms/datetime.md): 地域を決めた日時と、確定した時点を取り違えずに、入力・変換・表示する（toInstant・formatInstant・TimeZoneSelect）
 
 ## そのほかの公開しているもの
 

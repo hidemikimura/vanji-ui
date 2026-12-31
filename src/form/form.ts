@@ -1,10 +1,11 @@
 import { batch, computed, effect, onCleanup, root, signal, untrack, type ReadSignal, type Signal } from '@hidemikimura/vanji';
-import { createChecks, type CheckTarget, type FormCheck } from './checks';
-import type { CheckPath, ErrorPath, FieldPath, ListPath, PathValue, RowOf } from './paths';
-import { createRowKeys, equal, isRecord } from './row-keys';
+import { createCheckTargets } from './check-targets';
+import { createChecks, type FormCheck, type FormChecks } from './checks';
+import type { ErrorPath, FieldPath, ListPath, PathValue, RowOf } from './paths';
+import { createRowKeys, equal } from './row-keys';
 import { formText } from './text';
 
-export type { CheckContext, FormCheck } from './checks';
+export type { CheckContext, FormCheck, FormChecks } from './checks';
 
 /** 誤りを出す時期。touched: 項目から離れたあと。submit: 保存を押したあと。always: すぐ。 */
 export type ShowErrors = 'touched' | 'submit' | 'always';
@@ -37,8 +38,8 @@ export interface FormOptions<T extends object> {
   onSubmit: (values: T, context: { signal: AbortSignal }) => Promise<NoInfer<T> | void> | NoInfer<T> | void;
   /** 同期の検証。誤りを issue(場所, 文言) で知らせる。ほかの項目の値も見られる。フォーム全体の誤りは場所を '' にする。 */
   validate?: (values: T, issue: (path: ErrorPath<T> | '' | readonly PropertyKey[], message: string) => void) => void;
-  /** 非同期の検証（重複の確認など）。行の中の項目は 'lines.*.code' と書く。 */
-  checks?: { readonly [P in CheckPath<T>]?: FormCheck<T, PathValue<T, P>> };
+  /** 非同期の検証（重複の確認など）。行の中の項目は 'lines.*.code' と書く。ほかの項目にも左右されるなら、dependsOn に書く。 */
+  checks?: FormChecks<T>;
   /** 誤りを出す時期（既定 touched）。サーバーの誤りは、いつでも出す。 */
   showErrors?: ShowErrors;
   /** FormSubmitError 以外の失敗の文言。既定は「保存できませんでした…」（例外の中身は出さない）。 */
@@ -127,6 +128,10 @@ export function focusInvalid(container: Element): void {
   target?.focus();
 }
 
+/** 場所を指定して値を入れる。項目を「画面にある」ことにしないので、サーバーの誤りの出る所が変わらない（下書きの復元に使う。公開しない） */
+const writers = new WeakMap<object, (path: string, value: unknown) => void>();
+export const writeValue = <T extends object>(form: Form<T>, path: string, value: unknown): void => writers.get(form)!(path, value);
+
 /** フォームの状態（値・変更・検証・保存）。見た目は持たないので、部品を自由に並べられる。部品の関数の中で作る。 */
 export function createForm<T extends object>(options: FormOptions<T>): Form<T> {
   const rowKeys = createRowKeys();
@@ -155,23 +160,16 @@ export function createForm<T extends object>(options: FormOptions<T>): Form<T> {
     return found;
   });
   const at = (id: string) => rowKeys.readAt(values(), id);
-  const checks = createChecks(at, values);
+  const checks = createChecks(rowKeys.readAt, values);
   const isDirty = (id: string) => !equal(at(id), rowKeys.readAt(baseline(), id)) || !rowKeys.exists(baseline(), id);
 
   // ---- 非同期の検証 ----
-  const checkTargets = (current: T): CheckTarget[] =>
-    Object.entries((options.checks ?? {}) as Record<string, FormCheck<never, never>>).flatMap(([pattern, check]) => {
-      const expand = (node: unknown, parts: readonly string[], path: readonly string[]): string[][] => {
-        const [head, ...rest] = parts;
-        if (head === undefined) return [[...path]];
-        if (head === '*') return Array.isArray(node) ? node.flatMap((item, i) => expand(item, rest, [...path, String(i)])) : [];
-        return isRecord(node) ? expand(node[head], rest, [...path, head]) : [];
-      };
-      return expand(current, pattern.split('.'), [])
-        .map(path => rowKeys.toId(current, path))
-        .filter(id => !issues().has(id) && (check.always || isDirty(id)))
-        .map(id => ({ id, value: rowKeys.readAt(current, id), check }));
-    });
+  const checkTargets = createCheckTargets({
+    checks: (options.checks ?? {}) as Record<string, FormCheck<never, never>>,
+    rowKeys,
+    isDirty,
+    hasIssue: id => issues().has(id),
+  });
   if (options.checks) {
     effect(() => {
       const targets = checkTargets(values());
@@ -315,7 +313,7 @@ export function createForm<T extends object>(options: FormOptions<T>): Form<T> {
     prune();
   };
   const send = async (snapshot: T, abort: AbortSignal): Promise<SubmitResult> => {
-    const settled = await checks.settle(checkTargets(snapshot));
+    const settled = await checks.settle(checkTargets(snapshot), snapshot);
     if (abort.aborted) return 'cancelled';
     if (settled === 'invalid') return 'invalid';
     if (settled !== 'ok') {
@@ -375,7 +373,7 @@ export function createForm<T extends object>(options: FormOptions<T>): Form<T> {
     disposers.clear();
   });
 
-  return {
+  const form: Form<T> = {
     values,
     baseline,
     field: field as unknown as Form<T>['field'],
@@ -409,4 +407,9 @@ export function createForm<T extends object>(options: FormOptions<T>): Form<T> {
     },
     setErrors: errors => setErrorsFor(errors, values.peek()),
   };
+  writers.set(form, (path, value) => {
+    write(rowKeys.toId(values.peek(), path.split('.')), value);
+    prune();
+  });
+  return form;
 }

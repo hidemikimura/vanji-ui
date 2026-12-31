@@ -6,6 +6,7 @@ import { t } from '../../internal/i18n';
 import { cx, held, read, writeBack, type Content, type MaybeReactive } from '../../internal/props';
 import { LockableCheckbox } from '../checkbox/checkbox';
 import { Spinner } from '../spinner/spinner';
+import { trackShiftKey } from './shift-key';
 import { nextSort, nextSorts, type SortState } from './sort';
 import { rangeBetween, visibleRange, windowItems, type WindowItem } from './virtual';
 
@@ -138,6 +139,7 @@ export function Table<T>(props: TableProps<T>) {
   /** Shift を押しながら選ぶと、前に選んだ行からの範囲をまとめて付け外しする。 */
   let anchor: RowKey | undefined;
   let shiftPressed = false;
+  const rowShift = trackShiftKey();
   const toggleRow = (key: RowKey, checked: boolean, event: Event) => {
     const current = read(selectedSource) ?? [];
     const keys = shiftPressed && anchor !== undefined ? rangeBetween(allKeys(), anchor, key) : [key];
@@ -167,6 +169,7 @@ export function Table<T>(props: TableProps<T>) {
     input.indeterminate = count > 0 && count < rows().length;
   };
 
+  const headerShift = trackShiftKey();
   const onSortClick = (column: TableColumn<T>, additive: boolean) => {
     if (locked()) return;
     if (multi) {
@@ -281,7 +284,7 @@ export function Table<T>(props: TableProps<T>) {
     class=${cx(headClass(column().key), column().align && ALIGN[column().align!])}
     style=${pin(column().key)}
     aria-sort=${ariaSort(column())}
-  >${column().sortable ? html`<button type="button" class=${SORT_BUTTON} aria-disabled=${locked() ? 'true' : null} @click=${(event: MouseEvent) => onSortClick(column(), event.shiftKey)}>${column().header}${sortIcon(column())}${sortOrder(column())}</button>` : column().header}${layout?.resizer(column().key, locked) ?? null}</th>`;
+  >${column().sortable ? html`<button type="button" class=${SORT_BUTTON} aria-disabled=${locked() ? 'true' : null} @keydown=${headerShift.onKey} @keyup=${headerShift.onKey} @click=${(event: MouseEvent) => onSortClick(column(), headerShift.ofClick(event))}>${column().header}${sortIcon(column())}${sortOrder(column())}</button>` : column().header}${layout?.resizer(column().key, locked) ?? null}</th>`;
   const pinnedCellClass = (key: string | null) => cx(pin(key) && 'sticky z-1 bg-inherit', virtual ? '' : 'break-words');
   const colStyle = (column: TableColumn<T>) => {
     const width = layout ? layout.colWidth(column.key) : column.width;
@@ -299,7 +302,7 @@ export function Table<T>(props: TableProps<T>) {
     style=${virtual ? `height: ${rowHeight}px` : null}
     aria-rowindex=${String(indexOf(item()) + 2)}
     @click=${(event: MouseEvent) => locked() || props.onRowClick?.(rowOf(item()), event)}
-  >${props.selectable ? html`<td class=${cx(CELL, virtual ? 'py-0' : 'py-2', layout && pinnedCellClass(null))} style=${pin(null)} @click=${(event: MouseEvent) => ((shiftPressed = event.shiftKey), event.stopPropagation())}>${LockableCheckbox({ checked: () => selected().has(keyOf(rowOf(item()))), label: () => t('table.selectRow', { name: rowName(rowOf(item())) }), onChange: (checked, event) => toggleRow(keyOf(rowOf(item())), checked, event) }, undefined, checkboxLock)}</td>` : null}${each(columns(), column =>
+  >${props.selectable ? html`<td class=${cx(CELL, virtual ? 'py-0' : 'py-2', layout && pinnedCellClass(null))} style=${pin(null)} @keyup=${rowShift.onKey} @click=${(event: MouseEvent) => ((shiftPressed = rowShift.ofClick(event)), event.stopPropagation())}>${LockableCheckbox({ checked: () => selected().has(keyOf(rowOf(item()))), label: () => t('table.selectRow', { name: rowName(rowOf(item())) }), onChange: (checked, event) => toggleRow(keyOf(rowOf(item())), checked, event) }, undefined, checkboxLock)}</td>` : null}${each(columns(), column =>
     layout
       ? html`<td class=${cx(cellClass(column), pinnedCellClass(column.key))} style=${pin(column.key)}>${cellContent(column, rowOf(item()))}</td>`
       : html`<td class=${cellClass(column)}>${cellContent(column, rowOf(item()))}</td>`, { key: 'key' })}</tr>`;

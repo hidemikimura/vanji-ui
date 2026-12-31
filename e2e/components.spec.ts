@@ -1,5 +1,6 @@
 // 部品の見本（ドキュメントの各ページ）を、実ブラウザで操作する。
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { openIme } from './ime';
 
 /** ドキュメントのページにある見本を、見出しで選ぶ。 */
 const example = async (page: Page, path: string, title: string): Promise<Locator> => {
@@ -126,28 +127,17 @@ test('Table（仮想スクロール）: 並べ替え・選択とスクロール�
   const first = table.getByRole('checkbox').nth(1);
   await first.check();
   const name = await first.getAttribute('aria-label');
-  await table.hover();
+  await first.hover(); // 表そのものに重ねると、高さ約 40 万 px の表の中央を狙って勝手にスクロールする（Firefox では届かない）
   await page.mouse.wheel(0, 20_000);
   await expect.poll(async () => Number(await table.getByRole('row').nth(4).getAttribute('aria-rowindex'))).toBeGreaterThan(100);
   await page.mouse.wheel(0, -30_000);
   await expect(table.getByRole('checkbox', { name: name!, exact: true }).first()).toBeChecked();
 });
 
-// Chromium の IME 用の命令（CDP）で、変換中の文字と確定を起こす。ブラウザが出すイベントの順は本物と同じだが、
-// OS の IME（候補の窓・確定のキー）は通らない。macOS / Windows / iOS / Android の IME と Safari は、手で確かめる。
 test('日本語入力: 変換の途中で文字が壊れず、確定した文字がシグナルに入る', async ({ page }) => {
   await page.goto('/frames/admin/members/');
   await expect(page.getByText('46 名', { exact: true })).toBeVisible();
-  const ime = await page.context().newCDPSession(page);
-  const compose = async (field: Locator, steps: string[], result: string) => {
-    await field.focus();
-    for (const text of steps) {
-      await ime.send('Input.imeSetComposition', { text, selectionStart: text.length, selectionEnd: text.length });
-      await expect(field).toHaveValue(text);
-    }
-    await ime.send('Input.insertText', { text: result });
-    await expect(field).toHaveValue(result);
-  };
+  const { compose } = await openIme(page);
   await compose(page.getByLabel('名前・メールアドレス'), ['す', 'すず', 'すずき', '鈴木'], '鈴木');
   await expect(page.getByRole('table').getByRole('button', { name: /鈴木/ }).first()).toBeVisible();
   await expect(page.getByRole('table').getByRole('button', { name: /佐藤/ })).toHaveCount(0);
@@ -166,10 +156,9 @@ test('Combobox: 変換して絞り込み、選べる', async ({ page }) => {
   await field.click();
   const option = page.getByRole('option').first();
   const label = (await option.textContent())!.replace('✓', '').trim();
-  const ime = await page.context().newCDPSession(page);
+  const { compose } = await openIme(page);
   await field.fill('');
-  await ime.send('Input.imeSetComposition', { text: label, selectionStart: label.length, selectionEnd: label.length });
-  await ime.send('Input.insertText', { text: label });
+  await compose(field, [label], label);
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   await expect(field).toHaveValue(label);

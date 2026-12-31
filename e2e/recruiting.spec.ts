@@ -261,6 +261,17 @@ test('Shift を押して 2 つ目の列でも並べ替えられる（キーボ�
   await expect(page.getByLabel(/^並べ替え \d の項目$/)).toHaveCount(3);
 });
 
+test('Shift + Space で、前に選んだ行からの範囲をまとめて選べる', async ({ page }) => {
+  await open(page);
+  const boxes = table(page).getByRole('checkbox', { name: /を選択$/ }); // 先頭は「すべての行を選択」
+  await boxes.nth(1).focus();
+  await page.keyboard.press('Space');
+  await expect(page.getByText('1 件を選択中')).toBeVisible();
+  await boxes.nth(4).focus();
+  await page.keyboard.press('Shift+Space');
+  await expect(page.getByText('4 件を選択中')).toBeVisible();
+});
+
 test('保存していない変更は、画面の移動・戻る・テナントの切り替えの前に確認する', async ({ page }) => {
   await open(page);
   // #region leave-guard

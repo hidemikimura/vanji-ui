@@ -4,6 +4,7 @@ import { describe, expect, test } from 'vitest';
 
 // カスタムプロパティの var() は、宣言した要素で解決され、子には解決した値が受け継がれる。
 // そのため、ほかの変数を参照するトークンは、段階を変える要素（data-vj-theme）でも宣言し直す必要がある。
+// ライトとダークで変わる色は、data-vj-scheme の要素でも宣言し直す（利用側のビルドが light-dark() を var() に変換するため）。
 
 interface Block {
   selectors: string[];
@@ -34,6 +35,15 @@ describe('tokens.css', () => {
     expect(wrong).toEqual([]);
   });
 
+  test('exactly the colors that follow light / dark are declared again on [data-vj-scheme]', () => {
+    const root = all.filter(b => b.selectors.includes(':root')).flatMap(b => b.decls);
+    const value = new Map(root.map(d => [d.name, d.value]));
+    // 別名（ring-card → ring）も、参照先が変われば変わる
+    const follows = (name: string): boolean => /light-dark\(/.test(value.get(name) ?? '') || refs(value.get(name) ?? '').some(follows);
+    const redeclared = all.filter(b => b.selectors.includes(':where([data-vj-scheme])')).flatMap(b => b.decls.map(d => d.name));
+    expect([...redeclared].sort()).toEqual(root.map(d => d.name).filter(follows).sort());
+  });
+
   test('every token is declared once on :root (base + derived)', () => {
     const names = all.filter(b => b.selectors.includes(':root')).flatMap(b => b.decls.map(d => d.name));
     expect(names.length).toBeGreaterThan(100);
@@ -42,14 +52,14 @@ describe('tokens.css', () => {
 
   test('the derived block comes after the base block (so it can read its values)', () => {
     const rootBlocks = all.filter(b => b.selectors.includes(':root'));
-    expect(rootBlocks).toHaveLength(2);
+    expect(rootBlocks).toHaveLength(3); // 基本の値、ライトとダークで変わる色、ほかの参照する値
     expect(rootBlocks[0]!.decls.some(d => isDerived(d.value))).toBe(false);
-    expect(rootBlocks[1]!.decls.every(d => isDerived(d.value))).toBe(true);
+    expect(rootBlocks.slice(1).flatMap(b => b.decls).every(d => isDerived(d.value))).toBe(true);
   });
 
   test('every variable a theme sets is read by a derived token or a component directly (no stale values in scope)', () => {
     // テーマが変える変数のうち、ほかのトークンが参照するものは、すべて派生のかたまりで読み直される
-    const derived = all.find(b => b.selectors.includes(':where([data-vj-theme])'))!;
+    const derived = { decls: all.filter(b => b.selectors.includes(':where([data-vj-theme])')).flatMap(b => b.decls) };
     const readByDerived = new Set(derived.decls.flatMap(d => refs(d.value)));
     const base = new Set(all.find(b => b.selectors.includes(':root'))!.decls.map(d => d.name));
     for (const file of readdirSync(resolve(dir, 'themes'))) {

@@ -13,6 +13,7 @@ export interface DescriptionListProps {
   items: MaybeReactive<readonly DescriptionItem[]>;
   /** horizontal: 広い画面で項目名を左の列に（既定）。vertical: 常に縦。 */
   layout?: 'horizontal' | 'vertical';
+  /** 外側の要素に足すクラス。 */
   class?: string;
 }
 

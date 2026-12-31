@@ -1,5 +1,6 @@
 import { html } from '@hidemikimura/vanji';
 import { ariaInvalid, flag, optional, textFrameClass, TEXT_NATIVE, type ControlProps } from '../../internal/control';
+import { checkHeld } from '../../internal/diagnostics';
 import { cx, read, writeBack, type MaybeReactive } from '../../internal/props';
 
 export interface TextareaProps extends Omit<ControlProps, 'labelledBy'> {
@@ -33,6 +34,7 @@ export function Textarea(props: TextareaProps = {}) {
     const value = valueOf(event);
     writeBack(props.value, value);
     props.onInput?.(value, event);
+    checkHeld(props, { component: 'Textarea', prop: 'value', callbacks: 'onInput / onChange', source: props.value, next: value, handled: !!(props.onInput || props.onChange || props.name || props.ref), fixed: true });
   };
   const onChange = (event: Event) => props.onChange?.(valueOf(event), event);
   const ref = (el: HTMLTextAreaElement) => props.ref?.(el);

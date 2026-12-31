@@ -4,6 +4,7 @@ import { cx } from '../../internal/props';
 import type { Router } from './router';
 
 export interface RouterViewProps {
+  /** 外側の要素に足すクラス。 */
   class?: string;
 }
 

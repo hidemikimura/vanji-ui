@@ -3,6 +3,8 @@ import { ariaInvalid, flag, optional, textFrameClass, TEXT_NATIVE, type ControlP
 import { t } from '../../internal/i18n';
 import { followLayout, setPopoverOpen } from '../../internal/overlay';
 import { placeFloating } from '../../internal/position';
+import { checkHeld } from '../../internal/diagnostics';
+import { isImeKey } from '../../internal/keyboard';
 import { cx, uid, type MaybeReactive, model } from '../../internal/props';
 import { hslToRgb, parseColor, rgbToHsl, toHex, type Hsla } from './color-utils';
 
@@ -44,6 +46,7 @@ export function ColorInput(props: ColorInputProps = {}) {
   const emitInput = (next: string) => {
     value.set(next);
     props.onInput?.(next);
+    checkHeld(props, { component: 'ColorInput', prop: 'value', callbacks: 'onInput / onChange', source: props.value, next, handled: !!(props.onInput || props.onChange || props.name), fixed: true });
   };
   const emitChange = () => props.onChange?.(value());
   const syncFromValue = () => {
@@ -116,7 +119,7 @@ export function ColorInput(props: ColorInputProps = {}) {
         ref=${(el: HTMLInputElement) => (input = el)}
         @input=${(e: Event) => text.set((e.target as HTMLInputElement).value)}
         @change=${commitText}
-        @keydown=${(e: KeyboardEvent) => e.key === 'Enter' && !e.isComposing && commitText()}
+        @keydown=${(e: KeyboardEvent) => e.key === 'Enter' && !isImeKey(e) && commitText()}
       />
     </div>
     ${props.name ? html`<input type="hidden" name=${props.name} .value=${value()} ?disabled=${flag(props.disabled)} />` : null}

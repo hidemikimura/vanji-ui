@@ -2,7 +2,9 @@ import { computed, each, effect, html, onCleanup, signal } from '@hidemikimura/v
 import { chevronUpDown, xMark } from '../../icons/heroicons';
 import { renderIcon } from '../../icons/render';
 import { ariaInvalid, flag, optional, textFrameClass, TEXT_NATIVE, type ControlProps } from '../../internal/control';
+import { checkHeld } from '../../internal/diagnostics';
 import { t } from '../../internal/i18n';
+import { isImeKey } from '../../internal/keyboard';
 import { followLayout, setPopoverOpen } from '../../internal/overlay';
 import { placeFloating } from '../../internal/position';
 import { cx, read, uid, type MaybeReactive, model } from '../../internal/props';
@@ -122,6 +124,8 @@ export function Combobox(props: ComboboxProps) {
   const commit = () => {
     const values = [...selected()];
     props.onChange?.(values[0] ?? '', values);
+    const prop = props.multiple ? 'values' : 'value';
+    checkHeld(props, { component: 'Combobox', prop, callbacks: 'onChange', source: props[prop], next: props.multiple ? values : (values[0] ?? ''), handled: !!(props.onChange || props.name), fixed: true });
   };
   const choose = (option: ComboboxOption) => {
     if (option.disabled) return;
@@ -201,8 +205,9 @@ export function Combobox(props: ComboboxProps) {
 
   const onInput = (event: Event) => {
     const text = (event.target as HTMLInputElement).value;
-    editing.set(true);
+    // 先に文字を控えてから編集中にする（逆だと、表示の切り替えで入力欄が一度空になり、IME の変換中の文字が二重になる）
     query.set(text);
+    editing.set(true);
     createError.set(null);
     announcement.set('');
     active.set(-1);
@@ -210,7 +215,7 @@ export function Combobox(props: ComboboxProps) {
     props.onSearch?.(text);
   };
   const onKeydown = (event: KeyboardEvent) => {
-    if (event.isComposing) return;
+    if (isImeKey(event)) return;
     switch (event.key) {
       case 'ArrowDown':
       case 'ArrowUp':

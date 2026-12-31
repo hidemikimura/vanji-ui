@@ -16,6 +16,7 @@ export interface SpinnerProps {
   label?: MaybeReactive<string>;
   /** 読み上げない（ボタンの中など、ほかで状態を伝えているとき）。 */
   decorative?: boolean;
+  /** 外側の要素に足すクラス。 */
   class?: string;
 }
 

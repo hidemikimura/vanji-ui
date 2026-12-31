@@ -10,6 +10,7 @@ export interface CardProps {
   stickyHeader?: boolean;
   /** スクロールしてもフッターを下に残す。 */
   stickyFooter?: boolean;
+  /** 外側の要素に足すクラス。 */
   class?: string;
 }
 

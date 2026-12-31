@@ -1,16 +1,28 @@
-import { defineConfig } from 'vitest/config';
+import { resolve } from 'node:path';
+import { defineConfig, type Plugin } from 'vitest/config';
 import vanji from '@hidemikimura/vanji/vite';
+
+/**
+ * 開発時だけの診断（src/internal/diagnostics.ts）を、package.json の imports（#diagnostics）から読むようにする。
+ * 利用側のバンドラーが、開発では診断を、本番では何もしない diagnostics-off を選ぶ。
+ */
+const externalDiagnostics = (): Plugin => ({
+  name: 'vanji-ui-diagnostics',
+  enforce: 'pre',
+  apply: (config, { command }) => command === 'build' && !!config.build?.lib,
+  resolveId: (source, importer) => (importer && source.endsWith('internal/diagnostics') ? { id: '#diagnostics', external: true } : null),
+});
 
 // ライブラリのビルド。テンプレートはここで vanji がコンパイルするので、利用側はこのパッケージをコンパイルしなくてよい。
 export default defineConfig({
-  plugins: [vanji()],
+  plugins: [vanji(), externalDiagnostics()],
   build: {
     outDir: 'dist',
     emptyOutDir: false,
     sourcemap: true,
     minify: false,
     lib: {
-      entry: { index: 'src/index.ts', 'icons/index': 'src/icons/index.ts', 'code-editor/index': 'src/code-editor/index.ts' },
+      entry: { index: 'src/index.ts', 'icons/index': 'src/icons/index.ts', 'code-editor/index': 'src/code-editor/index.ts', 'internal/diagnostics': 'src/internal/diagnostics.ts', 'internal/diagnostics-off': 'src/internal/diagnostics-off.ts' },
       formats: ['es'],
     },
     rolldownOptions: {
@@ -18,9 +30,17 @@ export default defineConfig({
       output: { preserveModules: true, preserveModulesRoot: 'src', entryFileNames: '[name].js' },
     },
   },
+  resolve: {
+    // 文書の例（site/examples）を、利用側と同じ import のまま試すため（テストだけで使う）
+    alias: [
+      { find: '@hidemikimura/vanji-ui/icons', replacement: resolve(import.meta.dirname, 'src/icons/index.ts') },
+      { find: '@hidemikimura/vanji-ui/code-editor', replacement: resolve(import.meta.dirname, 'src/code-editor/index.ts') },
+      { find: /^@hidemikimura\/vanji-ui$/, replacement: resolve(import.meta.dirname, 'src/index.ts') },
+    ],
+  },
   test: {
     environment: 'jsdom',
-    include: ['src/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'site/**/*.test.ts', 'scripts/**/*.test.ts'],
     coverage: { include: ['src/**/*.ts'], exclude: ['src/**/*.test.ts', 'src/test-utils.ts', 'src/test-navigation.ts'] },
   },
 });

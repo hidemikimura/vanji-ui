@@ -23,7 +23,9 @@ export interface AppShellProps {
   sidebarCollapsed?: MaybeReactive<boolean>;
   /** 狭い画面で、サイドバーのドロワーを開いているか。書き込めるシグナルを渡すと双方向。 */
   sidebarOpen?: MaybeReactive<boolean>;
+  /** サイドバーの幅を切り替えたとき。 */
   onSidebarToggle?: (collapsed: boolean) => void;
+  /** 外側の要素に足すクラス。 */
   class?: string;
 }
 

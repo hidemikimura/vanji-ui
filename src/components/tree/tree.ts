@@ -3,6 +3,8 @@ import { chevronRight, minus, check } from '../../icons/heroicons';
 import { renderIcon } from '../../icons/render';
 import { ariaInvalid, flag, type ControlProps, type ControlSize } from '../../internal/control';
 import { t } from '../../internal/i18n';
+import { checkHeld } from '../../internal/diagnostics';
+import { isImeKey } from '../../internal/keyboard';
 import { cx, pick, read, type Content, type MaybeReactive, model } from '../../internal/props';
 import { hiddenValues, requiredCarrier } from '../../internal/form-values';
 import { checkState, hasChildren, toggleCheck, visibleNodes, type TreeNode } from './tree-model';
@@ -98,12 +100,14 @@ export function Tree(props: TreeProps) {
     if (selection === 'single') {
       single.set(node.value);
       props.onChange?.([node.value]);
+      checkHeld(props, { component: 'Tree', prop: 'value', callbacks: 'onChange', source: props.value, next: node.value, handled: !!(props.onChange || props.name) });
     } else if (selection === 'multiple') {
       const all = toggleCheck(nodes(), node, checkedSet());
       // 親の状態は子から決まるので、leaves では子の無い項目だけを値にすればよい
       const next = props.checkedValues === 'leaves' ? all.filter(v => !nodeMap().get(v)?.children?.length) : all;
       many.set(next);
       props.onChange?.(next);
+      checkHeld(props, { component: 'Tree', prop: 'values', callbacks: 'onChange', source: props.values, next, handled: !!(props.onChange || props.name) });
     }
   };
 
@@ -148,7 +152,7 @@ export function Tree(props: TreeProps) {
         for (const sibling of list.filter(v => v.parent === current.parent && hasChildren(v.node))) setExpanded(sibling.node, true);
         return;
     }
-    if (event.key.length === 1 && !event.isComposing && !event.ctrlKey && !event.metaKey) {
+    if (event.key.length === 1 && !isImeKey(event) && !event.ctrlKey && !event.metaKey) {
       clearTimeout(typedTimer);
       typed += event.key.toLowerCase();
       typedTimer = setTimeout(() => (typed = ''), TYPEAHEAD_RESET);

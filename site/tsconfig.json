@@ -11,5 +11,5 @@
       "@hidemikimura/vanji-ui/code-editor": ["../src/code-editor/index.ts"]
     }
   },
-  "include": ["src", "examples", "plugins", "vite.config.ts"]
+  "include": ["src", "examples", "plugins", "vite.config.ts", "*.test.ts", "../scripts", "../e2e", "../playwright.config.ts"]
 }

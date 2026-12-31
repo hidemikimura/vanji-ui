@@ -17,6 +17,7 @@ export interface BreadcrumbProps {
   items: readonly BreadcrumbItem[];
   /** nav の名前（既定「パンくずリスト」）。 */
   label?: string;
+  /** 外側の要素に足すクラス。 */
   class?: string;
 }
 

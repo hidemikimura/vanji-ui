@@ -19,6 +19,7 @@ export interface BannerProps {
   icon?: Content;
   /** 文の後ろに並べる操作（ボタンなど）。 */
   actions?: Content;
+  /** 外側の要素に足すクラス。 */
   class?: string;
 }
 

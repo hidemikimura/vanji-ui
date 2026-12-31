@@ -10,6 +10,7 @@ export interface SkeletonProps {
   width?: string;
   /** 高さ（CSS の長さ）。text では 1 行の高さ。 */
   height?: string;
+  /** 外側の要素に足すクラス。 */
   class?: string;
 }
 

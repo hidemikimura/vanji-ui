@@ -5,6 +5,7 @@ import { renderIcon } from '../../icons/render';
 import { ariaInvalid, flag, type ControlProps } from '../../internal/control';
 import { insertionIndex, startPointerDrag } from '../../internal/pointer-drag';
 import { t } from '../../internal/i18n';
+import { checkHeld } from '../../internal/diagnostics';
 import { cx, read, uid, type MaybeReactive, model } from '../../internal/props';
 import { hiddenValues, requiredCarrier } from '../../internal/form-values';
 import { matchText, type MatchMode } from '../../internal/text-match';
@@ -79,6 +80,7 @@ export function DualListbox(props: DualListboxProps) {
   const commit = (next: readonly string[]) => {
     values.set(next);
     props.onChange?.([...next]);
+    checkHeld(props, { component: 'DualListbox', prop: 'values', callbacks: 'onChange', source: props.values, next, handled: !!(props.onChange || props.name), fixed: true });
   };
   const movable = (list: string[]) => list.filter(v => !byValue().get(v)?.disabled);
   /** 印の付いた項目のうち、絞り込みで見えているもの。見えていない項目は動かさない（印は残す）。 */

@@ -4,6 +4,7 @@ import { renderIcon } from '../../icons/render';
 import { followLayout, isPopoverOpen, setPopoverOpen } from '../../internal/overlay';
 import { placeFloating, type Placement } from '../../internal/position';
 import { cx, type Content, read } from '../../internal/props';
+import { isImeKey } from '../../internal/keyboard';
 import { syncTrigger } from '../popover/popover';
 
 export interface MenuItem {
@@ -50,6 +51,7 @@ export interface DropdownMenuProps {
   onOpen?: () => void;
   /** 閉じたとき（理由）。 */
   onClose?: (reason: MenuCloseReason) => void;
+  /** 外側の要素に足すクラス。 */
   class?: string;
 }
 
@@ -193,7 +195,7 @@ export function DropdownMenu(props: DropdownMenuProps) {
       case 'Tab':
         return close('tab', true);
     }
-    if (event.key.length === 1 && !event.isComposing && event.key !== ' ') typeahead(event.key, menu, item);
+    if (event.key.length === 1 && !isImeKey(event) && event.key !== ' ') typeahead(event.key, menu, item);
   };
   const onMenuClick = (event: MouseEvent) => {
     const item = (event.target as Element).closest<HTMLElement>('[role="menuitem"]');

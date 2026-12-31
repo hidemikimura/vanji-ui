@@ -37,8 +37,18 @@
     "./tokens.css": "./dist/tokens.css",
     "./themes/*.css": "./dist/themes/*.css"
   },
+  "imports": {
+    "#diagnostics": {
+      "development": "./dist/internal/diagnostics.js",
+      "node": "./dist/internal/diagnostics.js",
+      "default": "./dist/internal/diagnostics-off.js"
+    }
+  },
   "files": [
     "dist",
+    "llms.txt",
+    "llms",
+    "skills",
     "README.md",
     "LICENSE"
   ],
@@ -61,12 +71,15 @@
     "build:css": "tailwindcss -i src/styles/index.css -o dist/vanji-ui.css --minify && mkdir -p dist/themes && cp src/styles/tokens.css dist/tokens.css && cp src/styles/themes/*.css dist/themes/",
     "build:types": "tsc -p tsconfig.build.json",
     "build:demo": "vite build --config vite.demo.config.ts",
-    "check:package": "node scripts/check-package.ts",
+    "gen:ai": "node scripts/gen-ai.ts",
+    "check:ai": "node scripts/gen-ai.ts --check",
+    "check:package": "node scripts/check-package.ts && node scripts/check-consumer.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:e2e": "playwright test",
     "coverage": "vitest run --coverage",
-    "prepublishOnly": "npm run typecheck && npm test && npm run build && npm run check:package",
+    "prepublishOnly": "npm run typecheck && npm run check:ai && npm test && npm run build && npm run check:package",
     "dev:site": "vite --config site/vite.config.ts",
     "build:site": "vite build --config site/vite.config.ts",
     "preview:site": "vite preview --config site/vite.config.ts",
@@ -92,6 +105,7 @@
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.2",
     "@hidemikimura/vanji": "^0.1.0",
+    "@playwright/test": "^1.66.0",
     "@tailwindcss/cli": "^4.3.5",
     "@tailwindcss/vite": "^4.3.5",
     "@types/markdown-it": "^14.2.0",

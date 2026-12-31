@@ -7,11 +7,15 @@ export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'ghost';
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
 export interface ButtonProps {
+  /** 見た目（既定 secondary）。画面でいちばん大事な操作だけ primary。 */
   variant?: MaybeReactive<ButtonVariant>;
+  /** 大きさ（既定 md）。 */
   size?: MaybeReactive<ButtonSize>;
+  /** ボタンの種類（既定 button）。フォームを送るときは submit。 */
   type?: 'button' | 'submit' | 'reset';
+  /** 押せなくする（ネイティブの disabled。フォーカスは外れる）。 */
   disabled?: MaybeReactive<boolean>;
-  /** 処理中。押せなくなり、スピナーを出す。 */
+  /** 処理中。押せなくなり、スピナーを出す（フォーカスは残る）。 */
   loading?: MaybeReactive<boolean>;
   /** アイコンだけの正方形のボタン。label（aria-label）が必要。 */
   iconOnly?: boolean;
@@ -19,18 +23,27 @@ export interface ButtonProps {
   block?: boolean;
   /** 指定するとリンク（<a>）になる。 */
   href?: string;
+  /** リンクを開く先（href のとき。_blank なら rel に noopener が付く）。 */
   target?: string;
+  /** リンクの rel（href のとき）。 */
   rel?: string;
+  /** リンク先を保存するときのファイル名（href のとき）。 */
   download?: string;
-  /** aria-label。 */
+  /** 読み上げる名前（aria-label）。文字の無いボタンでは必ず渡す。 */
   label?: MaybeReactive<string | undefined>;
-  /** aria-haspopup / aria-expanded（メニューを開くボタンなど）。 */
+  /** aria-haspopup（メニューを開くボタンなど）。 */
   haspopup?: string;
+  /** aria-expanded（開くものの開閉）。 */
   expanded?: MaybeReactive<boolean | undefined>;
+  /** 文字の前に置く中身（アイコンなど）。 */
   prefix?: Content;
+  /** 文字の後ろに置く中身（アイコンなど）。 */
   suffix?: Content;
+  /** 押したとき。disabled・loading のあいだは呼ばれない。 */
   onClick?: (event: MouseEvent) => void;
+  /** 外側の要素に足すクラス。 */
   class?: string;
+  /** 中の <button>（href のときは <a>）を受け取る。 */
   ref?: (el: HTMLElement) => void;
 }
 

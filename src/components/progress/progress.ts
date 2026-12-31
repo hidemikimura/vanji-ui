@@ -17,6 +17,7 @@ export interface ProgressProps {
   size?: 'sm' | 'md';
   /** 割合（%）を出す。 */
   showValue?: boolean;
+  /** 外側の要素に足すクラス。 */
   class?: string;
 }
 

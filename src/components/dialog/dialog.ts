@@ -1,6 +1,7 @@
 import { effect, html, onCleanup } from '@hidemikimura/vanji';
 import { xMark } from '../../icons/heroicons';
 import { renderIcon } from '../../icons/render';
+import { checkHeld } from '../../internal/diagnostics';
 import { t } from '../../internal/i18n';
 import { activeElement, lockScroll, pushModal, removeModal } from '../../internal/overlay';
 import { cx, pick, read, uid, writeBack, type Content, type MaybeReactive } from '../../internal/props';
@@ -12,20 +13,27 @@ export type DialogCloseReason = 'escape' | 'backdrop' | 'action' | 'api';
 export interface DialogProps {
   /** 開いているか。書き込めるシグナルを渡すと、閉じる操作で false が書かれる。 */
   open: MaybeReactive<boolean>;
+  /** 見出し（ダイアログの名前にもなる）。 */
   heading?: Content;
+  /** 下に右寄せで並べる操作（ボタンの配列など）。 */
   footer?: Content;
+  /** 幅（既定 md）。Dialog は sm 24rem・md 32rem・lg 42rem、Drawer（左右）は 20・28・40rem。 */
   size?: DialogSize;
   /** 確認・警告（alertdialog）。背景のクリックでは閉じない。 */
   alert?: boolean;
   /** 背景のクリックで閉じない。 */
   staticBackdrop?: boolean;
+  /** 右上の閉じるボタンを出さない。 */
   hideCloseButton?: boolean;
   /** 見出しがないときの aria-label。 */
   label?: string;
   /** 閉じる操作のとき。false を返すと閉じない（未保存の確認など）。 */
   onCloseRequest?: (reason: DialogCloseReason) => boolean | void;
+  /** 開いたとき。 */
   onOpen?: () => void;
+  /** 閉じたあと（理由。シグナルを外から false にしたときは api）。open に getter を渡したときは、onCloseRequest で状態を変えないと閉じず、これも呼ばれない。 */
   onClose?: (reason: DialogCloseReason) => void;
+  /** <dialog> に足すクラス。 */
   class?: string;
 }
 
@@ -73,6 +81,7 @@ export function modal(props: DialogProps, children: Content | undefined, look: M
     if (props.onCloseRequest?.(why) === false) return;
     reason = why;
     writeBack(props.open, false);
+    checkHeld(props, { component: 'Dialog / Drawer', prop: 'open', callbacks: 'onCloseRequest', source: props.open, next: false, handled: !!props.onCloseRequest, fixed: true });
   };
 
   const show = () => {

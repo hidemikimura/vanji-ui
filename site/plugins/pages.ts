@@ -3,6 +3,7 @@
 //
 // Markdown の中で使える指示（行に単独で書く）:
 //   ::example <部品>/<名前>   examples/<部品>/<名前>.ts を、動く見本とソースで出す
+//   ::source <パス>           examples/<パス> のソースだけを出す（見本を分けたファイル）
 //   ::api <型の名前>          props の表（TypeScript の型から。例: ::api ButtonProps）
 //   ::dos <部品>              dos/<部品>.md の Do / Don't を 2 つの欄で出す
 //   ::tokens                  デザイントークンの表（src/styles/tokens.css から）
@@ -160,6 +161,13 @@ function exampleHtml(id: string, fromDir: string): string {
 </section>`;
 }
 
+/** 見本の一部のファイル。長いので、たたんで出す */
+function sourceHtml(path: string): string {
+  const file = resolve(siteRoot, 'examples', path);
+  if (!existsSync(file)) throw new Error(`::source ${path}: examples/${path} がありません`);
+  return `<details><summary><code>${esc(path.split('/').at(-1)!)}</code></summary>${highlight(readFileSync(file, 'utf8'), path.endsWith('.css') ? 'css' : 'ts')}</details>`;
+}
+
 // ---- ページ ----
 function loadPages(): Page[] {
   const dir = resolve(siteRoot, 'content');
@@ -191,11 +199,13 @@ function render(page: Page, pages: Page[], md: Markdown): string {
     const r = relative(here, dirname(out)) || '.';
     return (r === '.' ? './' : `${r}/`).replace(/^(?!\.)/, './');
   };
-  const source = page.body.replace(/^::(example|api|tokens|icons|dos)(?:[ \t]+(\S+))?[ \t]*$/gm, (_: string, kind: string, arg?: string) => `\n<div data-directive="${kind}" data-arg="${arg ?? ''}"></div>\n`);
-  const body = md.render(source).replace(/<div data-directive="(example|api|tokens|icons|dos)" data-arg="([^"]*)"><\/div>/g, (_, kind: string, arg: string) => {
+  const source = page.body.replace(/^::(example|source|api|tokens|icons|dos)(?:[ \t]+(\S+))?[ \t]*$/gm, (_: string, kind: string, arg?: string) => `\n<div data-directive="${kind}" data-arg="${arg ?? ''}"></div>\n`);
+  const body = md.render(source).replace(/<div data-directive="(example|source|api|tokens|icons|dos)" data-arg="([^"]*)"><\/div>/g, (_, kind: string, arg: string) => {
     switch (kind) {
       case 'example':
         return exampleHtml(arg, here);
+      case 'source':
+        return sourceHtml(arg);
       case 'api':
         return apiHtml(arg, md);
       case 'dos':

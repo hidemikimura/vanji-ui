@@ -1,0 +1,116 @@
+/* 配置だけを書く。色・角丸・余白は、vanji-ui のトークン（--vj-*）を使う。 */
+.members {
+  min-height: 100dvh;
+  background: var(--vj-color-surface-muted);
+}
+/* 濃紺の帯。data-vj-scheme="dark" の要素に付ける（背景は部品が塗らないので、ここで塗る） */
+.members-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: calc(var(--vj-spacing) * 3) calc(var(--vj-spacing) * 6);
+  padding: calc(var(--vj-spacing) * 4) calc(var(--vj-spacing) * 6);
+  background: #14213d;
+}
+.members-bar h1 {
+  margin: 0;
+  font-size: var(--vj-font-size-xl);
+  font-weight: var(--vj-font-weight-semibold);
+}
+.members-tenant {
+  width: min(100%, 18rem);
+}
+.members-body {
+  display: grid;
+  gap: calc(var(--vj-spacing) * 6);
+  align-items: start;
+  max-width: 90rem;
+  margin: 0 auto;
+  padding: calc(var(--vj-spacing) * 6);
+}
+.members-list,
+.members-table {
+  display: grid;
+  gap: calc(var(--vj-spacing) * 4);
+  min-width: 0;
+}
+.members-search {
+  display: grid;
+  grid-template-columns: minmax(12rem, 2fr) repeat(2, minmax(7rem, 1fr)) auto;
+  align-items: end;
+  gap: calc(var(--vj-spacing) * 3);
+}
+.members-toolbar,
+.members-detail-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--vj-spacing) * 2);
+}
+.members-toolbar p {
+  margin: 0;
+  font-size: var(--vj-font-size-sm);
+}
+.members-open {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--vj-color-text-link);
+  font-weight: var(--vj-font-weight-medium);
+  text-align: start;
+  cursor: pointer;
+}
+.members-open:hover,
+.members-open[aria-pressed='true'] {
+  text-decoration: underline;
+}
+.members-open:disabled {
+  cursor: not-allowed;
+}
+.members-open:focus-visible {
+  outline: 2px solid var(--vj-color-ring-focus);
+  outline-offset: 2px;
+}
+.members-sub {
+  display: block;
+  color: var(--vj-color-text-muted);
+  font-size: var(--vj-font-size-xs);
+  overflow-wrap: anywhere;
+}
+.members-detail {
+  position: sticky;
+  top: calc(var(--vj-spacing) * 6);
+  max-height: calc(100dvh - var(--vj-spacing) * 12);
+  overflow: auto;
+  padding: calc(var(--vj-spacing) * 5);
+  border-radius: var(--vj-radius-card);
+  background: var(--vj-color-surface);
+  box-shadow: inset 0 0 0 1px var(--vj-color-ring-card);
+}
+.members-detail-head {
+  margin-bottom: calc(var(--vj-spacing) * 4);
+}
+.members-detail-head h2 {
+  margin: 0;
+  font-size: var(--vj-font-size-base);
+  font-weight: var(--vj-font-weight-semibold);
+}
+@media (min-width: 64rem) {
+  .members-body {
+    grid-template-columns: minmax(0, 1fr) 24rem;
+  }
+}
+@media (max-width: 47.99rem) {
+  .members-bar,
+  .members-body {
+    padding: calc(var(--vj-spacing) * 4);
+  }
+  .members-search {
+    grid-template-columns: 1fr 1fr;
+  }
+  .members-keyword {
+    grid-column: 1 / -1;
+  }
+}

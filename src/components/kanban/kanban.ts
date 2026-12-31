@@ -29,6 +29,7 @@ export interface KanbanProps<C extends KanbanCardData> {
   readonly?: boolean;
   /** カードを動かす直前。false（か false になる Promise）を返すと動かさない（サーバーが拒否したときなど）。 */
   onMove?: (move: CardMove) => boolean | void | Promise<boolean | void>;
+  /** 外側の要素に足すクラス。 */
   class?: string;
 }
 

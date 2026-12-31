@@ -1,5 +1,6 @@
 import { html } from '@hidemikimura/vanji';
 import { ariaInvalid, flag, optional, textFrameClass, TEXT_AFFIX, TEXT_NATIVE, type ControlProps } from '../../internal/control';
+import { checkHeld } from '../../internal/diagnostics';
 import { read, writeBack, type Content, type MaybeReactive } from '../../internal/props';
 
 export interface InputProps extends Omit<ControlProps, 'labelledBy'> {
@@ -49,6 +50,7 @@ export function Input(props: InputProps = {}) {
     const value = valueOf(event);
     writeBack(props.value, value);
     props.onInput?.(value, event);
+    checkHeld(props, { component: 'Input', prop: 'value', callbacks: 'onInput / onChange', source: props.value, next: value, handled: !!(props.onInput || props.onChange || props.name || props.ref), fixed: true });
   };
   const onChange = (event: Event) => props.onChange?.(valueOf(event), event);
   const onKeydown = (event: KeyboardEvent) => props.onKeydown?.(event);

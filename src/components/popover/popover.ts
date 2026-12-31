@@ -2,6 +2,7 @@ import { effect, html, onCleanup } from '@hidemikimura/vanji';
 import { xMark } from '../../icons/heroicons';
 import { renderIcon } from '../../icons/render';
 import { t } from '../../internal/i18n';
+import { isImeKey } from '../../internal/keyboard';
 import { activeElement, focusFirst, followLayout, isPopoverOpen, setPopoverOpen } from '../../internal/overlay';
 import { placeFloating, type Placement } from '../../internal/position';
 import { cx, read, uid, type Content, type MaybeReactive, model } from '../../internal/props';
@@ -26,6 +27,7 @@ export interface PopoverProps {
   onOpen?: () => void;
   /** 閉じたとき（理由）。 */
   onClose?: (reason: PopoverCloseReason) => void;
+  /** 外側の要素に足すクラス。 */
   class?: string;
 }
 
@@ -63,7 +65,7 @@ export function Popover(props: PopoverProps, children?: Content) {
     state.set(false);
   };
   const onKeydown = (event: KeyboardEvent) => {
-    if (event.key !== 'Escape' || event.isComposing || !state()) return;
+    if (event.key !== 'Escape' || isImeKey(event) || !state()) return;
     event.preventDefault();
     close('escape', true);
   };

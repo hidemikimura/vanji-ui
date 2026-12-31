@@ -8,6 +8,7 @@ import { dirname, join, resolve } from 'node:path';
 
 interface PackageJson {
   exports: Record<string, string | Record<string, string>>;
+  imports?: Record<string, string | Record<string, string>>;
   dependencies?: Record<string, string>;
   peerDependencies?: Record<string, string>;
 }
@@ -30,7 +31,7 @@ const checkTarget = (key: string, target: string) => {
   if (!matches.length) problems.push(`exports["${key}"] の ${target} に合うファイルがありません`);
 };
 
-for (const [key, value] of Object.entries(pkg.exports)) {
+for (const [key, value] of Object.entries({ ...pkg.exports, ...pkg.imports })) {
   for (const target of targetsOf(value)) checkTarget(key, target);
 }
 
@@ -52,6 +53,8 @@ for (const file of listJs(join(root, 'dist'))) {
     const where = file.slice(root.length + 1);
     if (spec.startsWith('.')) {
       if (!existsSync(resolve(dirname(file), spec))) problems.push(`${where}: ${spec} がありません`);
+    } else if (spec.startsWith('#')) {
+      if (!pkg.imports?.[spec]) problems.push(`${where}: package.json の imports に無い ${spec} を読み込んでいます`);
     } else if (!declared.has(packageName(spec))) {
       problems.push(`${where}: 依存に無いパッケージ ${spec} を読み込んでいます`);
     }

@@ -15,6 +15,7 @@ export interface IconProps {
   size?: MaybeReactive<IconSize>;
   /** 意味のあるアイコンに付ける名前。なければ装飾として読み上げない。 */
   label?: MaybeReactive<string | undefined>;
+  /** 外側の要素に足すクラス。 */
   class?: string;
 }
 

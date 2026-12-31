@@ -34,6 +34,7 @@ export interface StepperProps {
   label?: string;
   /** 済んだ段階が押されたとき（navigable のとき）。 */
   onChange?: (value: string) => void;
+  /** 外側の要素に足すクラス。 */
   class?: string;
 }
 

@@ -15,6 +15,7 @@ export interface TagProps {
   size?: TagSize;
   /** 外すボタンが押されたとき（Delete / Backspace でも）。一覧から自分で取り除く。 */
   onRemove?: (value: string) => void;
+  /** 外側の要素に足すクラス。 */
   class?: string;
 }
 
@@ -68,6 +69,7 @@ export function Tag(props: TagProps = {}, children?: Content) {
 export interface TagGroupProps {
   /** まとまりの名前（「絞り込みの条件」など）。 */
   label?: string;
+  /** 外側の要素に足すクラス。 */
   class?: string;
 }
 

@@ -13,6 +13,7 @@ export interface EmptyStateProps {
   icon?: Content;
   /** 次の一歩の操作（ボタンなど）。 */
   actions?: Content;
+  /** 外側の要素に足すクラス。 */
   class?: string;
 }
 

@@ -2,7 +2,9 @@ import { effect, html, onCleanup, signal, untrack } from '@hidemikimura/vanji';
 import { calendarDays } from '../../icons/heroicons';
 import { renderIcon } from '../../icons/render';
 import { ariaInvalid, flag, optional, textFrameClass, TEXT_AFFIX, TEXT_NATIVE, type ControlProps } from '../../internal/control';
+import { checkHeld } from '../../internal/diagnostics';
 import { currentLocale, t } from '../../internal/i18n';
+import { isImeKey } from '../../internal/keyboard';
 import { followLayout, setPopoverOpen } from '../../internal/overlay';
 import { placeFloating } from '../../internal/position';
 import { cx, uid, type MaybeReactive, model } from '../../internal/props';
@@ -91,6 +93,7 @@ export function DateInput(props: DateInputProps = {}) {
     if (next === value()) return;
     value.set(next);
     props.onChange?.(next);
+    checkHeld(props, { component: 'DateInput', prop: 'value', callbacks: 'onChange', source: props.value, next, handled: !!(props.onChange || props.name), fixed: true });
   };
   const order = (a: DateTimeParts, b: DateTimeParts): [DateTimeParts, DateTimeParts] => (toValue(a, true) <= toValue(b, true) ? [a, b] : [b, a]);
   const commitDraft = () => {
@@ -159,7 +162,7 @@ export function DateInput(props: DateInputProps = {}) {
   };
 
   const onKeydown = (event: KeyboardEvent) => {
-    if (event.isComposing) return;
+    if (isImeKey(event)) return;
     if (event.key === 'Enter') commitText();
     else if (event.key === 'ArrowDown' && (event.altKey || props.pickerOnly)) {
       event.preventDefault();

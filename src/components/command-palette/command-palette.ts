@@ -2,6 +2,7 @@ import { computed, each, effect, html, onCleanup, signal } from '@hidemikimura/v
 import { magnifyingGlass } from '../../icons/heroicons';
 import { renderIcon } from '../../icons/render';
 import { t } from '../../internal/i18n';
+import { isImeKey } from '../../internal/keyboard';
 import { cx, read, uid, type Content, type MaybeReactive, model } from '../../internal/props';
 import { matchText, normalizeText } from '../../internal/text-match';
 import { modal } from '../dialog/dialog';
@@ -120,7 +121,7 @@ export function CommandPalette(props: CommandPaletteProps) {
     document.getElementById(optionId(next))?.scrollIntoView?.({ block: 'nearest' });
   };
   const onKeydown = (event: KeyboardEvent) => {
-    if (event.isComposing) return;
+    if (isImeKey(event)) return;
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
       move(event.key === 'ArrowDown' ? 1 : -1);

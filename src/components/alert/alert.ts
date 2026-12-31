@@ -22,6 +22,7 @@ export interface AlertProps {
   open?: MaybeReactive<boolean>;
   /** 閉じるボタンが押されたとき。false を返すと閉じない。 */
   onDismiss?: () => boolean | void;
+  /** 外側の要素に足すクラス。 */
   class?: string;
 }
 

@@ -35,6 +35,7 @@ export interface SidebarNavProps {
   label?: string;
   /** アイコンだけの細い表示（項目名は読み上げに残る）。 */
   compact?: MaybeReactive<boolean>;
+  /** 外側の要素に足すクラス。 */
   class?: string;
 }
 

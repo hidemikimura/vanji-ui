@@ -38,7 +38,15 @@ Input({ value: name }); // 入力すると name が変わる
 name.set('山田'); // 入力欄も変わる
 ```
 
-読み取り専用の getter（`() => store.name`）を渡したときは、部品は値に追従するだけです。操作の結果は `onInput` / `onChange` で受け取り、自分で書き換えます。
+| 渡すもの | 操作したとき | プログラムから変えたとき |
+| --- | --- | --- |
+| シグナル `value: name` | 部品が書き換える。コールバックも呼ばれる | 表示が変わる |
+| getter `value: () => user().name`・`computed` | 部品は書き換えない。`onInput` / `onChange` で受け取って、自分で書き換える | 表示が変わる |
+| 固定値 `value: '初期値'` | 最初の値。画面では変わるが、受け取るにはコールバック・`name`・`ref` が要る | 変わらない |
+
+- **`value: name()` と書くと、固定値になります。** 入力しても `name` は変わりません。`value: name` と、呼ばずに渡します。
+- getter と固定値で、コールバックも `name` も `ref` もないまま利用者が操作すると、開発中だけコンソールに `[vanji-ui]` の警告が出ます（本番のビルドには入りません）。
+- getter を渡して `onChange` の中で変更を断ったときも、Select・Checkbox・RadioGroup の表示は、利用者が選んだままになります。`(event.target as HTMLSelectElement).value = current()` のように、表示も戻します（Table の選択は、部品が戻します）。
 
 ## 検証
 
@@ -77,7 +85,7 @@ html`<form novalidate @submit=${(e: Event) => (e.preventDefault(), save())}>
 - **`novalidate` を付けると、ブラウザの吹き出しの誤り表示が出ません。** `Field` の `required` はネイティブの `required` になるので、付けないと、空のまま送信したときにブラウザの吹き出しが先に出ます。誤りを `Field` で出すなら `novalidate` を付けます。
 - 送信中は `loading` を true にします。ボタンが押せなくなり、スピナーと「読み込み中」の読み上げが付きます。
 - `Button({ type: 'reset' })` はフォームの `reset` イベントを起こします。シグナルは自動では戻らないので、`@reset` で初期値に戻します。
-- **送る値はシグナルから組み立ててください。** Input・Select・Textarea・Checkbox・RadioGroup に `name` を付けると `FormData` に入りますが、Combobox・DateInput の `name` は表示用の入力欄に付くので、`FormData` には値（`value`）ではなく画面の文字が入ります。DualListbox は `name` を持ちません。
+- **送る値はシグナルから組み立てるのが基本です。** ネイティブのフォームとして送るときは、どの入力部品にも `name` を付けられます。Combobox・DateInput・ColorInput・DualListbox・Tree は、画面の文字ではなく値を隠し入力で送ります。
 
 ## 無効・必須・誤り
 

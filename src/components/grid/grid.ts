@@ -9,6 +9,7 @@ export interface GridProps {
   minColumnWidth?: MaybeReactive<string | undefined>;
   /** 間隔（4px の何倍か）。既定 4。 */
   gap?: MaybeReactive<number>;
+  /** 外側の要素に足すクラス。 */
   class?: string;
 }
 

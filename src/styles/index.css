@@ -106,12 +106,15 @@
     color: var(--vj-color-text);
     -webkit-text-size-adjust: 100%;
   }
-  /* ダーク: color-scheme で light-dark() を切り替える */
+  /* ダーク: color-scheme で light-dark() を切り替える。
+     color は body で決まった色が受け継がれるので、囲みの中の素の文字も切り替わるよう、ここで決め直す（背景は塗らない） */
   :where([data-vj-scheme='dark']) {
     color-scheme: dark;
+    color: var(--vj-color-text);
   }
   :where([data-vj-scheme='light']) {
     color-scheme: light;
+    color: var(--vj-color-text);
   }
 }
 

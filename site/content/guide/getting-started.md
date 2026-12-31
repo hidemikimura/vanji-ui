@@ -54,6 +54,14 @@ mount(App, document.getElementById('app')!);
 - **中身も getter で渡せます**（`Badge({}, () => \`${count()} 件\`)`）。
 - 見た目は CSS 変数（`--vj-*`）で変えます。部品ごとの `class` も足せます。内部のクラス名は公開の API ではないので、それに頼った CSS は更新で壊れることがあります（[テーマ](../theming/)）。
 
+## AI に書かせるとき
+
+パッケージに、インストールした版の実装から作った AI 向けの仕様が入っています。`node_modules/@hidemikimura/vanji-ui/` の `llms.txt`（共通の決まりと部品の一覧）、`llms/<部品>.md`（部品ごとの props・誤りと正しい例）、`skills/vanji-ui/`（Skill・管理画面の見本・操作テストの手本）です。`AGENTS.md` や `CLAUDE.md` に、次のように書いておきます。
+
+```text
+UI は @hidemikimura/vanji-ui で作る。書く前に node_modules/@hidemikimura/vanji-ui/skills/vanji-ui/SKILL.md を読み、その手順に従う。
+```
+
 ## 対応ブラウザ
 
 Chrome / Edge / Firefox / Safari の最新 2 バージョンです。`<dialog>`、Popover API、`light-dark()`、Navigation API（ルーター）を使います。

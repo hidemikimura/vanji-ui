@@ -1,4 +1,5 @@
 import { each, html, signal } from '@hidemikimura/vanji';
+import { checkHeld } from '../../internal/diagnostics';
 import { cx, isWritable, read, uid, type Content, type MaybeReactive } from '../../internal/props';
 
 export interface TabItem {
@@ -25,6 +26,7 @@ export interface TabsProps {
   label?: string;
   /** 選んだタブが変わったとき。 */
   onChange?: (value: string) => void;
+  /** 外側の要素に足すクラス。 */
   class?: string;
 }
 
@@ -55,7 +57,9 @@ export function Tabs(props: TabsProps) {
     local.set(item.value);
     if (isWritable<string | undefined>(props.value)) props.value.set(item.value);
     if (focus) document.getElementById(tabId(item))?.focus();
-    if (changed) props.onChange?.(item.value);
+    if (!changed) return;
+    props.onChange?.(item.value);
+    checkHeld(props, { component: 'Tabs', prop: 'value', callbacks: 'onChange', source: props.value, next: item.value, handled: !!props.onChange });
   };
 
   // from の位置から step の向きに、最初の有効なタブを探す（端は反対の端へ回る）。from の位置のタブは含めない

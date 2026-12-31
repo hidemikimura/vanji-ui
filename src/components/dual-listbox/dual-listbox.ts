@@ -225,7 +225,7 @@ export function DualListbox(props: DualListboxProps) {
       aria-required=${side.key === 'available' && flag(props.required) ? 'true' : null}
       aria-invalid=${ariaInvalid(props)}
       aria-labelledby=${`${id}-${side.key}-label`}
-      aria-describedby=${side.key === 'selected' && props.reorderable ? `${id}-hint ${id}-reorder-hint` : `${id}-hint`}
+      aria-describedby=${side.key === 'selected' && props.reorderable ? `${id}-keys-hint ${id}-reorder-hint` : `${id}-keys-hint`}
       aria-activedescendant=${side.active() !== undefined && side.items().some(o => o.value === side.active()) ? optionId(side, side.active()!) : null}
       @keydown=${(e: KeyboardEvent) => onKeydown(side, e)}
     >${each(side.items(), o => html`<li
@@ -260,7 +260,7 @@ export function DualListbox(props: DualListboxProps) {
       ${props.moveAll ? html`<button type="button" class=${MOVE} ?disabled=${disabled() || !available.items().length || atMax()} @click=${() => add(available.items().map(o => o.value))}>${t('transfer.addAll')}${chevronDoubleRightIcon()}</button><button type="button" class=${MOVE} ?disabled=${disabled() || !chosen.items().length} @click=${() => remove(chosen.items().map(o => o.value))}>${chevronDoubleLeftIcon()}${t('transfer.removeAll')}</button>` : null}
     </div>
     ${panel(chosen)}
-    <p id=${`${id}-hint`} class="sr-only">${t('transfer.hint')}</p>
+    <p id=${`${id}-keys-hint`} class="sr-only">${t('transfer.hint')}</p>
     ${props.reorderable ? html`<p id=${`${id}-reorder-hint`} class="sr-only">${t('transfer.reorderHint')}</p>` : null}
     <span class="sr-only" role="status" aria-live="polite">${announcement()}</span>
     ${props.name ? hiddenValues(props.name, values, disabled) : null}

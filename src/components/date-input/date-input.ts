@@ -227,7 +227,7 @@ export function DateInput(props: DateInputProps = {}) {
         aria-label=${optional(props.label)}
         aria-labelledby=${props.labelledBy ?? null}
         aria-invalid=${flag(props.invalid) || inputError() ? 'true' : ariaInvalid(props)}
-        aria-describedby=${[optional(props.describedBy), inputError() ? `${id}-error` : null].filter(Boolean).join(' ') || null}
+        aria-describedby=${[optional(props.describedBy), inputError() ? `${id}-input-error` : null].filter(Boolean).join(' ') || null}
         aria-haspopup=${props.pickerOnly ? 'dialog' : null}
         aria-expanded=${props.pickerOnly ? String(open()) : null}
         ref=${(el: HTMLInputElement) => (input = el)}
@@ -241,7 +241,7 @@ export function DateInput(props: DateInputProps = {}) {
       <span class=${TEXT_AFFIX}><button type="button" class=${ICON_BUTTON} aria-label=${t('date.openCalendar')} aria-haspopup="dialog" aria-expanded=${String(open())} aria-controls=${popupId} ?disabled=${flag(props.disabled)} ref=${(el: HTMLButtonElement) => (openButton = el)} @click=${() => (open() ? closeCalendar(false) : openCalendar())}>${renderIcon(calendarDays, 'size-5')}</button></span>
     </div>
     ${props.name ? html`<input type="hidden" name=${props.name} .value=${value()} ?disabled=${flag(props.disabled)} />` : null}
-    <p id=${`${id}-error`} class="mt-1 text-sm text-fg-danger" ?hidden=${!inputError()}>${errorText()}</p>
+    <p id=${`${id}-input-error`} class="mt-1 text-sm text-fg-danger" ?hidden=${!inputError()}>${errorText()}</p>
     <div popover="auto" id=${popupId} role="dialog" aria-modal="false" aria-label=${t('date.calendar')} class=${POPUP} ref=${(el: HTMLElement) => (popup = el)} @toggle=${onToggle}>
       ${calendar}
       <p class="m-0 mt-2 text-sm text-fg-accent" aria-live="polite">${picking() ? t('date.pickEnd') : ''}</p>

@@ -115,7 +115,7 @@ export function ColorInput(props: ColorInputProps = {}) {
         aria-label=${optional(props.label)}
         aria-labelledby=${props.labelledBy ?? null}
         aria-invalid=${invalid() ? 'true' : ariaInvalid(props)}
-        aria-describedby=${[optional(props.describedBy), invalid() ? `${id}-error` : null].filter(Boolean).join(' ') || null}
+        aria-describedby=${[optional(props.describedBy), invalid() ? `${id}-input-error` : null].filter(Boolean).join(' ') || null}
         ref=${(el: HTMLInputElement) => (input = el)}
         @input=${(e: Event) => text.set((e.target as HTMLInputElement).value)}
         @change=${commitText}
@@ -123,7 +123,7 @@ export function ColorInput(props: ColorInputProps = {}) {
       />
     </div>
     ${props.name ? html`<input type="hidden" name=${props.name} .value=${value()} ?disabled=${flag(props.disabled)} />` : null}
-    <p id=${`${id}-error`} class="mt-1 text-sm text-fg-danger" ?hidden=${!invalid()}>${errorText()}</p>
+    <p id=${`${id}-input-error`} class="mt-1 text-sm text-fg-danger" ?hidden=${!invalid()}>${errorText()}</p>
     <div popover="auto" role="dialog" aria-label=${t('color.dialog')} class=${POPUP} ref=${(el: HTMLElement) => (popup = el)} @toggle=${(e: Event) => (e as ToggleEvent).newState === 'closed' && open() && open.set(false)} @keydown=${(e: KeyboardEvent) => e.key === 'Escape' && (e.preventDefault(), open.set(false), swatchButton.focus())}>
       <div class="flex flex-col gap-3">
         <div class=${cx('h-10 overflow-hidden rounded-md ring-1 ring-inset ring-line', CHECKER)}><div class="size-full" style=${`background: ${value() || toHex(hslToRgb(hsl()))}`}></div></div>

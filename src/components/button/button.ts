@@ -15,6 +15,11 @@ export interface ButtonProps {
   type?: 'button' | 'submit' | 'reset';
   /** 押せなくする（ネイティブの disabled。フォーカスは外れる）。 */
   disabled?: MaybeReactive<boolean>;
+  /**
+   * disabled のあいだもフォーカスできるままにする（ネイティブの disabled ではなく aria-disabled になる）。
+   * 押せない理由を Tooltip や aria-describedby で伝えるときに使う。理由の無いボタンには使わない。
+   */
+  focusableWhenDisabled?: boolean;
   /** 処理中。押せなくなり、スピナーを出す（フォーカスは残る）。 */
   loading?: MaybeReactive<boolean>;
   /** アイコンだけの正方形のボタン。label（aria-label）が必要。 */
@@ -118,8 +123,8 @@ export function Button(props: ButtonProps = {}, children?: Content) {
   return html`<button
     class=${classes()}
     type=${props.type ?? 'button'}
-    ?disabled=${disabled()}
-    aria-disabled=${loading() && !disabled() ? 'true' : null}
+    ?disabled=${disabled() && !props.focusableWhenDisabled}
+    aria-disabled=${(loading() && !disabled()) || (disabled() && props.focusableWhenDisabled) ? 'true' : null}
     aria-busy=${loading() ? 'true' : null}
     aria-label=${read(props.label) ?? null}
     aria-haspopup=${props.haspopup ?? null}

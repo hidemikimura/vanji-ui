@@ -24,7 +24,7 @@ const LANGS = ['html', 'css', 'ts', 'bash', 'json'];
 const THEMES = { light: 'github-light-high-contrast', dark: 'github-dark-high-contrast' };
 const GENERATED = ['index.html', 'guide', 'components', 'frames'];
 /** 部品のページの、サイドバーでのまとまりの順 */
-export const CATEGORIES = ['枠組み', '表示', '入力', 'オーバーレイ'];
+export const CATEGORIES = ['枠組み', '表示', '入力', 'オーバーレイ', '業務機能'];
 const GITHUB = 'https://github.com/hidemikimura/vanji-ui';
 /** 選んだライト・ダークを、描く前に戻す（一瞬、別の色で描かれないように。src/main.ts と同じキー） */
 const SCHEME_SCRIPT = `<script>try{var s=localStorage.getItem('vj-docs-scheme');if(s)document.documentElement.dataset.vjScheme=s}catch(e){}</script>`;

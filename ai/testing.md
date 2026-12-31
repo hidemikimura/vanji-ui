@@ -1,6 +1,6 @@
 # 操作テストの手本
 
-Playwright の例です。vanji-ui のリポジトリで、管理画面の見本（`references/admin/`）に対して実行しているテスト（`e2e/members.spec.ts`）から取り出しています。専用のヘルパーのパッケージはありません。部品は本物の `<input>`・`<select>`・`<table>`・`<dialog>` と ARIA の役割でできているので、Playwright の標準のロケーターで操作できます。
+Playwright の例です。vanji-ui のリポジトリで、管理画面の見本（`references/admin/` と `references/recruiting/`）に対して実行しているテスト（`e2e/`）から取り出しています。専用のヘルパーのパッケージはありません。部品は本物の `<input>`・`<select>`・`<table>`・`<dialog>` と ARIA の役割でできているので、Playwright の標準のロケーターで操作できます。
 
 ## 要素の選び方
 
@@ -19,6 +19,10 @@ role と名前で選びます。`vj-` のクラスや DOM の並びには頼り�
 | Table の行の選択 | `getByRole('checkbox', { name: '（rowHeader の値） を選択' })`、全体は `すべての行を選択` |
 | Table の並べ替え | `getByRole('columnheader', { name }).getByRole('button')`、結果は `aria-sort` |
 | Dialog・Drawer | `getByRole('dialog', { name })`、`alert: true` は `getByRole('alertdialog', …)` |
+| 検索条件（FilterBuilder） | `getByRole('group', { name: '条件 1' })` の中の `getByLabel('項目')`・`getByLabel('比べ方')`。値は型に合う役割 |
+| 列の幅 | `getByRole('separator', { name: '名前 の列の幅' })` に `focus()` → `press('ArrowRight')`、結果は `aria-valuenow` |
+| 離脱の確認 | `getByRole('alertdialog', { name: '保存していない変更があります' })` |
+| 権限で押せないボタン | `toBeDisabled()` と `toHaveAccessibleDescription(/理由/)`。`focus()` はできる |
 | 誤りの文言 | `expect(input).toHaveAccessibleDescription(/…/)`（表示だけでなく、結び付きも確かめる） |
 
 `Table` の `disabled` と `Button` の `loading` は `aria-disabled` です。`toBeDisabled()` / `toBeEnabled()` で判定できます。`click()` は使えるようになるまで待ちますが、**`press()` は待ちません。** 先に `toBeEnabled()` を確かめます。
@@ -56,6 +60,40 @@ role と名前で選びます。`vj-` のクラスや DOM の並びには頼り�
 ## テナントの切り替え
 
 ::region tenant-switch
+
+## 業務機能
+
+ここからは `references/recruiting/` に対するテストです。次の短い関数を使います。
+
+::region recruiting-helpers
+
+### 明細行のあるフォームの保存と、開き直し
+
+::region form-save-and-reopen
+
+### 非同期の検証の順序
+
+::region async-check-order
+
+### 検索条件・URL からの復元
+
+::region filter-search
+
+### 検索条件に一致する全件の選択と、除外
+
+::region select-all-matching
+
+### 離脱の確認（画面の移動・戻る・テナントの切り替え）
+
+::region leave-guard
+
+### タブの再読み込み
+
+::region before-unload
+
+### 権限の取得中と、テナントの切り替え
+
+::region access-while-switching
 
 ## モバイル
 

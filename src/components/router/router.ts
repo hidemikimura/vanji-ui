@@ -3,7 +3,7 @@ import { t } from '../../internal/i18n';
 import type { Content } from '../../internal/props';
 import { clearChunkRecovery, isChunkLoadError, recoverFromChunkError } from './chunk-error';
 import { compilePath, matchPath, type CompiledPath, type Params } from './match';
-import { getNavigation, type NavigateEventLike, type NavigationType } from './navigation-types';
+import { getNavigation, type NavigateEventLike, type NavigationResultLike, type NavigationType } from './navigation-types';
 import { restoreAllScroll, restoreContainerScroll, saveScroll } from './scroll';
 
 export type { Params } from './match';
@@ -61,6 +61,12 @@ export interface RouterOptions {
   scrollContainer?: string;
   /** 動的 import の失敗（古くなった画面）で、通常のページ遷移に切り替えて読み直す自動復旧をしない。 */
   noChunkReload?: boolean;
+  /**
+   * アプリの中の移動（リンク・navigate・戻る・進む）の前に呼ぶ。false で取りやめ、true でそのまま移動する。
+   * Promise を返すと、いったん取りやめ、true になったら同じ移動をやり直す（未保存の確認。`@hidemikimura/vanji-ui/guard` の guard.beforeLeave を渡せる）。
+   * setQuery・ページ内リンク・base の外への移動・再読み込みでは呼ばない。ブラウザが取り消しを許さない「戻る」では、呼んでも止められない。
+   */
+  beforeLeave?: (to: { url: URL; navigationType: NavigationType }) => boolean | Promise<boolean>;
   /** ページが表示されたとき。queryOnly は setQuery による変化。 */
   onChange?: (ctx: RouteContext & { route?: AnyRoute; queryOnly: boolean }) => void;
 }
@@ -102,6 +108,8 @@ interface RouterInfo {
   vanjiRouter: true;
   data?: Record<string, unknown>;
   queryOnly?: boolean;
+  /** beforeLeave で許可された移動のやり直し */
+  allowed?: boolean;
 }
 
 interface ResolveOptions {
@@ -127,6 +135,7 @@ export function createRouter(options: RouterOptions): Router {
   const current = signal<RouterState | undefined>(undefined);
   const busy = signal(false);
   let initial: AbortController | undefined = new AbortController();
+  let disposed = false;
 
   const container = () => (options.scrollContainer ? document.querySelector(options.scrollContainer) : null);
   const inBase = (url: URL) => !base || url.pathname === base || url.pathname.startsWith(`${base}/`);
@@ -185,15 +194,37 @@ export function createRouter(options: RouterOptions): Router {
     show({ route, ctx: full, view: () => route.render(full) }, false);
   };
 
+  const run = async (result: NavigationResultLike): Promise<void> => {
+    // 中止（次の遷移が始まった・取りやめた）は失敗ではないので、待つだけにする
+    await Promise.allSettled([result.committed, result.finished]);
+  };
+  /** 取りやめた移動を、確認のあとでやり直す */
+  const replay = (e: NavigateEventLike, info: RouterInfo | undefined) => {
+    if (!navigation) return;
+    const allowed: RouterInfo = { ...info, vanjiRouter: true, allowed: true };
+    if (e.navigationType === 'traverse') return void run(navigation.traverseTo(e.destination.key, { info: allowed }));
+    void run(navigation.navigate(e.destination.url, { history: e.navigationType === 'replace' ? 'replace' : 'push', state: e.destination.getState(), info: allowed }));
+  };
+  const canLeave = (e: NavigateEventLike, url: URL, info: RouterInfo | undefined): boolean => {
+    // 取り消せない移動（続けて押した「戻る」など）は、確認しても止められない
+    if (!options.beforeLeave || !e.cancelable) return true;
+    const answer = options.beforeLeave({ url, navigationType: e.navigationType });
+    if (answer === true) return true;
+    e.preventDefault();
+    if (answer !== false) void answer.then(ok => ok && !disposed && replay(e, info));
+    return false;
+  };
+
   const onNavigate = (event: Event) => {
     const e = event as NavigateEventLike;
     // リロードは本当に読み直す（デプロイ後の読み直しなど）。位置は pagehide で保存し、最初の表示のあとで戻す
     if (!e.canIntercept || e.navigationType === 'reload' || e.hashChange || e.downloadRequest !== null || e.formData) return;
     const url = new URL(e.destination.url);
     if (!inBase(url) || e.sourceElement?.closest?.('[data-router-ignore]')) return;
+    const info = isRouterInfo(e.info) ? e.info : undefined;
+    if (!info?.queryOnly && !info?.allowed && !canLeave(e, url, info)) return;
     initial?.abort();
     initial = undefined;
-    const info = isRouterInfo(e.info) ? e.info : undefined;
     const queryOnly = !!info?.queryOnly;
     const inner = container();
     saveScroll(navigation?.currentEntry?.key, inner);
@@ -217,9 +248,7 @@ export function createRouter(options: RouterOptions): Router {
       return;
     }
     const info: RouterInfo = { vanjiRouter: true, data: opts.data };
-    const result = navigation.navigate(url.href, { history: opts.replace ? 'replace' : 'push', state: opts.state, info });
-    // 中止（次の遷移が始まった）は失敗ではないので、待つだけにする
-    await result.finished.catch(() => undefined);
+    await run(navigation.navigate(url.href, { history: opts.replace ? 'replace' : 'push', state: opts.state, info }));
   };
 
   const setQuery = async (params: Record<string, string | number | null | undefined>, opts: { replace?: boolean } = {}): Promise<void> => {
@@ -233,8 +262,7 @@ export function createRouter(options: RouterOptions): Router {
       return;
     }
     const info: RouterInfo = { vanjiRouter: true, queryOnly: true };
-    const result = navigation.navigate(url.href, { history: opts.replace ? 'replace' : 'push', state: navigation.currentEntry?.getState(), info });
-    await result.finished.catch(() => undefined);
+    await run(navigation.navigate(url.href, { history: opts.replace ? 'replace' : 'push', state: navigation.currentEntry?.getState(), info }));
   };
 
   const href = (name: string, params: Record<string, string | number> = {}): string => {
@@ -262,6 +290,7 @@ export function createRouter(options: RouterOptions): Router {
     setQuery,
     href,
     dispose: () => {
+      disposed = true;
       initial?.abort();
       navigation?.removeEventListener('navigate', onNavigate);
       window.removeEventListener('pagehide', onPageHide);

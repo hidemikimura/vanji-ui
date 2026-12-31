@@ -45,8 +45,8 @@ vanji-ui は、[jimble-ui](https://www.npmjs.com/package/@hidemikimura/jimble-ui
 | `data-jimble-theme`・`data-jimble-density` | `data-vj-theme`・`data-vj-density`。ダークの近道に `data-vj-scheme` |
 | `density.css` を別に読み込む | 余白の段階は `style.css` に入っている |
 | フォーム関連カスタム要素（`<form>` に参加） | 中がネイティブの `<input>`・`<select>`・`<button>` なので、ブラウザがそのまま扱う。値はシグナルから読む（[フォーム](../forms/)） |
-| `jimble-field` の `validate`（非同期の検証） | なし。`error` に `computed` を渡す |
-| 誤りは「触れた後」だけ表示 | `error` に渡したものがそのまま出る。表示の条件はアプリで書く |
+| `jimble-field` の `validate`（非同期の検証） | [Form](../../components/form/) の `checks`。`Field` だけなら `error` に `computed` を渡す |
+| 誤りは「触れた後」だけ表示 | `error` に渡したものがそのまま出る。表示の条件はアプリで書く（[Form](../../components/form/) の `FormField` は、触れた後だけ出す） |
 | `setMessages` | `setLocale` に一部だけを渡す（[言語](../i18n/)） |
 | 独自のリストボックスの Select | ネイティブの `<select>`。絞り込み・複数選択は Combobox |
 | 位置は CSS Anchor Positioning | JavaScript で計算（スクロール・画面の大きさの変化に追従） |

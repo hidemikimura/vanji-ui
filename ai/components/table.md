@@ -6,10 +6,10 @@ examples: [table/selectable, table/disabled, table/states]
 
 | すること | 部品 | 呼び出し側 |
 | --- | --- | --- |
-| 列の定義 | `columns` を最初に 1 回だけ読む | 列を変えるときは、表ごと作り直す |
-| 並べ替え | 見出しのボタンと `aria-sort`、次の並び順（`sort`・`onSort`） | **行を並べ替える**（`sortRows` か、サーバー） |
+| 列の定義 | `columns` を最初に 1 回だけ読む | 利用者が列を変えられるようにするなら、`columnState` に `createColumns`（data-table）の戻り値を渡す |
+| 並べ替え | 見出しのボタンと `aria-sort`、次の並び順（`sort`・`onSort`。複数の列は `sorts`・`onSortsChange`） | **行を並べ替える**（`sortRows` か、サーバー） |
 | ページ送り | しない | `Pagination` を置き、行を切り出す。条件を変えたら 1 ページ目に戻す |
-| 選択 | チェックボックス、Shift での範囲選択、`selected`（キーの配列） | ページ・検索・テナントを変えたときに消すかを決める。「すべて選択」は、`rows` に渡した行だけが対象 |
+| 選択 | チェックボックス、Shift での範囲選択、`selected`（キーの配列） | ページ・検索・テナントを変えたときに消すかを決める。「すべて選択」は、`rows` に渡した行だけが対象。ページをまたぐなら `createSelection`（data-table） |
 | 読み込み中 | `loading` でスピナーと `aria-busy`。**操作は止めない** | 止めるなら `disabled` も渡す |
 | 操作の抑止 | `disabled` で、選択・並べ替え・`onRowClick` を止める。フォーカスは残る | セル内のボタンにも `disabled` を渡す。処理の先頭でも止める |
 | 空・誤り | 行がないとき `empty` | 読み込みの失敗・権限不足は、表の代わりに EmptyState や Alert を出す |

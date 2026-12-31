@@ -2,6 +2,7 @@
 // 名前・型・必須か・説明（JSDoc）を読む。継承したもの（ControlProps など）も含める。
 import { relative, resolve } from 'node:path';
 import ts from 'typescript';
+import { SUBPATHS } from './subpaths.ts';
 
 export interface ApiMember {
   name: string;
@@ -37,8 +38,8 @@ let exportsByName: Map<string, ts.Symbol> | undefined;
 function load(): void {
   if (program) return;
   const entry = resolve(repoRoot, 'src/index.ts');
-  const codeEditor = resolve(repoRoot, 'src/code-editor/index.ts');
-  program = ts.createProgram([entry, codeEditor], {
+  const entries = [entry, ...SUBPATHS.map(name => resolve(repoRoot, `src/${name}/index.ts`))];
+  program = ts.createProgram(entries, {
     target: ts.ScriptTarget.ES2022,
     module: ts.ModuleKind.ESNext,
     moduleResolution: ts.ModuleResolutionKind.Bundler,
@@ -48,10 +49,14 @@ function load(): void {
   });
   checker = program.getTypeChecker();
   exportsByName = new Map();
-  for (const file of [entry, codeEditor]) {
+  for (const file of entries) {
     const source = program.getSourceFile(file);
     const moduleSymbol = source && checker.getSymbolAtLocation(source);
-    for (const symbol of moduleSymbol ? checker.getExportsOfModule(moduleSymbol) : []) exportsByName.set(symbol.getName(), symbol);
+    for (const symbol of moduleSymbol ? checker.getExportsOfModule(moduleSymbol) : []) {
+      // 名前だけで引くので、入口が違っても同じ名前は使わない
+      if (exportsByName.has(symbol.getName())) throw new Error(`${file}: ${symbol.getName()} は、ほかの入口でも公開しています`);
+      exportsByName.set(symbol.getName(), symbol);
+    }
   }
 }
 
@@ -140,7 +145,7 @@ function signatureOf(declaration: ts.Declaration, symbol: ts.Symbol): Pick<ApiEx
   return { kind: 'value', signature: written(`${symbol.getName()}: ${checker!.typeToString(type, undefined, ts.TypeFormatFlags.NoTruncation)}`) };
 }
 
-/** src/index.ts と src/code-editor から公開しているもの（宣言の順ではなく、公開の順） */
+/** src/index.ts と別の入口（SUBPATHS）から公開しているもの（宣言の順ではなく、公開の順） */
 export function apiExports(): ApiExport[] {
   load();
   return [...exportsByName!].map(([name, exported]) => {

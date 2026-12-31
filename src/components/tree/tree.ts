@@ -167,15 +167,15 @@ export function Tree(props: TreeProps) {
   };
 
   /** 項目。nodes が差し替わっても（子の読み込みなど）最新の項目を読むよう、値で引き直す。 */
-  const item = (value: string, level: number, setsize: number, posinset: number): Node => {
+  const item = (value: string, level: number, setsize: () => number, posinset: () => number): Node => {
     const node = () => nodeMap().get(value) ?? { value, label: value };
     return html`<li
       role="treeitem"
       data-value=${node().value}
       tabindex=${tabStop() === node().value ? '0' : '-1'}
       aria-level=${String(level)}
-      aria-setsize=${String(setsize)}
-      aria-posinset=${String(posinset)}
+      aria-setsize=${String(setsize())}
+      aria-posinset=${String(posinset())}
       aria-expanded=${hasChildren(node()) ? String(expanded().has(node().value)) : null}
       aria-selected=${selection === 'single' ? String(single() === node().value) : null}
       aria-checked=${selection === 'multiple' ? String(checkState(node(), checkedSet())) : null}
@@ -196,7 +196,7 @@ export function Tree(props: TreeProps) {
           class=${cx('inline-flex size-5 shrink-0 items-center justify-center rounded text-fg-muted', hasChildren(node()) ? 'hover:bg-surface-sunken' : 'invisible')}
           @click=${(e: MouseEvent) => (e.stopPropagation(), focusNode(node().value), setExpanded(node(), !expanded().has(node().value)))}
         >${renderIcon(chevronRight, cx('size-4 transition-transform motion-reduce:transition-none', expanded().has(node().value) && 'rotate-90'))}</span>${selection === 'multiple' ? checkbox(node()) : null}${props.renderIcon ? html`<span class="inline-flex shrink-0 text-fg-muted">${props.renderIcon(node())}</span>` : null}<span class="min-w-0 flex-1 truncate">${node().label}</span>${props.renderEnd ? html`<span class="shrink-0">${props.renderEnd(node())}</span>` : null}</div>${hasChildren(node()) && expanded().has(node().value)
-        ? html`<ul role="group" class=${cx('m-0 list-none p-0', props.guides && 'relative before:absolute before:inset-y-0 before:border-s before:border-line-divider')} style=${props.guides ? `--_guide: ${(level - 1) * INDENT_REM + 0.875}rem` : null}>${loading().has(node().value) && !node().children?.length ? html`<li role="none" class="py-1.5 text-sm text-fg-muted" style=${`padding-inline-start: ${level * INDENT_REM + 1.75}rem`}>${t('tree.loading')}</li>` : null}${each(node().children ?? [], (child, i) => item(child.value, level + 1, node().children?.length ?? 0, i + 1), { key: 'value' })}</ul>`
+        ? html`<ul role="group" class=${cx('m-0 list-none p-0', props.guides && 'relative before:absolute before:inset-y-0 before:border-s before:border-line-divider')} style=${props.guides ? `--_guide: ${(level - 1) * INDENT_REM + 0.875}rem` : null}>${loading().has(node().value) && !node().children?.length ? html`<li role="none" class="py-1.5 text-sm text-fg-muted" style=${`padding-inline-start: ${level * INDENT_REM + 1.75}rem`}>${t('tree.loading')}</li>` : null}${each(node().children ?? [], (child, i) => item(child.value, level + 1, () => node().children?.length ?? 0, () => i + 1), { key: 'value' })}</ul>`
         : null}</li>` as Node;
   };
 
@@ -219,5 +219,5 @@ export function Tree(props: TreeProps) {
     aria-invalid=${ariaInvalid(props)}
     ref=${(el: HTMLElement) => (root = el)}
     @keydown=${onKeydown}
-  >${each(nodes(), (node, i) => item(node.value, 1, nodes().length, i + 1), { key: 'value' })}${props.name !== undefined || props.required !== undefined ? formPart() : null}</ul>`;
+  >${each(nodes(), (node, i) => item(node.value, 1, () => nodes().length, () => i + 1), { key: 'value' })}${props.name !== undefined || props.required !== undefined ? formPart() : null}</ul>`;
 }

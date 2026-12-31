@@ -42,6 +42,7 @@ export interface NavigationResultLike {
 export interface NavigationLike extends EventTarget {
   readonly currentEntry: NavigationEntryLike | null;
   navigate(url: string, options?: { state?: unknown; info?: unknown; history?: 'auto' | 'push' | 'replace' }): NavigationResultLike;
+  traverseTo(key: string, options?: { info?: unknown }): NavigationResultLike;
 }
 
 /** ブラウザの window.navigation（無い環境では undefined）。 */

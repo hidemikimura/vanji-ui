@@ -105,6 +105,20 @@ router.navigate(router.href('user', { id: 2 }), { replace: true });
 - ブラウザに任せるもの: リロード（本当に読み直す）、ページ内リンク（`#` だけの変化）、ダウンロード（`download`）、フォームの POST 送信、別のオリジン、新しいタブで開くクリック、`base` の外。リンク（またはその外側の要素）に `data-router-ignore` を付けると、それもブラウザに任せます（ファイルや、アプリの外の画面へのリンク）。
 - `router.current()` で、いま表示しているルート・`ctx`・`error` を読めます（シグナルなので、テンプレートの穴の中ではリアクティブ）。表示が変わるたびに `onChange` も呼ばれます。
 
+## 移動の前に確認する（beforeLeave）
+
+`beforeLeave` は、ほかのページへ移る前に呼ばれます。`false`（または `false` になる Promise）を返すと、移動を取りやめます。保存していない変更の確認には、[Leave Guard](../guard/) の `guard.beforeLeave` をそのまま渡します。
+
+```ts
+const guard = createLeaveGuard();
+createRouter({ routes, beforeLeave: guard.beforeLeave });
+```
+
+- 呼ばれるのは、`base` の中のページの移動・`navigate()`・戻る・進むです。`setQuery`・ハッシュだけの変更・再読み込み・ほかのサイトへの移動では呼ばれません（再読み込みとほかのサイトへの移動は、`beforeunload` の仕事です）。
+- 確認を待つとき、`await router.navigate()` は、移動が終わる前（いったん取りやめた時点）に進みます。移動したあとの処理は、`onChange` か、移動した先の画面に書きます。
+- 答えを待つ間、URL も画面も元のままです。待っている間に別の移動が起きると、前の移動は取りやめになります。
+- **ブラウザが取り消しを許さない「戻る」「進む」があります**（利用者の操作がないまま続けて戻るときなど）。そのときは呼ばれずに移動します。
+
 ## 検索文字列だけを差し替える（setQuery）
 
 ```ts

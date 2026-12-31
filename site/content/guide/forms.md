@@ -6,6 +6,8 @@ description: Field と入力部品の組み合わせ方、値・検証・送信�
 
 フォームは、[Field](../../components/field/) で入力部品を包み、値をシグナルで持つのが基本の形です。入力部品はネイティブの `<input>`・`<select>`・`<textarea>` を中に持つふつうの要素なので、`<form>` の送信・Enter での送信・オートフィルは、ブラウザがそのまま扱います。
 
+変更の有無・非同期の検証・サーバーの項目ごとの誤り・明細行が要るフォームには、[Form](../../components/form/)（`createForm`・`FormField`）を使います。このページで自分で書いていることを、まとめて引き受けます。
+
 ::example guide-forms/submit
 
 ## Field で結び付ける
@@ -69,7 +71,7 @@ const nameError = computed(() => show(name().trim() ? '' : '名前を入力し�
 - 項目が多いフォームでは、送信の直後に [Alert](../../components/alert/) で誤りの数を上に出し、最初の誤りの項目へフォーカスを移すと、どこを直せばよいかが伝わります。
 - 誤りの文言は、何をすればよいかを書きます（「メールアドレスの形で入力してください（例: taro@example.com）」）。
 
-非同期の検証（jimble-ui の `validate`）はありません。サーバーに問い合わせる検証は、結果をシグナルに入れて `error` に渡します。
+`Field` だけでは、非同期の検証はできません。サーバーに問い合わせる検証は、[Form](../../components/form/) の `checks` を使います（遅れて届いた古い結果を、使わないようにします）。
 
 ## 送信
 

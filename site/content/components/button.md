@@ -23,6 +23,7 @@ description: 操作の実行・ページの移動に使うボタン
 
 - `type` の既定は **`button`** です（ネイティブの `<button>` は `submit`）。フォームの誤送信を避けるためです。送信ボタンにするときは `type: 'submit'` を渡します。
 - `loading` の間は押せませんが、フォーカスは残ります（読み上げには `aria-busy` と「読み込み中」が伝わります）。
+- 押せない理由を伝えたいときは、`focusableWhenDisabled` を付けます。`disabled` の間もフォーカスでき（`aria-disabled`）、[Tooltip](../tooltip/) が出ます。権限で押せないボタンには、[Access](../access/) の `AccessButton` を使います。
 - `iconOnly` のときは `label`（`aria-label`）を必ず渡します。アイコンだけでは、何のボタンか伝わりません。
 - `disabled` のリンク（`href` あり）は、`href` を外し、`aria-disabled` を付けます。
 

@@ -25,8 +25,8 @@ export { moveCard } from './components/kanban/board';
 export { Progress, type ProgressProps, type ProgressVariant } from './components/progress/progress';
 export { Skeleton, type SkeletonProps } from './components/skeleton/skeleton';
 export { Spinner, type SpinnerProps, type SpinnerSize, type SpinnerVariant } from './components/spinner/spinner';
-export { nextSort, sortRows, type SortDirection, type SortState } from './components/table/sort';
-export { Table, type RowKey, type TableColumn, type TableProps } from './components/table/table';
+export { nextSort, nextSorts, sortRows, type SortDirection, type SortState } from './components/table/sort';
+export { Table, type RowKey, type TableColumn, type TableColumnState, type TableProps } from './components/table/table';
 export { Tag, TagGroup, type TagGroupProps, type TagProps, type TagSize } from './components/tag/tag';
 export { Tree, type TreeNode, type TreeProps, type TreeSelection } from './components/tree/tree';
 // 入力

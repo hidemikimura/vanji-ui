@@ -3,6 +3,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import matter from 'gray-matter';
 import { apiMembers, type ApiExport, type ApiMember } from '../../site/plugins/api.ts';
+import { SUBPATHS } from '../../site/plugins/subpaths.ts';
 import { ALL as THEME_VARS } from '../../theme-lab/src/catalog.ts';
 
 export const root = resolve(import.meta.dirname, '../..');
@@ -10,7 +11,6 @@ const read = (path: string) => readFileSync(join(root, path), 'utf8');
 
 /** 同じページで説明する、別のフォルダーの部品 */
 const EXTRA_DIRS: Readonly<Record<string, readonly string[]>> = { stack: ['src/components/grid/'] };
-const CODE_EDITOR = 'code-editor';
 const CONTROL = 'ControlProps';
 
 export interface ComponentDoc {
@@ -24,7 +24,7 @@ export interface ComponentDoc {
   text: string;
 }
 
-const dirsOf = (id: string) => [id === CODE_EDITOR ? 'src/code-editor/' : `src/components/${id}/`, ...(EXTRA_DIRS[id] ?? [])];
+const dirsOf = (id: string) => [SUBPATHS.includes(id) ? `src/${id}/` : `src/components/${id}/`, ...(EXTRA_DIRS[id] ?? [])];
 export const exportsOf = (id: string, all: readonly ApiExport[]) => all.filter(e => dirsOf(id).some(dir => e.file.startsWith(dir)));
 
 /** `| … |` の表の 1 マス */
@@ -143,7 +143,7 @@ export function componentDoc(id: string, all: readonly ApiExport[]): ComponentDo
   const basic = existsSync(join(root, `site/examples/${id}/basic.ts`)) ? [`${id}/basic`] : [];
   const examples = [...new Set([...basic, ...extra])];
   const vars = cssVariables(id);
-  const from = id === CODE_EDITOR ? '@hidemikimura/vanji-ui/code-editor' : '@hidemikimura/vanji-ui';
+  const from = SUBPATHS.includes(id) ? `@hidemikimura/vanji-ui/${id}` : '@hidemikimura/vanji-ui';
   const sections = [
     `# ${title}\n\n${introOf(page.content) || `${description}。`}`,
     `\`\`\`ts\nimport { ${names.join(', ')} } from '${from}';\n\`\`\``,

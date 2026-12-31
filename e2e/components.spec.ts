@@ -175,3 +175,69 @@ test('Combobox: 変換して絞り込み、選べる', async ({ page }) => {
   await expect(field).toHaveValue(label);
   await expect(field).toHaveAttribute('aria-expanded', 'false');
 });
+
+test('仮想スクロールと、固定した列・幅の変更・複数の列の並べ替え・全選択を組み合わせられる', async ({ page }) => {
+  const view = await example(page, '/components/data-table/', '10,000 行の仮想スクロールと、固定した列・幅の変更・複数の列での並べ替え');
+  const table = view.getByRole('table', { name: 'ログ' });
+  // データの件数と、描いている行の数は別
+  await expect(table).toHaveAttribute('aria-rowcount', '10001');
+  const drawn = () => table.locator('tbody tr[data-key]').count();
+  expect(await drawn()).toBeLessThan(40);
+
+  const header = (name: string) => table.getByRole('columnheader', { name: new RegExp(`^${name}`) });
+  await header('種類').getByRole('button').click();
+  await header('利用者').getByRole('button').focus();
+  await page.keyboard.press('Shift+Enter');
+  await expect(header('種類')).toHaveAttribute('aria-sort', 'ascending');
+  await expect(header('利用者')).toContainText('並べ替え 2 番目、昇順');
+
+  // 並べ替えたあとにスクロールしても、固定した列と見出しは動かない
+  const scroller = table.locator('xpath=..');
+  const [box, first, last] = await Promise.all([scroller.boundingBox(), header('番号').boundingBox(), header('時間').boundingBox()]);
+  await scroller.evaluate(el => el.scrollTo(150, 200_000));
+  await expect.poll(async () => Number(await table.locator('tbody tr[data-key]').first().getAttribute('aria-rowindex'))).toBeGreaterThan(4000);
+  expect(await drawn()).toBeLessThan(40);
+  expect((await header('番号').boundingBox())!.x).toBeCloseTo(first!.x, 0);
+  expect((await header('番号').boundingBox())!.y).toBeCloseTo(box!.y, 0);
+  expect((await header('時間').boundingBox())!.x).toBeCloseTo(last!.x, 0);
+
+  const handle = table.getByRole('separator', { name: '番号 の列の幅' });
+  await handle.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(handle).toHaveAttribute('aria-valuenow', '112');
+  await page.keyboard.press('Enter');
+  await expect(handle).toHaveAttribute('aria-valuenow', '96');
+
+  await table.getByRole('checkbox', { name: 'すべての行を選択' }).press('Space');
+  await expect(view.getByText('10000 件を選択中')).toBeVisible();
+  await table.locator('tbody tr[data-key]').nth(5).getByRole('checkbox').press('Space');
+  await expect(view.getByText('9999 件を選択中')).toBeVisible();
+});
+
+test('Drawer の中の編集を、閉じる前とテナントの切り替えの前に確認する', async ({ page }) => {
+  const view = await example(page, '/components/guard/', 'Drawer を閉じる・別の操作へ移る前の確認');
+  await view.getByRole('button', { name: '編集する' }).click();
+  const drawer = page.getByRole('dialog', { name: 'メンバーの編集' });
+  await drawer.getByLabel('名前').fill('変更');
+  await page.keyboard.press('Escape');
+  const confirm = page.getByRole('alertdialog', { name: '保存していない変更があります' });
+  await confirm.getByRole('button', { name: '編集を続ける' }).click();
+  await expect(drawer.getByLabel('名前')).toHaveValue('変更');
+  await drawer.getByRole('button', { name: 'テナントを切り替える' }).click();
+  await confirm.getByRole('button', { name: '保存せずに移動' }).click();
+  await expect(drawer).toBeHidden();
+  await expect(view.getByText('テナント: 港北システム')).toBeVisible();
+});
+
+test('明細行を並べ替え・削除しても、入力とフォーカスが同じ行に残る', async ({ page }) => {
+  const view = await example(page, '/components/form/', '明細行・項目どうしの検証・非同期の検証');
+  const row = (n: number) => view.getByRole('group', { name: `${n} 行目` });
+  await row(2).getByLabel('商品コード').fill('Z-9');
+  await expect(row(2).getByLabel('商品コード')).toHaveAccessibleDescription('');
+  await row(2).getByLabel('商品コード').blur();
+  await expect(row(2).getByLabel('商品コード')).toHaveAccessibleDescription(/この商品コードはありません/);
+  await row(2).getByRole('button', { name: '2 行目を上へ' }).click();
+  await expect(row(1).getByLabel('商品コード')).toHaveValue('Z-9');
+  await expect(row(1).getByLabel('商品コード')).toHaveAccessibleDescription(/この商品コードはありません/);
+  await expect(row(2).getByLabel('商品コード')).toHaveAccessibleDescription('');
+});

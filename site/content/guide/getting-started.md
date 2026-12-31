@@ -45,6 +45,8 @@ mount(App, document.getElementById('app')!);
 
 アイコンは `@hidemikimura/vanji-ui/icons` から、使うものだけを読み込みます（[Icon](../../components/icon/)）。コードエディタは CodeMirror を使うので、`@hidemikimura/vanji-ui/code-editor` という別の入口です。
 
+フォームの状態管理・検索条件・表の拡張・離脱の確認・権限の表示も、`@hidemikimura/vanji-ui/form` のような別の入口です（[業務機能の見本](../business/)）。使わないアプリの JS は増えません。
+
 ## 部品の書き方の決まり
 
 - **部品は関数です。** 第 1 引数が props、第 2 引数が中身（文字・ノード・配列）です。中身のない部品は props だけです。

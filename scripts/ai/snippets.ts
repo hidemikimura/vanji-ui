@@ -29,11 +29,11 @@ function withImports(code: string, exportsOf: Readonly<Record<string, readonly s
 
 const VANJI = ['signal', 'computed', 'effect', 'batch', 'untrack', 'onCleanup', 'onMount', 'html', 'each', 'when', 'mount'];
 
-export function checkSnippets(snippets: readonly Snippet[], uiExports: readonly string[]): string[] {
+export function checkSnippets(snippets: readonly Snippet[], uiExports: Readonly<Record<string, readonly string[]>>): string[] {
   const config = ts.readConfigFile(resolve(root, 'site/tsconfig.json'), ts.sys.readFile);
   const { options: base } = ts.parseJsonConfigFileContent(config.config, ts.sys, resolve(root, 'site'));
   const options: ts.CompilerOptions = { ...base, noUnusedLocals: false, noUnusedParameters: false, verbatimModuleSyntax: false };
-  const sources = new Map(snippets.map((s, i) => [resolve(root, `site/__snippet-${i}.ts`), { snippet: s, text: withImports(s.code, { '@hidemikimura/vanji': VANJI, '@hidemikimura/vanji-ui': uiExports }) }]));
+  const sources = new Map(snippets.map((s, i) => [resolve(root, `site/__snippet-${i}.ts`), { snippet: s, text: withImports(s.code, { '@hidemikimura/vanji': VANJI, ...uiExports }) }]));
   const host = ts.createCompilerHost(options);
   const { getSourceFile, fileExists, readFile } = host;
   host.getSourceFile = (name, version, ...rest) => (sources.has(name) ? ts.createSourceFile(name, sources.get(name)!.text, version) : getSourceFile.call(host, name, version, ...rest));

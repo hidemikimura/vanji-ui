@@ -7,7 +7,7 @@
 1. `node_modules/@hidemikimura/vanji/llms.txt` … `html`・`signal`・`each`・`when` の規則。このファイルでは繰り返しません。
 2. このファイル … すべての部品に共通の決まり。
 3. `node_modules/@hidemikimura/vanji-ui/llms/<部品>.md` … **使う部品の分を、書く前に読みます。** props・型・よくある誤り・例があります。
-4. 一覧・検索・編集のある画面を作るとき … `node_modules/@hidemikimura/vanji-ui/skills/vanji-ui/references/admin/`（動く見本のソース）。
+4. 一覧・検索・編集のある画面を作るとき … `node_modules/@hidemikimura/vanji-ui/skills/vanji-ui/references/admin/`（動く見本のソース）。条件ビルダー・列の設定・全件の選択・明細行・離脱の確認・権限が要るときは `references/recruiting/`。
 5. テストを書くとき … `node_modules/@hidemikimura/vanji-ui/skills/vanji-ui/references/testing.md`。
 
 ## 準備
@@ -35,7 +35,7 @@ mount(App, document.getElementById('app')!);
 ```
 
 - 部品は、DOM を返す関数です。`部品(props, 中身)` の形で、テンプレートの穴の中で 1 回だけ呼びます。JSX・カスタム要素・`children` はありません。
-- 部品は `@hidemikimura/vanji-ui`、アイコンは `@hidemikimura/vanji-ui/icons`、CodeEditor だけは `@hidemikimura/vanji-ui/code-editor` から読み込みます。
+- 部品は `@hidemikimura/vanji-ui`、アイコンは `@hidemikimura/vanji-ui/icons`、CodeEditor は `@hidemikimura/vanji-ui/code-editor` から読み込みます。業務機能（下の表）も、機能ごとに別の入口です。**本体（`@hidemikimura/vanji-ui`）からは読み込めません。**
 - `style.css` に入っているのは、部品が使うクラスだけです。**画面のレイアウトに Tailwind のクラスを書いても効きません。** `Stack`・`Grid` と、`--vj-*` の変数を使った自分の CSS で書きます。
 
 ## 値の渡し方
@@ -92,6 +92,21 @@ Input({ value: () => form().name, onInput: name => form.update(f => ({ ...f, nam
 | ページ送りを止める | `Pagination({ disabled })` | |
 | 二重送信を防ぐ | 処理の先頭の `if (saving()) return;` | 画面の抑止だけに頼らない |
 
+## 業務機能（自分で書く前に、これを使う）
+
+| したいこと | 入口 | 使うもの |
+| --- | --- | --- |
+| 変更の有無・検証・非同期の検証・サーバーの項目ごとの誤り・明細行・保存の競合 | `@hidemikimura/vanji-ui/form` | `createForm`・`FormField` |
+| AND / OR の検索条件・保存・URL への変換 | `…/filter` | `createFilter`・`FilterBuilder` |
+| 列の表示・順序・幅・固定、ページをまたぐ選択、全件の選択 | `…/data-table` | `createColumns`・`createSelection`・`createTableQuery`（表は本体の `Table`） |
+| 保存していない変更の確認 | `…/guard` | `createLeaveGuard`・`LeaveDialog` |
+| 権限に応じた表示と、できない理由 | `…/access` | `createAccess`・`AccessButton`・`AccessGate` |
+
+- 状態を作る関数（`create…`）は、**部品の関数の中で 1 回だけ**呼びます。穴の中や、イベントの中では呼びません。部品が消えると、通信や登録も片付きます。
+- 検索・一括操作・権限は、**画面の値を信用せず、サーバーが決め直します。** 各ページの「サーバーの責任」を実装するか、無ければ報告に書きます。
+- 文言は `formText`・`filterText`・`tableText`・`guardText`・`accessText` の `.override({ … })` で変えます。`setLocale(en)` にも追従します。
+- 2〜3 項目の検索や、1〜2 項目のフォームには使いません。Select・Input・Field とシグナルで足ります。
+
 ## React・jimble-ui から推測しやすい誤り
 
 | 誤り | 正しい書き方 |
@@ -120,7 +135,7 @@ Input({ value: () => form().name, onInput: name => form.update(f => ({ ...f, nam
 - 編集中の値は、一覧とは別のシグナルに持ちます。保存に失敗しても消しません。
 - テナントを切り替えたら、行・選択・条件・詳細・入力を同時に消します。これは画面の片付けで、**テナントの分離と認可は、サーバーが要求ごとに行います。**
 
-すべて `skills/vanji-ui/references/admin/members-store.ts` に、動くコードがあります。
+`skills/vanji-ui/references/admin/members-store.ts` に、すべてを自分で書いた例があります。業務機能と vanji の `resource` を使うと、大部分を引き受けます（`references/recruiting/`）。
 
 ## 入力部品に共通の props
 

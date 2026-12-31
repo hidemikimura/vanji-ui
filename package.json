@@ -32,6 +32,26 @@
       "types": "./dist/types/code-editor/index.d.ts",
       "default": "./dist/code-editor/index.js"
     },
+    "./form": {
+      "types": "./dist/types/form/index.d.ts",
+      "default": "./dist/form/index.js"
+    },
+    "./filter": {
+      "types": "./dist/types/filter/index.d.ts",
+      "default": "./dist/filter/index.js"
+    },
+    "./data-table": {
+      "types": "./dist/types/data-table/index.d.ts",
+      "default": "./dist/data-table/index.js"
+    },
+    "./guard": {
+      "types": "./dist/types/guard/index.d.ts",
+      "default": "./dist/guard/index.js"
+    },
+    "./access": {
+      "types": "./dist/types/access/index.d.ts",
+      "default": "./dist/access/index.js"
+    },
     "./style.css": "./dist/vanji-ui.css",
     "./package.json": "./package.json",
     "./tokens.css": "./dist/tokens.css",
@@ -94,7 +114,7 @@
     "@codemirror/language": "^6.0.0",
     "@codemirror/state": "^6.0.0",
     "@codemirror/view": "^6.0.0",
-    "@hidemikimura/vanji": ">=0.1.0 <0.2.0"
+    "@hidemikimura/vanji": ">=0.2.1 <0.3.0"
   },
   "devDependencies": {
     "@codemirror/autocomplete": "^6.20.4",
@@ -104,7 +124,7 @@
     "@codemirror/language": "^6.13.1",
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.2",
-    "@hidemikimura/vanji": "^0.1.0",
+    "@hidemikimura/vanji": "^0.2.1",
     "@playwright/test": "^1.66.0",
     "@tailwindcss/cli": "^4.3.5",
     "@tailwindcss/vite": "^4.3.5",

@@ -18,17 +18,17 @@ Table({
 - 表には `label` で名前を付けます。
 
 ```ts
-import { nextSort, sortRows, Table } from '@hidemikimura/vanji-ui';
+import { nextSort, nextSorts, sortRows, Table } from '@hidemikimura/vanji-ui';
 ```
 
 ## 責任の範囲
 
 | すること | 部品 | 呼び出し側 |
 | --- | --- | --- |
-| 列の定義 | `columns` を最初に 1 回だけ読む | 列を変えるときは、表ごと作り直す |
-| 並べ替え | 見出しのボタンと `aria-sort`、次の並び順（`sort`・`onSort`） | **行を並べ替える**（`sortRows` か、サーバー） |
+| 列の定義 | `columns` を最初に 1 回だけ読む | 利用者が列を変えられるようにするなら、`columnState` に `createColumns`（data-table）の戻り値を渡す |
+| 並べ替え | 見出しのボタンと `aria-sort`、次の並び順（`sort`・`onSort`。複数の列は `sorts`・`onSortsChange`） | **行を並べ替える**（`sortRows` か、サーバー） |
 | ページ送り | しない | `Pagination` を置き、行を切り出す。条件を変えたら 1 ページ目に戻す |
-| 選択 | チェックボックス、Shift での範囲選択、`selected`（キーの配列） | ページ・検索・テナントを変えたときに消すかを決める。「すべて選択」は、`rows` に渡した行だけが対象 |
+| 選択 | チェックボックス、Shift での範囲選択、`selected`（キーの配列） | ページ・検索・テナントを変えたときに消すかを決める。「すべて選択」は、`rows` に渡した行だけが対象。ページをまたぐなら `createSelection`（data-table） |
 | 読み込み中 | `loading` でスピナーと `aria-busy`。**操作は止めない** | 止めるなら `disabled` も渡す |
 | 操作の抑止 | `disabled` で、選択・並べ替え・`onRowClick` を止める。フォーカスは残る | セル内のボタンにも `disabled` を渡す。処理の先頭でも止める |
 | 空・誤り | 行がないとき `empty` | 読み込みの失敗・権限不足は、表の代わりに EmptyState や Alert を出す |
@@ -279,7 +279,8 @@ export default () => {
 
 ```ts
 nextSort(current: SortState | null | undefined, key: string): SortState // 見出しを押したときの次の並び順（同じ列なら昇順 ⇄ 降順、別の列なら昇順から）。
-sortRows<T>(rows: readonly T[], sort: SortState | null | undefined, value: (row: T, key: string) => unknown = (row, key) => (row as Record<string, unknown>)[key]): T[] // 行を並べ替えた新しい配列を返す（元の配列は変えない）。空の値は常に最後。 `const sorted = computed(() => sortRows(rows(), sort()))`
+nextSorts(current: readonly SortState[], key: string, additive: boolean, max?: number): readonly SortState[] // 見出しを押したときの次の並び順（複数の列）。additive（Shift を押している）なら、ほかの列を残して足す。 足した列をもう一度 Shift + 押すと、昇順 → 降順 → 外す。先頭の列が優先。
+sortRows<T>(rows: readonly T[], sort: SortState | readonly SortState[] | null | undefined, value: (row: T, key: string) => unknown = (row, key) => (row as Record<string, unknown>)[key]): T[] // 行を並べ替えた新しい配列を返す（元の配列は変えない）。空の値は常に最後。 並び順の配列を渡すと、先頭の列から順に比べる。 `const sorted = computed(() => sortRows(rows(), sort()))`
 Table<T>(props: TableProps<T>): Renderable // データの表。行の配列と列の定義から作る。
 ```
 
@@ -302,12 +303,23 @@ Table<T>(props: TableProps<T>): Renderable // データの表。行の配列と�
 | `width` | `string` | 列の幅（'8rem' など）。 |
 | `rowHeader` | `boolean` | 行の名前として読み上げる列（選択のチェックボックスのラベルに使う）。 |
 
+### TableColumnState
+
+| 名前 | 型 | 説明 |
+| --- | --- | --- |
+| `visible` | `() => readonly TableColumn<T>[]` | **必須** 表示する列（表示する順）。 |
+| `tableWidth` | `(selectable: boolean) => string` | **必須** 表全体の幅。 |
+| `colWidth` | `(key: string) => string \| undefined` | **必須** 列の幅（残りの幅を受け持つ列は undefined）。 |
+| `pinStyle` | `(key: string \| null, selectable: boolean) => string \| null` | **必須** 固定した列のセルのスタイル。固定していなければ null。key が null なら選択の列。 |
+| `resizer` | `(key: string, locked: () => boolean) => Content` | **必須** 見出しに足す、幅を変えるつまみ。 |
+
 ### TableProps
 
 | 名前 | 型 | 読む時 | 説明 |
 | --- | --- | --- | --- |
 | `columns` | `readonly TableColumn<T>[]` | 作成時 | **必須** 列の定義（最初の 1 回だけ読む）。 |
 | `rows` | `MaybeReactive<readonly T[]>` | 追従 | **必須** 行のデータ。シグナルを渡すと、変わった行だけを描き直す。 |
+| `columnState` | `TableColumnState<T>` | 作成時 | 列の表示・順序・幅・固定の状態（`@hidemikimura/vanji-ui/data-table` の createColumns の戻り値）。 渡すと、列の並びはこの状態に従い、幅は状態の値で固定になる。columns には、createColumns に渡したものと同じ定義を渡す。 |
 | `rowKey` | `(keyof T & string) \| ((row: T) => RowKey)` | 関数 | 行を区別するプロパティ名か関数（既定 'id'）。 |
 | `label` | `string` | 作成時 | 表の名前（aria-label）。 |
 | `striped` | `boolean` | 作成時 | 1 行おきに背景の色を付ける。 |
@@ -317,6 +329,8 @@ Table<T>(props: TableProps<T>): Renderable // データの表。行の配列と�
 | `empty` | `Content` | 中身 | 行がないときの表示（既定「データがありません」）。 |
 | `sort` | `MaybeReactive<SortState \| null>` | 双方向 | 並び順。書き込めるシグナルを渡すと、見出しを押したときに書き換わる（固定値・省略は最初の並び順）。並べ替え自体は sortRows で行う。 |
 | `onSort` | `(sort: SortState) => void` | コールバック | 見出しを押したとき（次の並び順）。 |
+| `sorts` | `MaybeReactive<readonly SortState[]>` | 双方向 | 複数の列の並び順（先頭が優先）。渡すと sort の代わりに使う。見出しを押すとその列だけ、Shift + 押すと列を足す・向きを変える・外す。 書き込めるシグナルを渡すと双方向。 |
+| `onSortsChange` | `(sorts: readonly SortState[]) => void` | コールバック | 複数の列の並び順が変わったとき。 |
 | `selectable` | `boolean` | 作成時 | 行を選べるようにする（先頭にチェックボックスの列）。 |
 | `selected` | `MaybeReactive<readonly RowKey[]>` | 双方向 | 選んでいる行のキー。書き込めるシグナルを渡すと双方向（固定値・省略は最初の選択）。 |
 | `onSelectionChange` | `(keys: RowKey[]) => void` | コールバック | 選択が変わったとき（選んでいる行のキー）。 |
@@ -346,6 +360,18 @@ Table({ columns, rows, sort });
 
 サーバーで並べ替えるときは、`onSort` で問い合わせて、結果を `rows` のシグナルに入れます。
 
+### 複数の列で並べ替える
+
+`sort` の代わりに、配列のシグナルを `sorts` に渡します（先頭が優先）。見出しを押すとその列だけになり、**Shift を押しながら押すと、列を足す → 向きを変える → 外す**になります。`sortRows` は配列も受け取ります。
+
+```ts
+const sorts = signal<readonly SortState[]>([]);
+const rows = computed(() => sortRows(orders, sorts()));
+Table({ columns, rows, sorts });
+```
+
+タッチの画面では Shift を押せないので、[Data Table](./data-table.md) の `SortSettings` も置きます。
+
 ## 行の選択
 
 `selectable: true` で、行頭にチェックボックスの列が出ます。選んでいる行のキーは `selected` に入ります（書き込めるシグナルを渡すと双方向。`onSelectionChange` でも受け取れます）。
@@ -355,7 +381,7 @@ Table({ columns, rows, sort });
 - 各行のチェックボックスの名前は「(行見出しの列の値) を選択」です。`rowHeader: true` の列（なければ最初の列）の値を使います。
 - 選んでいる行は、背景の色が変わります。
 
-「すべての行を選択」が対象にするのは、`rows` に渡した行だけです。付けると選択はその行だけに置き換わり、外すと空になります。ページを分けているときは、ページや条件を変えるたびに `selected` を空にするのが安全です。
+「すべての行を選択」が対象にするのは、`rows` に渡した行だけです。付けると選択はその行だけに置き換わり、外すと空になります。ページを分けているときは、ページや条件を変えるたびに `selected` を空にするのが安全です。ページをまたいで選ぶときや、検索条件に一致する全件を選ぶときは、[Data Table](./data-table.md) の `createSelection` を使います。
 
 ## 操作を止める
 
@@ -380,7 +406,7 @@ Table({ columns, rows, sort });
 
 ## 注意
 
-- `columns` は最初の 1 回だけ読みます。列を出し分けるときは、表ごと作り直します。
+- `columns` は最初の 1 回だけ読みます。利用者が列の表示・順序・幅・固定を変えられるようにするには、[Data Table](./data-table.md) の `createColumns` を `columnState` に渡します。
 - `stickyHeader` は、`maxHeight` で表の高さを決めたときに、見出しを上に残します。
 - `loading` の間は、表の上にスピナーを重ね、`aria-busy` を付けます。**操作は止めません**（止めるのは `disabled`）。行がないとき（読み込み中でないとき）は `empty`（既定「データがありません」）を出します。
 - `onRowClick` を渡すと、行を押したときに呼ばれます（選択のチェックボックスを押したときは呼ばれません）。キーボードでは届かないので、詳細へのリンクやボタンもセルに置きます。

@@ -7,7 +7,7 @@
 1. `node_modules/@hidemikimura/vanji/llms.txt` … `html`・`signal`・`each`・`when` の規則。このファイルでは繰り返しません。
 2. このファイル … すべての部品に共通の決まり。
 3. `node_modules/@hidemikimura/vanji-ui/llms/<部品>.md` … **使う部品の分を、書く前に読みます。** props・型・よくある誤り・例があります。
-4. 一覧・検索・編集のある画面を作るとき … `node_modules/@hidemikimura/vanji-ui/skills/vanji-ui/references/admin/`（動く見本のソース）。
+4. 一覧・検索・編集のある画面を作るとき … `node_modules/@hidemikimura/vanji-ui/skills/vanji-ui/references/admin/`（動く見本のソース）。条件ビルダー・列の設定・全件の選択・明細行・離脱の確認・権限が要るときは `references/recruiting/`。
 5. テストを書くとき … `node_modules/@hidemikimura/vanji-ui/skills/vanji-ui/references/testing.md`。
 
 ## 準備
@@ -37,7 +37,7 @@ mount(App, document.getElementById('app')!);
 ```
 
 - 部品は、DOM を返す関数です。`部品(props, 中身)` の形で、テンプレートの穴の中で 1 回だけ呼びます。JSX・カスタム要素・`children` はありません。
-- 部品は `@hidemikimura/vanji-ui`、アイコンは `@hidemikimura/vanji-ui/icons`、CodeEditor だけは `@hidemikimura/vanji-ui/code-editor` から読み込みます。
+- 部品は `@hidemikimura/vanji-ui`、アイコンは `@hidemikimura/vanji-ui/icons`、CodeEditor は `@hidemikimura/vanji-ui/code-editor` から読み込みます。業務機能（下の表）も、機能ごとに別の入口です。**本体（`@hidemikimura/vanji-ui`）からは読み込めません。**
 - `style.css` に入っているのは、部品が使うクラスだけです。**画面のレイアウトに Tailwind のクラスを書いても効きません。** `Stack`・`Grid` と、`--vj-*` の変数を使った自分の CSS で書きます。
 
 ## 値の渡し方
@@ -96,6 +96,21 @@ Input({ value: () => form().name, onInput: name => form.update(f => ({ ...f, nam
 | ページ送りを止める | `Pagination({ disabled })` | |
 | 二重送信を防ぐ | 処理の先頭の `if (saving()) return;` | 画面の抑止だけに頼らない |
 
+## 業務機能（自分で書く前に、これを使う）
+
+| したいこと | 入口 | 使うもの |
+| --- | --- | --- |
+| 変更の有無・検証・非同期の検証・サーバーの項目ごとの誤り・明細行・保存の競合 | `@hidemikimura/vanji-ui/form` | `createForm`・`FormField` |
+| AND / OR の検索条件・保存・URL への変換 | `…/filter` | `createFilter`・`FilterBuilder` |
+| 列の表示・順序・幅・固定、ページをまたぐ選択、全件の選択 | `…/data-table` | `createColumns`・`createSelection`・`createTableQuery`（表は本体の `Table`） |
+| 保存していない変更の確認 | `…/guard` | `createLeaveGuard`・`LeaveDialog` |
+| 権限に応じた表示と、できない理由 | `…/access` | `createAccess`・`AccessButton`・`AccessGate` |
+
+- 状態を作る関数（`create…`）は、**部品の関数の中で 1 回だけ**呼びます。穴の中や、イベントの中では呼びません。部品が消えると、通信や登録も片付きます。
+- 検索・一括操作・権限は、**画面の値を信用せず、サーバーが決め直します。** 各ページの「サーバーの責任」を実装するか、無ければ報告に書きます。
+- 文言は `formText`・`filterText`・`tableText`・`guardText`・`accessText` の `.override({ … })` で変えます。`setLocale(en)` にも追従します。
+- 2〜3 項目の検索や、1〜2 項目のフォームには使いません。Select・Input・Field とシグナルで足ります。
+
 ## React・jimble-ui から推測しやすい誤り
 
 | 誤り | 正しい書き方 |
@@ -124,7 +139,7 @@ Input({ value: () => form().name, onInput: name => form.update(f => ({ ...f, nam
 - 編集中の値は、一覧とは別のシグナルに持ちます。保存に失敗しても消しません。
 - テナントを切り替えたら、行・選択・条件・詳細・入力を同時に消します。これは画面の片付けで、**テナントの分離と認可は、サーバーが要求ごとに行います。**
 
-すべて `skills/vanji-ui/references/admin/members-store.ts` に、動くコードがあります。
+`skills/vanji-ui/references/admin/members-store.ts` に、すべてを自分で書いた例があります。業務機能と vanji の `resource` を使うと、大部分を引き受けます（`references/recruiting/`）。
 
 ## 入力部品に共通の props
 
@@ -168,7 +183,7 @@ Input({ value: () => form().name, onInput: name => form.update(f => ({ ...f, nam
 - [Skeleton](llms/skeleton.md): 読み込み中に、あとから出る内容と同じ形の仮の面を出す
 - [EmptyState](llms/empty-state.md): 表示するものがないことを伝え、次の一歩を示す
 - [Icon](llms/icon.md): アイコン（定義を読み込んで渡すか、登録した名前で選ぶ）
-- [nextSort・sortRows・Table](llms/table.md): 列の定義と行のデータから作る表（並べ替え・行の選択・仮想スクロール）
+- [nextSort・nextSorts・sortRows・Table](llms/table.md): 列の定義と行のデータから作る表（並べ替え・行の選択・仮想スクロール）
 - [DescriptionList](llms/description-list.md): 項目名と値の一覧（詳細画面など）
 - [Tree](llms/tree.md): 開閉できる階層の一覧（カテゴリ・部署・フォルダ）
 - [Kanban・moveCard](llms/kanban.md): カンバンボード（列の間でカードを動かす）
@@ -199,6 +214,14 @@ Input({ value: () => form().name, onInput: name => form.update(f => ({ ...f, nam
 - [Tooltip](llms/tooltip.md): マウスを重ねる・フォーカスしたときに出す、短い補足の説明
 - [toast](llms/toast.md): 画面の隅に出す、一時的な通知
 - [CommandPalette・matchesHotkey・rankCommands](llms/command-palette.md): ページや操作を名前で探して実行する、モーダルの検索窓
+
+### 業務機能
+
+- [createForm・focusInvalid・FormSubmitError・FormField・formText](llms/form.md): 変更・検証・サーバーの誤り・保存・明細行を持つ、フォームの状態（createForm・FormField）
+- [EMPTY_FILTER・FILTER_VERSION・isEmptyFilter・operatorsOf・decodeFilter・encodeFilter・parseFilter・periodRange・resolveFilter・todayIn・describeFilter・createFilter・FilterBuilder・createSavedFilters・SavedFilterBar・filterText](llms/filter.md): AND / OR のグループで検索条件を組み立て、検証・保存・復元・URL への変換をする（createFilter・FilterBuilder）
+- [createColumns・ColumnSettings・SortSettings・createTableQuery・createSelection・SelectionBar・tableText](llms/data-table.md): Table に、列の設定・複数の列の並べ替え・サーバー側の検索・ページをまたぐ選択を足す（createColumns・createSelection など）
+- [createLeaveGuard・LeaveDialog・guardText](llms/guard.md): 保存していない変更があるとき、画面の移動・Dialog を閉じる・タブを閉じる・テナントの切り替えの前に確認する（createLeaveGuard・LeaveDialog）
+- [createAccess・AccessButton・AccessGate・accessText](llms/access.md): 権限や設定の判定結果を、表示・非表示・操作不可・理由にそろえる（createAccess・AccessButton・AccessGate）
 
 ## そのほかの公開しているもの
 

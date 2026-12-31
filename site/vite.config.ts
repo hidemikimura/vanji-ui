@@ -3,6 +3,7 @@ import tailwindcss from '@tailwindcss/vite';
 import vanji from '@hidemikimura/vanji/vite';
 import { defineConfig, type Plugin } from 'vite';
 import { resetApi } from './plugins/api.ts';
+import { SUBPATHS } from './plugins/subpaths.ts';
 import { generatePages } from './plugins/pages.ts';
 
 const repo = resolve(import.meta.dirname, '..');
@@ -41,7 +42,7 @@ export default defineConfig(async () => {
     resolve: {
       alias: [
         { find: '@hidemikimura/vanji-ui/icons', replacement: resolve(repo, 'src/icons/index.ts') },
-        { find: '@hidemikimura/vanji-ui/code-editor', replacement: resolve(repo, 'src/code-editor/index.ts') },
+        ...SUBPATHS.map(name => ({ find: `@hidemikimura/vanji-ui/${name}`, replacement: resolve(repo, `src/${name}/index.ts`) })),
         { find: /^@hidemikimura\/vanji-ui$/, replacement: resolve(repo, 'src/index.ts') },
       ],
     },

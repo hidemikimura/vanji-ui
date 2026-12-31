@@ -5,15 +5,20 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { apiExports, type ApiExport } from '../site/plugins/api.ts';
+import { FEATURES, SUBPATHS } from '../site/plugins/subpaths.ts';
+import { CATEGORIES } from '../site/plugins/pages.ts';
 import { componentDoc, controlProps, exportsOf, renderSnippets, root, type ComponentDoc } from './ai/component-doc.ts';
 import { checkSnippets, snippetsIn } from './ai/snippets.ts';
 
-const CATEGORIES = ['枠組み', '表示', '入力', 'オーバーレイ'];
 const REFERENCES = 'skills/vanji-ui/references';
-const ADMIN_FILES = ['members.ts', 'members-store.ts', 'members-api.ts', 'members.css'];
+/** 見本の画面を、そのまま Skill の参照にする（フォルダーごと）。 */
+const SAMPLES = ['admin', 'recruiting'];
 const GENERATED_NOTE = '<!-- npm run gen:ai で作ったファイル。直接は書き換えない -->';
+/** 操作の手本を取り出すテスト。#region の名前は、すべてのファイルで重ならないようにする */
+const SPECS = ['e2e/members.spec.ts', 'e2e/recruiting.spec.ts'];
 const read = (path: string) => readFileSync(join(root, path), 'utf8');
-const markdownIn = (dir: string) => readdirSync(join(root, dir)).filter(name => name.endsWith('.md')).sort();
+const filesIn = (dir: string) => (existsSync(join(root, dir)) ? readdirSync(join(root, dir)).sort() : []);
+const markdownIn = (dir: string) => filesIn(dir).filter(name => name.endsWith('.md'));
 
 const componentIndex = (docs: readonly ComponentDoc[]) =>
   CATEGORIES.map(category => {
@@ -29,12 +34,12 @@ const othersList = (exports: readonly ApiExport[]) =>
 /** e2e の「// #region 名前」のかたまりを取り出す（字下げを詰める） */
 function region(source: string, name: string): string {
   const match = new RegExp(`^( *)// #region ${name}\\n([\\s\\S]*?)^ *// #endregion$`, 'm').exec(source);
-  if (!match) throw new Error(`e2e/members.spec.ts に #region ${name} がありません`);
+  if (!match) throw new Error(`e2e に #region ${name} がありません`);
   return match[2]!.replace(new RegExp(`^${match[1]}`, 'gm'), '').trim();
 }
 
 function testingGuide(): string {
-  const spec = read('e2e/members.spec.ts');
+  const spec = SPECS.map(read).join('\n');
   return read('ai/testing.md').replace(/^::region ([\w-]+)$/gm, (_, name: string) => `\`\`\`ts\n${region(spec, name)}\n\`\`\``);
 }
 
@@ -48,16 +53,18 @@ function generate(): { files: Map<string, string>; exports: ApiExport[] } {
     ['llms.txt', llms],
     ...docs.map(d => [`llms/${d.id}.md`, d.text] as const),
     [`${REFERENCES}/testing.md`, `${GENERATED_NOTE}\n\n${testingGuide()}`],
-    ...ADMIN_FILES.map(name => [`${REFERENCES}/admin/${name}`, read(`site/examples/admin/${name}`)] as const),
+    ...SAMPLES.flatMap(dir => filesIn(`site/examples/${dir}`).map(name => [`${REFERENCES}/${dir}/${name}`, read(`site/examples/${dir}/${name}`)] as const)),
   ]);
   return { files, exports };
 }
 
-const listGenerated = () => [...(existsSync(join(root, 'llms')) ? markdownIn('llms').map(n => `llms/${n}`) : []), ...(existsSync(join(root, REFERENCES, 'admin')) ? readdirSync(join(root, REFERENCES, 'admin')).map(n => `${REFERENCES}/admin/${n}`) : [])];
+const listGenerated = () => [...markdownIn('llms').map(n => `llms/${n}`), ...SAMPLES.flatMap(dir => filesIn(`${REFERENCES}/${dir}`).map(n => `${REFERENCES}/${dir}/${n}`))];
 
 function snippetProblems(exports: readonly ApiExport[]): string[] {
   const sources = ['ai/llms.md', ...markdownIn('ai/components').map(n => `ai/components/${n}`), 'skills/vanji-ui/SKILL.md'];
-  const values = exports.filter(e => !e.file.startsWith('src/code-editor/')).map(e => e.name);
+  const entryOf = (e: ApiExport) => SUBPATHS.find(name => e.file.startsWith(`src/${name}/`));
+  const namesOf = (entry: string | undefined) => exports.filter(e => entryOf(e) === entry).map(e => e.name);
+  const values = { '@hidemikimura/vanji-ui': namesOf(undefined), ...Object.fromEntries(FEATURES.map(name => [`@hidemikimura/vanji-ui/${name}`, namesOf(name)])) };
   const orphans = markdownIn('ai/components').filter(n => !existsSync(join(root, 'site/content/components', n))).map(n => `ai/components/${n}: 対応する部品のページがありません`);
   return [...orphans, ...checkSnippets(sources.flatMap(path => snippetsIn(path, read(path))), values)];
 }

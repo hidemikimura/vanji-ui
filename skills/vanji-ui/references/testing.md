@@ -2,7 +2,7 @@
 
 # 操作テストの手本
 
-Playwright の例です。vanji-ui のリポジトリで、管理画面の見本（`references/admin/`）に対して実行しているテスト（`e2e/members.spec.ts`）から取り出しています。専用のヘルパーのパッケージはありません。部品は本物の `<input>`・`<select>`・`<table>`・`<dialog>` と ARIA の役割でできているので、Playwright の標準のロケーターで操作できます。
+Playwright の例です。vanji-ui のリポジトリで、管理画面の見本（`references/admin/` と `references/recruiting/`）に対して実行しているテスト（`e2e/`）から取り出しています。専用のヘルパーのパッケージはありません。部品は本物の `<input>`・`<select>`・`<table>`・`<dialog>` と ARIA の役割でできているので、Playwright の標準のロケーターで操作できます。
 
 ## 要素の選び方
 
@@ -21,6 +21,10 @@ role と名前で選びます。`vj-` のクラスや DOM の並びには頼り�
 | Table の行の選択 | `getByRole('checkbox', { name: '（rowHeader の値） を選択' })`、全体は `すべての行を選択` |
 | Table の並べ替え | `getByRole('columnheader', { name }).getByRole('button')`、結果は `aria-sort` |
 | Dialog・Drawer | `getByRole('dialog', { name })`、`alert: true` は `getByRole('alertdialog', …)` |
+| 検索条件（FilterBuilder） | `getByRole('group', { name: '条件 1' })` の中の `getByLabel('項目')`・`getByLabel('比べ方')`。値は型に合う役割 |
+| 列の幅 | `getByRole('separator', { name: '名前 の列の幅' })` に `focus()` → `press('ArrowRight')`、結果は `aria-valuenow` |
+| 離脱の確認 | `getByRole('alertdialog', { name: '保存していない変更があります' })` |
+| 権限で押せないボタン | `toBeDisabled()` と `toHaveAccessibleDescription(/理由/)`。`focus()` はできる |
 | 誤りの文言 | `expect(input).toHaveAccessibleDescription(/…/)`（表示だけでなく、結び付きも確かめる） |
 
 `Table` の `disabled` と `Button` の `loading` は `aria-disabled` です。`toBeDisabled()` / `toBeEnabled()` で判定できます。`click()` は使えるようになるまで待ちますが、**`press()` は待ちません。** 先に `toBeEnabled()` を確かめます。
@@ -176,6 +180,175 @@ await expect(page.getByText(/名を選択/)).toBeHidden();
 await openMember(page, '佐藤 花子');
 await expect(page.getByLabel('メモ')).toHaveValue('');
 await expect(page.getByRole('textbox', { name: 'メールアドレス', exact: true })).toHaveValue('member2@kohoku.example.com');
+```
+
+## 業務機能
+
+ここからは `references/recruiting/` に対するテストです。次の短い関数を使います。
+
+```ts
+const table = (page: Page) => page.getByRole('table', { name: '応募者' });
+const total = (page: Page, text: string) => page.getByText(text, { exact: true });
+const leaveDialog = (page: Page) => page.getByRole('alertdialog', { name: '保存していない変更があります' });
+const saveButton = (page: Page) => page.getByRole('button', { name: '保存する' });
+
+/** 開いて、最初の一覧が出るまで待つ。 */
+const open = async (page: Page, query = '', count = '137 件') => {
+  await page.goto(PAGE + query);
+  await expect(total(page, count)).toBeVisible();
+};
+const openFirst = async (page: Page) => {
+  await table(page).getByRole('link').first().click();
+  await expect(page.getByLabel('メモ')).toBeVisible();
+};
+```
+
+### 明細行のあるフォームの保存と、開き直し
+
+```ts
+await openFirst(page);
+await page.getByLabel('メモ').pressSequentially('一次面接は良好');
+await page.getByRole('button', { name: '面接を追加' }).click();
+const added = page.getByRole('group', { name: '面接 3' });
+await added.getByLabel('日付', { exact: true }).fill('2026/05/01');
+await added.getByLabel('面接官').pressSequentially('高橋');
+await added.getByLabel('点数').pressSequentially('90');
+// 並べ替えても、入力した値は行と一緒に動く
+await added.getByRole('button', { name: '面接 3 を上へ' }).click();
+await expect(page.getByRole('group', { name: '面接 2' }).getByLabel('面接官')).toHaveValue('高橋');
+await page.getByRole('button', { name: '面接 1 を削除' }).click();
+await saveButton(page).click();
+await expect(page.getByText(/さんを保存しました/)).toBeVisible();
+await expect(saveButton(page)).toBeDisabled();
+
+// 保存した後は、確認なしで移動できる。開き直して、サーバーの値を確かめる
+await page.getByRole('button', { name: /一覧へ戻る/ }).click();
+await openFirst(page);
+await expect(page.getByLabel('メモ')).toHaveValue('一次面接は良好');
+await expect(page.getByRole('group', { name: /^面接 \d$/ })).toHaveCount(2);
+await expect(page.getByRole('group', { name: '面接 1' }).getByLabel('面接官')).toHaveValue('高橋');
+await expect(page.getByRole('group', { name: '面接 2' }).getByLabel('面接官')).toHaveValue('鈴木');
+```
+
+### 非同期の検証の順序
+
+```ts
+// applicant2 の確認だけを遅くする。続けて使える値に直すと、遅れて届く「使われています」は捨てられる
+await open(page, '?slowEmail=applicant2@aoba.example.com');
+await openFirst(page);
+const email = page.getByLabel('メールアドレス');
+await email.fill('applicant2@aoba.example.com');
+await page.waitForTimeout(600); // 遅い確認が始まるまで
+await email.fill('free@example.com');
+await email.blur();
+await page.waitForTimeout(2000); // 遅い応答が届くはずの時間が過ぎるまで
+await expect(email).toHaveAccessibleDescription('');
+await saveButton(page).click();
+await expect(page.getByText(/さんを保存しました/)).toBeVisible();
+```
+
+### 検索条件・URL からの復元
+
+```ts
+const status = await addCondition(page, 'ステータス', '… のどれか');
+await status.getByRole('combobox', { name: '値' }).click();
+await page.getByRole('option', { name: '未対応' }).click();
+await page.getByRole('option', { name: '面接' }).click();
+await page.keyboard.press('Escape');
+const score = await addCondition(page, '評価', '… 以上');
+await search(page);
+// 値が空のままでは検索せず、誤りの欄へ移る
+await expect(score.getByRole('spinbutton')).toBeFocused();
+await expect(score.getByRole('spinbutton')).toHaveAccessibleDescription('値を入れてください');
+await score.getByRole('spinbutton').pressSequentially('60');
+await page.keyboard.press('Enter');
+await expect(total(page, '137 件')).toHaveCount(0);
+const found = await page.getByText(/^\d+ 件$/).first().textContent();
+await page.reload();
+await expect(total(page, found!)).toBeVisible();
+await expect(page.getByRole('spinbutton')).toHaveValue('60');
+```
+
+### 検索条件に一致する全件の選択と、除外
+
+```ts
+await page.getByRole('checkbox', { name: 'すべての行を選択' }).click();
+await expect(page.getByText('20 件を選択中')).toBeVisible();
+await page.getByRole('button', { name: '検索条件に一致する 137 件すべてを選択' }).click();
+await page.getByRole('button', { name: '2 ページ目', exact: true }).click();
+await expect(page.getByText('137 件中 21〜40 件')).toBeVisible();
+// ページを移っても選ばれている。1 件だけ外す
+await table(page).getByRole('checkbox').nth(1).click();
+await expect(page.getByText('検索条件に一致する 136 件を選択中（1 件を除外）')).toBeVisible();
+await page.getByRole('button', { name: 'ステータスを変更' }).click();
+await page.getByRole('alertdialog').getByRole('button', { name: '変更する' }).click();
+await expect(page.getByText('136 件を「不採用」にしました')).toBeVisible();
+await expect(page.getByText(/選択中/)).toHaveCount(0);
+```
+
+### 離脱の確認（画面の移動・戻る・テナントの切り替え）
+
+```ts
+await openFirst(page);
+await page.getByLabel('メモ').fill('まだ保存していない');
+
+// 画面の移動: 編集を続ける
+await page.getByRole('button', { name: /一覧へ戻る/ }).click();
+await leaveDialog(page).getByRole('button', { name: '編集を続ける' }).click();
+await expect(leaveDialog(page)).toBeHidden();
+await expect(page.getByLabel('メモ')).toHaveValue('まだ保存していない');
+
+// ブラウザの「戻る」: 画面も URL もそのまま
+const url = page.url();
+await page.evaluate(() => history.back()); // 止められた page.goBack() は、終わりを待ち続ける
+await expect(leaveDialog(page)).toBeVisible();
+await page.keyboard.press('Escape');
+await expect(page.getByLabel('メモ')).toHaveValue('まだ保存していない');
+expect(page.url()).toBe(url);
+
+// テナントの切り替え: やめると選択欄も戻り、保存せずに移動すると切り替わる
+await switchTenant(page, '港北システム');
+await leaveDialog(page).getByRole('button', { name: '編集を続ける' }).click();
+await expect(page.getByLabel('テナント', { exact: true })).toHaveValue('aoba');
+await switchTenant(page, '港北システム');
+await leaveDialog(page).getByRole('button', { name: '保存せずに移動' }).click();
+await expect(total(page, '24 件')).toBeVisible();
+```
+
+### タブの再読み込み
+
+```ts
+const dialogs: string[] = [];
+page.on('dialog', dialog => (dialogs.push(dialog.type()), void dialog.accept()));
+const name = page.getByRole('dialog', { name: '応募者を追加' }).getByLabel('名前');
+await page.getByRole('button', { name: '応募者を追加' }).click();
+await page.reload();
+await expect(total(page, '137 件')).toBeVisible();
+expect(dialogs).toEqual([]);
+
+await page.getByRole('button', { name: '応募者を追加' }).click();
+await name.pressSequentially('変更'); // 操作していないページでは、ブラウザは確認を出さない
+await page.reload();
+expect(dialogs).toEqual(['beforeunload']);
+```
+
+### 権限の取得中と、テナントの切り替え
+
+```ts
+await open(page, '?slowTenant=minato');
+const add = page.getByRole('button', { name: '応募者を追加' });
+await expect(add).toBeEnabled();
+await switchTenant(page, 'みなと監査（閲覧のみ）');
+// 前のテナントの「編集できる」は、取得中も残らない
+await expect(add).toBeDisabled();
+await expect(total(page, '12 件')).toBeVisible();
+await expect(add).toBeDisabled();
+await expect(add).toHaveAccessibleDescription(/閲覧のみのテナント/);
+await add.focus();
+await expect(page.getByRole('tooltip').filter({ hasText: '閲覧のみのテナント' })).toBeVisible();
+await page.keyboard.press('Enter');
+await expect(page.getByRole('dialog')).toHaveCount(0);
+await expect(page.getByRole('button', { name: '書き出し' })).toHaveCount(0);
 ```
 
 ## モバイル

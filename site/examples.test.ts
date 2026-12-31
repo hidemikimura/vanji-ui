@@ -4,7 +4,11 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 const examples = import.meta.glob<{ default: () => Node }>('./examples/**/*.ts');
 /** 見本ではなく、見本から読み込むファイル */
-const HELPERS = new Set(['./examples/admin/members-api.ts', './examples/admin/members-store.ts']);
+const HELPERS = new Set([
+  './examples/admin/members-api.ts',
+  './examples/admin/members-store.ts',
+  ...['api', 'app-context', 'applicant-detail', 'applicant-form', 'applicant-list', 'data', 'match', 'new-applicant'].map(name => `./examples/recruiting/${name}.ts`),
+]);
 const paths = Object.keys(examples).filter(path => !HELPERS.has(path));
 
 const nameOf = (el: Element): string =>

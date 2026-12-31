@@ -1,4 +1,5 @@
 import { resolve } from 'node:path';
+import { SUBPATHS } from './site/plugins/subpaths';
 import { defineConfig, type Plugin } from 'vitest/config';
 import vanji from '@hidemikimura/vanji/vite';
 
@@ -22,7 +23,7 @@ export default defineConfig({
     sourcemap: true,
     minify: false,
     lib: {
-      entry: { index: 'src/index.ts', 'icons/index': 'src/icons/index.ts', 'code-editor/index': 'src/code-editor/index.ts', 'internal/diagnostics': 'src/internal/diagnostics.ts', 'internal/diagnostics-off': 'src/internal/diagnostics-off.ts' },
+      entry: { index: 'src/index.ts', 'icons/index': 'src/icons/index.ts', ...Object.fromEntries(SUBPATHS.map(name => [`${name}/index`, `src/${name}/index.ts`])), 'internal/diagnostics': 'src/internal/diagnostics.ts', 'internal/diagnostics-off': 'src/internal/diagnostics-off.ts' },
       formats: ['es'],
     },
     rolldownOptions: {
@@ -34,7 +35,7 @@ export default defineConfig({
     // 文書の例（site/examples）を、利用側と同じ import のまま試すため（テストだけで使う）
     alias: [
       { find: '@hidemikimura/vanji-ui/icons', replacement: resolve(import.meta.dirname, 'src/icons/index.ts') },
-      { find: '@hidemikimura/vanji-ui/code-editor', replacement: resolve(import.meta.dirname, 'src/code-editor/index.ts') },
+      ...SUBPATHS.map(name => ({ find: `@hidemikimura/vanji-ui/${name}`, replacement: resolve(import.meta.dirname, `src/${name}/index.ts`) })),
       { find: /^@hidemikimura\/vanji-ui$/, replacement: resolve(import.meta.dirname, 'src/index.ts') },
     ],
   },

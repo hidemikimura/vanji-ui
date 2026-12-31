@@ -99,6 +99,16 @@ jimble-ui のすべての部品（46 種）があります。
 | `Tooltip` | `Tooltip({ text: '削除' }, Button({ iconOnly: true, label: '削除' }, icon))` |
 | `CommandPalette` | `CommandPalette({ open, commands, hotkey: 'mod+k', navigate: href => router.navigate(href) })` |
 
+### 業務機能（別の入口。使わなければ JS は増えない）
+
+| 入口 | 例 |
+| --- | --- |
+| `@hidemikimura/vanji-ui/form` | `createForm({ initial, validate, checks, onSubmit })` と `FormField({ field: form.field('name'), label }, (f, value) => Input({ ...f, value }))`。変更の有無・非同期の検証・サーバーの項目ごとの誤り・明細行・保存の競合 |
+| `…/filter` | `FilterBuilder({ filter: createFilter({ fields }) })`。AND / OR の検索条件を、版の付いた JSON で受け取る。保存・URL への変換・検証 |
+| `…/data-table` | `Table({ columns, columnState: createColumns(columns) })` で列の表示・順序・幅・固定。`createSelection` でページをまたぐ選択と全件の選択 |
+| `…/guard` | `createLeaveGuard()` と `LeaveDialog({ guard })`。画面の移動・Dialog・テナントの切り替え・タブを閉じる前の確認 |
+| `…/access` | `createAccess({ scope, data, loading })` と `AccessButton({ access, action: 'edit' }, '編集')`。権限に応じた表示と理由（認可はサーバーで行う） |
+
 ### 規約
 
 - **props の値は「固定値」か「シグナル / getter」**（`MaybeReactive<T>`）。シグナルを渡すと、その部分だけが更新されます。中身（`header` や子など）も `() => \`${count()} 件\`` のような getter で渡せます。部品の関数は 1 回しか実行されません（vanji の規則どおり）

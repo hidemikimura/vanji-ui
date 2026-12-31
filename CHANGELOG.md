@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.3.0](https://github.com/hidemikimura/vanji-ui/compare/v0.2.0...v0.3.0) (2026-12-31)
+
+
+### 追加
+
+* add business features and AI-driven development support ([ad0faaa](https://github.com/hidemikimura/vanji-ui/commit/ad0faaa84aa1d4907569b4f02f4d6d3d14f597e8))
+* add opt-in business features for admin screens ([db1f40f](https://github.com/hidemikimura/vanji-ui/commit/db1f40fc5d19e2ab2bcc121af2b7230e043772af))
+* support AI-driven development of admin screens ([d811b5e](https://github.com/hidemikimura/vanji-ui/commit/d811b5e07066be4c930bff26b24a736635cb60e0))
+
+
+### 修正
+
+* require vanji 0.2.2 ([558624e](https://github.com/hidemikimura/vanji-ui/commit/558624e3f6e4f7628297ecb4b5a44049c940ada3))
+
+
+### ドキュメント
+
+* explain how to merge pull requests for release-please ([b9b0036](https://github.com/hidemikimura/vanji-ui/commit/b9b0036ef959df73982f6b23a1d412db48403e7f))
+
 ## [0.2.0](https://github.com/hidemikimura/vanji-ui/tree/v0.2.0) (2026-12-02)
 
 最初の公開版です。jimble-ui（Lit の Web Components）の部品を、vanji の関数コンポーネントで作り直しました。

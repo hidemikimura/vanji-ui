@@ -118,6 +118,16 @@ describe('TimeZoneSelect', () => {
     expect($<HTMLInputElement>(host, 'input').value).toBe('Asia/Tokyo（UTC+09:00）');
   });
 
+  test('選んだあとに at が変わると、欄の時差も追従する', () => {
+    const at = signal(parseInstant('2027-01-15T00:00:00Z')!);
+    const value = signal(TOKYO);
+    const host = render(() => TimeZoneSelect({ label: 'タイムゾーン', value, zones: [TOKYO, NEW_YORK], at }));
+    value.set(NEW_YORK);
+    expect($<HTMLInputElement>(host, 'input').value).toBe('America/New_York（UTC-05:00）');
+    at.set(parseInstant('2027-07-15T00:00:00Z')!);
+    expect($<HTMLInputElement>(host, 'input').value).toBe('America/New_York（UTC-04:00）');
+  });
+
   test('DateInput の値の意味は変わらない（地域のない日時のまま）', () => {
     const value = signal('2026-12-31T10:00');
     const host = render(() => html`<div>${DateInput({ value, time: true, label: '開始' })}</div>`);

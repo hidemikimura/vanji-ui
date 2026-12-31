@@ -1,4 +1,4 @@
-import { signal } from '@hidemikimura/vanji';
+import { html, signal } from '@hidemikimura/vanji';
 import { describe, expect, test, vi } from 'vitest';
 import { matchText, normalizeText } from '../internal/text-match';
 import { $, render } from '../test-utils';
@@ -56,6 +56,22 @@ describe('Combobox', () => {
     $<HTMLButtonElement>(host, 'button[aria-label="選択を解除"]').click();
     expect(value()).toBe('');
     expect(input.value).toBe('');
+  });
+
+  test('the shown label follows the options; an option that left the list keeps its last label', () => {
+    const list = signal([{ value: 'a', label: '旧 A' }, { value: 'b', label: 'B' }]);
+    const value = signal('');
+    const values = signal<readonly string[]>(['a']);
+    const host = render(() => html`<div><div id="one">${Combobox({ options: list, value })}</div><div id="many">${Combobox({ options: list, values, multiple: true })}</div></div>`);
+    const input = $<HTMLInputElement>(host, '#one input');
+    value.set('a');
+    expect(input.value).toBe('旧 A');
+    list.set([{ value: 'a', label: '新 A' }, { value: 'b', label: 'B' }]);
+    expect(input.value).toBe('新 A');
+    expect($(host, '#many').textContent).toContain('新 A');
+    list.set([{ value: 'b', label: 'B' }]);
+    expect(input.value).toBe('新 A');
+    expect($(host, '#many').textContent).toContain('新 A');
   });
 
   test('multiple selection with chips, max items and Backspace', () => {

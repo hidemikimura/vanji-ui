@@ -1,4 +1,4 @@
-import { html, signal } from '@hidemikimura/vanji';
+import { effect, html, signal } from '@hidemikimura/vanji';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { installFakeNavigation, type FakeNavigation } from '../test-navigation';
 import { $, render } from '../test-utils';
@@ -197,6 +197,23 @@ describe('router (Navigation API)', () => {
     expect(router!.current()?.ctx.query.get('page')).toBe('2');
     expect(renders()).toBe(1);
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ queryOnly: true }));
+  });
+
+  test('navigate called while a page is being rendered still shows the new page', async () => {
+    const host = mountRouter({
+      routes: [
+        { path: '/', render: () => { effect(() => void router!.navigate('/next', { replace: true })); return html`<p>最初</p>`; } },
+        { path: '/next', render: () => html`<h1>次</h1>`, title: '次' },
+        { path: '/other', render: () => { void router!.navigate('/next'); return html`<p>途中</p>`; } },
+      ],
+    });
+    await tick();
+    expect([location.pathname, host.textContent?.trim(), document.title]).toEqual(['/next', expect.stringContaining('次'), '次']);
+    expect(host.textContent).not.toContain('最初');
+    await router!.navigate('/other');
+    await tick();
+    expect([location.pathname, host.querySelector('h1')?.textContent]).toEqual(['/next', '次']);
+    expect(host.textContent).not.toContain('途中');
   });
 
   test('errors render the error view', async () => {

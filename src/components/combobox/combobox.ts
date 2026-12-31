@@ -94,7 +94,8 @@ export function Combobox(props: ComboboxProps) {
     for (const option of list) known.set(option.value, option);
     return list;
   });
-  const labelOf = (value: string) => known.get(value)?.label ?? allOptions().find(o => o.value === value)?.label ?? value;
+  // いまの選択肢を先に読む（名前が変われば、欄のラベルも追従する）。known は、load で一覧から外れた項目の名前を残すため
+  const labelOf = (value: string) => allOptions().find(o => o.value === value)?.label ?? known.get(value)?.label ?? value;
   const atMax = () => !!props.multiple && props.maxItems !== undefined && many().length >= props.maxItems;
   const matches = (option: ComboboxOption) => (props.filter ? props.filter(option, query()) : props.load ? true : matchText(query(), option.label, option.keywords, props.match));
   const rows = computed<Row[]>(() => {

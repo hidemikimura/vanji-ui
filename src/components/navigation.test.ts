@@ -199,4 +199,13 @@ describe('AppShell', () => {
     expect(open()).toBe(false);
     expect(dialog.open).toBe(false);
   });
+
+  test('sidebarScheme colors the whole sidebar and the drawer, including its own close button', () => {
+    const host = render(() => AppShell({ sidebarScheme: 'dark', sidebar: 'メニュー' }, 'x'));
+    expect($(host, '#vj-app-shell-sidebar').dataset.vjScheme).toBe('dark');
+    expect($(host, 'dialog button[aria-label="メニューを閉じる"]').closest('[data-vj-scheme]')).toBe($(host, 'dialog'));
+    expect($(host, 'main').closest('[data-vj-scheme]')).toBeNull();
+    const plain = render(() => AppShell({ sidebar: 'メニュー' }, 'x'));
+    expect(plain.querySelector('[data-vj-scheme]')).toBeNull();
+  });
 });

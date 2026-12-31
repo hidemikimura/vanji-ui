@@ -32,10 +32,12 @@ const addCondition = async (page: Page, field: string, operator: string) => {
 const search = (page: Page) => page.getByRole('button', { name: 'この条件で検索' }).click();
 
 const problems: string[] = [];
+/** Playwright が Firefox を動かすための内部のスクリプト。ここから出た警告は、見本の問題ではない。 */
+const PLAYWRIGHT_INTERNAL = 'chrome://juggler/';
 test.beforeEach(({ page }) => {
   problems.length = 0;
   page.on('pageerror', error => problems.push(error.message));
-  page.on('console', message => ['error', 'warning'].includes(message.type()) && problems.push(message.text()));
+  page.on('console', message => ['error', 'warning'].includes(message.type()) && !message.text().includes(PLAYWRIGHT_INTERNAL) && problems.push(message.text()));
 });
 test.afterEach(() => expect(problems).toEqual([]));
 

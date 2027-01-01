@@ -5,6 +5,7 @@ import matter from 'gray-matter';
 import { apiMembers, type ApiExport, type ApiMember } from '../../site/plugins/api.ts';
 import { SUBPATHS } from '../../site/plugins/subpaths.ts';
 import { ALL as THEME_VARS } from '../../theme-lab/src/catalog.ts';
+import { PUBLIC_CLASSES } from './public-classes.ts';
 
 export const root = resolve(import.meta.dirname, '../..');
 const read = (path: string) => readFileSync(join(root, path), 'utf8');
@@ -128,6 +129,14 @@ function cssVariables(id: string): string {
   return own.map(v => `- \`${v.name}\`: ${v.label}（既定 \`${v.def}\`）`).join('\n');
 }
 
+/** 公開の目印として保証するクラス */
+function publicClasses(id: string): string {
+  const classes = Object.entries(PUBLIC_CLASSES[id] ?? {});
+  if (!classes.length) return '';
+  const list = classes.map(([component, name]) => `- \`${name}\`: \`${component}\` のいちばん外側の要素`).join('\n');
+  return `## 公開クラス\n\n${list}\n\n変数の範囲を絞る・外側の配置を決める・テストで部品を探すのに使えます。中の要素・タグ名・並び順は保証しません（llms.txt の「見た目を変える」）。`;
+}
+
 const dos = (id: string) => (existsSync(join(root, `site/dos/${id}.md`)) ? read(`site/dos/${id}.md`).replace(/^## Do$/m, '**する**').replace(/^## Don't$/m, '**しない**').trim() : '');
 
 export function componentDoc(id: string, all: readonly ApiExport[]): ComponentDoc {
@@ -152,6 +161,7 @@ export function componentDoc(id: string, all: readonly ApiExport[]): ComponentDo
     `## API\n\n「読む時」の意味は llms.txt の「値の渡し方」にあります。\n\n${apiSection(exports)}`,
     siteSections(page.content),
     vars ? `## CSS 変数\n\n${vars}\n\n色・角丸などの全体のトークン（\`--vj-color-*\`・\`--vj-radius-*\`）は \`@hidemikimura/vanji-ui/tokens.css\` にあります。` : '',
+    publicClasses(id),
     `## 使い分け\n\n${dos(id)}`,
   ];
   const text = relink(sections.filter(Boolean).join('\n\n'), id);

@@ -118,6 +118,17 @@
   }
 }
 
+/* Card の header に渡した見出しの太さ。部品が作る要素ではないので、ここで決める。
+   既定（inherit / bolder）は preflight と同じ値。詳細度も同じにして、利用側のクラスや CSS が勝つようにする */
+@layer base {
+  :where(.vj-card-header) :is(h1, h2, h3, h4, h5, h6) {
+    font-weight: var(--vj-card-heading-weight, inherit);
+  }
+  :where(.vj-card-header) :is(b, strong) {
+    font-weight: var(--vj-card-heading-weight, bolder);
+  }
+}
+
 /* Progress の不確定表示（transform だけを動かす） */
 @keyframes vj-indeterminate {
   from {

@@ -17,14 +17,20 @@ export interface PageHeaderProps {
   class?: string;
 }
 
+// 行の高さの既定は、text-xl・text-sm と同じ比率
+const HEADING =
+  '[font-size:var(--vj-page-header-heading-size,var(--vj-font-size-xl))] [line-height:var(--vj-page-header-heading-line-height,calc(1.75/1.25))] [letter-spacing:var(--vj-page-header-heading-letter-spacing,inherit)] [font-weight:var(--vj-page-header-heading-weight,600)] text-fg';
+const DESCRIPTION =
+  'mt-1 [font-size:var(--vj-page-header-description-size,var(--vj-font-size-sm))] [line-height:var(--vj-page-header-description-line-height,calc(1.25/0.875))] text-fg-muted';
+
 /** ページの見出し領域（パンくず・見出し・説明・操作）。 */
 export function PageHeader(props: PageHeaderProps, children?: Content) {
   return html`<div class=${cx('vj-page-header flex flex-col gap-2', props.class)}>
     ${props.breadcrumb ? html`<div>${read(props.breadcrumb)}</div>` : null}
     <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
       <div class="min-w-0 flex-1">
-        <div role="heading" aria-level=${String(headingLevel(props.level, 1))} class="text-xl [font-weight:var(--vj-page-header-heading-weight,600)] text-fg">${read(props.heading)}</div>
-        ${props.description ? html`<div class="mt-1 text-sm text-fg-muted">${read(props.description)}</div>` : null}
+        <div role="heading" aria-level=${String(headingLevel(props.level, 1))} class=${HEADING}>${read(props.heading)}</div>
+        ${props.description ? html`<div class=${DESCRIPTION}>${read(props.description)}</div>` : null}
       </div>
       ${props.actions ? html`<div class="flex flex-wrap items-center gap-2">${read(props.actions)}</div>` : null}
     </div>

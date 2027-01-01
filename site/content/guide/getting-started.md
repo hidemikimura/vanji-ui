@@ -54,7 +54,7 @@ mount(App, document.getElementById('app')!);
 - **双方向**: `value`・`values`・`checked`・`open`・`selected`・`sort`・`page`・`expanded`・`files`・`cards` に `signal()` を渡すと、操作に合わせて部品が書き換えます。読み取り専用の getter を渡したときは、部品はその値に追従し、操作の結果は `onChange` などで受け取ります。
 - **イベントはコールバックです。** `onClick`・`onInput(value)`・`onChange(value)` のように、値を引数で受け取ります。
 - **中身も getter で渡せます**（`Badge({}, () => \`${count()} 件\`)`）。
-- 見た目は CSS 変数（`--vj-*`）で変えます。部品ごとの `class` も足せます。内部のクラス名は公開の API ではないので、それに頼った CSS は更新で壊れることがあります（[テーマ](../theming/)）。
+- 見た目は CSS 変数（`--vj-*`）で変えます。部品ごとの `class` も足せます。部品の内側の形（中の要素や Tailwind のクラス）は公開の API ではないので、それに頼った CSS は更新で壊れることがあります（[テーマ](../theming/)）。
 
 ## AI に書かせるとき
 

@@ -137,7 +137,7 @@ export function AppShell(props: AppShellProps, main?: Content) {
       @focusin=${() => queueMicrotask(updatePeek)}
       @focusout=${() => queueMicrotask(updatePeek)}
     ><div class=${isCollapsed() ? cx(SIDEBAR_PANEL_COLLAPSED, peek() ? 'w-(--vj-app-shell-sidebar-width,16rem) shadow-overlay' : 'w-full') : ''} ref=${(el: HTMLElement) => (sidebarHost = el)}></div></div>
-    <main id="main" tabindex="-1" class="min-w-0 p-(--vj-app-shell-main-padding,calc(var(--vj-spacing)*4)) outline-none md:p-(--vj-app-shell-main-padding,calc(var(--vj-spacing)*6))" ref=${(el: HTMLElement) => (mainEl = el)}>${read(main) ?? null}</main>
+    <main id="main" tabindex="-1" class="min-w-0 p-(--vj-app-shell-main-padding,calc(var(--vj-spacing)*4)) outline-none [background-color:var(--vj-app-shell-main-bg,transparent)] md:p-(--vj-app-shell-main-padding,calc(var(--vj-spacing)*6))" ref=${(el: HTMLElement) => (mainEl = el)}>${read(main) ?? null}</main>
     <dialog
       aria-label=${t('shell.openMenu')}
       data-vj-scheme=${props.sidebarScheme ?? null}

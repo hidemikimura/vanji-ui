@@ -20,6 +20,7 @@ description: 管理画面の枠組み（上部のヘッダー・左のサイド�
 - サイドバーの中身を関数で渡すと、細い表示かどうか（`compact`）を受け取れます。[Sidebar Nav](../sidebar-nav/) の `compact` に渡します。
 - 細い表示の状態は `sidebarCollapsed` に渡したシグナルに入ります。覚えておくなら `onSidebarToggle` で保存します。
 - サイドバーだけを濃い色にするときは、`sidebarScheme: 'dark'` を渡します。背景の色は `--vj-app-shell-sidebar-bg` で変えられます。中身だけを `data-vj-scheme` で囲むと、狭い画面の閉じるボタンが見えにくくなります。
+- 本文の背景は `--vj-app-shell-main-bg` で変えられます。指定しないときは透明で、外枠の色（`--vj-color-surface-muted`）が見えます。
 - 1 つのページに 1 つだけ置きます（本文の `<main>` と「本文へ移動」を持つため）。
 
 ## Do / Don't

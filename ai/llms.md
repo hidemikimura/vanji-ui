@@ -149,7 +149,9 @@ const List = () => html`<ul>${each(rows(), row => Row(row), { key: 'id' })}</ul>
 ## 見た目を変える
 
 - 全体: `:root` に `--vj-color-primary-600` などのトークンを書きます。画面の CSS でも、色は `var(--vj-color-text-muted)`、余白は `calc(var(--vj-spacing) * 4)` のように、トークンを使います。
-- 部品ごと: `llms/<部品>.md` の「CSS 変数」。部品の内部のクラスには頼りません。
+- 部品ごと: `llms/<部品>.md` の「CSS 変数」。画面幅で変えるときは、`@media` の中で同じ変数を上書きします。
+- **セレクタに使ってよいのは、`llms/<部品>.md` の「公開クラス」だけです。** 部品のいちばん外側に付く `vj-card` などで、変数の範囲を絞る（`.orders .vj-card { --vj-card-padding: 0; }`）・外側の余白や配置を決める・テストで部品を探すのに使います。
+- 中の要素・タグ名・`role`・並び順と、「公開クラス」に無いクラス（`vj-menu` などの内側のクラス、Tailwind のクラス）には頼りません。`.vj-app-shell > main` や `.vj-page-header [role="heading"]` は書かず、`--vj-app-shell-main-bg`・`--vj-page-header-heading-size` などの変数を使います。
 - 濃い色の領域: 囲む要素に `data-vj-scheme="dark"` を付け、背景は自分で塗ります。中の Field・Input の文字・枠・フォーカスが、濃い背景用に変わります。ラベルの色を 1 つずつ直しません。
 - ライト・ダークは `data-vj-scheme` で切り替えます。`style` 属性やクラスの `color-scheme` は、Vite の既定の本番ビルドでは部品の色に効きません。
 - 全体のダークは `<html data-vj-scheme="dark">`、余白の段階は `data-vj-density`、部分的なテーマは `data-vj-theme` です。

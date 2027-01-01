@@ -202,6 +202,12 @@ const page = computed(() => Number(router.current()?.ctx.query.get('page') ?? 1)
 - ルートの入れ子と、リダイレクトの専用の指定は、ありません。リダイレクトは `load` の中で `router.navigate(…, { replace: true })` を呼びます（新しい遷移が始まり、元の遷移は中止されます。元のページは描かれません）。`render` の中で呼んでも移りますが、元のページを一度作ってから切り替えます。
 - アプリの中で離れる前の確認は `beforeLeave` で、再読み込みやタブを閉じるときの確認は `beforeunload` で行います。[Leave Guard](./guard.md) は両方を扱います。
 
+## 公開クラス
+
+- `vj-router-view`: `RouterView` のいちばん外側の要素
+
+変数の範囲を絞る・外側の配置を決める・テストで部品を探すのに使えます。中の要素・タグ名・並び順は保証しません（llms.txt の「見た目を変える」）。
+
 ## 使い分け
 
 **する**

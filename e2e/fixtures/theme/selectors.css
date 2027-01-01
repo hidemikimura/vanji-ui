@@ -1,0 +1,5 @@
+/* これまでの書き方: 部品の内側の形に頼っている */
+.vj-app-shell > main { background-color: #eef2f7; }
+.vj-page-header [role="heading"] { font-size: 1.5rem; line-height: 1.4; letter-spacing: -0.025em; }
+.vj-page-header [role="heading"] + div { font-size: 0.8125rem; line-height: 1.7; }
+@media (max-width: 767px) { .vj-page-header [role="heading"] { font-size: 1.25rem; } }

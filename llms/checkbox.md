@@ -111,6 +111,12 @@ Checkbox(props: CheckboxProps = {}, children?: Content): Renderable // チェッ
 | --- | --- |
 | Space | チェックの切り替え |
 
+## 公開クラス
+
+- `vj-checkbox`: `Checkbox` のいちばん外側の要素
+
+変数の範囲を絞る・外側の配置を決める・テストで部品を探すのに使えます。中の要素・タグ名・並び順は保証しません（llms.txt の「見た目を変える」）。
+
 ## 使い分け
 
 **する**

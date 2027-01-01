@@ -110,6 +110,12 @@ rankCommands(commands: readonly Command[], query: string): Command[] // 名前�
 | Enter | 選んでいる候補を実行（IME の変換中は無効） |
 | Esc | 閉じる |
 
+## 公開クラス
+
+- `vj-command-palette`: `CommandPalette` のいちばん外側の要素
+
+変数の範囲を絞る・外側の配置を決める・テストで部品を探すのに使えます。中の要素・タグ名・並び順は保証しません（llms.txt の「見た目を変える」）。
+
 ## 使い分け
 
 **する**

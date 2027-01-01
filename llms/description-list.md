@@ -76,6 +76,12 @@ DescriptionList(props: DescriptionListProps): Renderable // 項目名と値の�
 - `items` にシグナル・`computed` を渡すと、値が変わったときに描き直します。
 - 値がない項目は、空のままにせず「未設定」などと書きます。
 
+## 公開クラス
+
+- `vj-description-list`: `DescriptionList` のいちばん外側の要素
+
+変数の範囲を絞る・外側の配置を決める・テストで部品を探すのに使えます。中の要素・タグ名・並び順は保証しません（llms.txt の「見た目を変える」）。
+
 ## 使い分け
 
 **する**

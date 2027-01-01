@@ -292,6 +292,11 @@
   /* ---- ページ見出し・パンくず ----
   */
   --vj-page-header-heading-weight: 600; /* 見出しの太さ */
+  --vj-page-header-heading-size: var(--vj-font-size-xl); /* 見出しの大きさ */
+  --vj-page-header-heading-line-height: 1.4; /* 見出しの行の高さ */
+  --vj-page-header-heading-letter-spacing: normal; /* 見出しの字間 */
+  --vj-page-header-description-size: var(--vj-font-size-sm); /* 説明の大きさ */
+  --vj-page-header-description-line-height: calc(1.25 / 0.875); /* 説明の行の高さ */
   --vj-breadcrumb-justify: flex-start; /* パンくずの寄せ */
 
   /* ---- ヘッダー・サイドバー ----
@@ -309,6 +314,7 @@
   --vj-sidebar-nav-current-text: var(--vj-color-text-accent); /* 現在のページの文字 */
   --vj-sidebar-nav-icon-color: var(--vj-color-text-muted); /* アイコン */
   --vj-sidebar-nav-ring-focus: var(--vj-color-ring-focus); /* フォーカスの輪郭 */
+  --vj-app-shell-main-bg: transparent; /* 本文の背景（透明なら外枠の色） */
 
   /* ---- カンバン ----
   */
@@ -337,6 +343,8 @@
   --vj-input-height: 2.25rem;
   （入力欄（テキスト・セレクト・候補・日付・色）: 左右の余白（すべての大きさ））
   --vj-input-padding-x: 0.75rem;
+  （カード・表: ヘッダーの見出しの太さ（h1〜h6・strong・b））
+  --vj-card-heading-weight: 600;
   （バッジ・アバター・タグ・アラート・バナー: バッジの背景（すべての種類））
   --vj-badge-bg: var(--vj-color-surface-sunken);
   （バッジ・アバター・タグ・アラート・バナー: バッジの文字（すべての種類））

@@ -209,6 +209,13 @@ DateInput(props: DateInputProps = {}): Renderable // 日付・日時・期間の
 
 色・角丸などの全体のトークン（`--vj-color-*`・`--vj-radius-*`）は `@hidemikimura/vanji-ui/tokens.css` にあります。
 
+## 公開クラス
+
+- `vj-date-input`: `DateInput` のいちばん外側の要素
+- `vj-calendar`: `Calendar` のいちばん外側の要素
+
+変数の範囲を絞る・外側の配置を決める・テストで部品を探すのに使えます。中の要素・タグ名・並び順は保証しません（llms.txt の「見た目を変える」）。
+
 ## 使い分け
 
 **する**

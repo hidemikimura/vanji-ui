@@ -192,6 +192,12 @@ Field は値を検証しません。誤りの文言はアプリで作り、`erro
 - ラベルのクリックで部品にフォーカスが移るのは、`<label for>` で結べる部品（Input・Textarea・Select・Combobox・Date Input・Color Input）です。RadioGroup・Dual Listbox・Code Editor などには、`aria-labelledby` で名前だけが付きます。Checkbox・Switch は、ラベルのクリックで切り替わります。
 - 誤りの文言は、部品の説明（`aria-describedby`）として読み上げられます。
 
+## 公開クラス
+
+- `vj-field`: `Field` のいちばん外側の要素
+
+変数の範囲を絞る・外側の配置を決める・テストで部品を探すのに使えます。中の要素・タグ名・並び順は保証しません（llms.txt の「見た目を変える」）。
+
 ## 使い分け
 
 **する**

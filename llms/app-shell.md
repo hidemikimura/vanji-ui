@@ -85,6 +85,7 @@ AppShell(props: AppShellProps, main?: Content): Renderable // 管理画面の枠
 - サイドバーの中身を関数で渡すと、細い表示かどうか（`compact`）を受け取れます。[Sidebar Nav](./sidebar-nav.md) の `compact` に渡します。
 - 細い表示の状態は `sidebarCollapsed` に渡したシグナルに入ります。覚えておくなら `onSidebarToggle` で保存します。
 - サイドバーだけを濃い色にするときは、`sidebarScheme: 'dark'` を渡します。背景の色は `--vj-app-shell-sidebar-bg` で変えられます。中身だけを `data-vj-scheme` で囲むと、狭い画面の閉じるボタンが見えにくくなります。
+- 本文の背景は `--vj-app-shell-main-bg` で変えられます。指定しないときは透明で、外枠の色（`--vj-color-surface-muted`）が見えます。
 - 1 つのページに 1 つだけ置きます（本文の `<main>` と「本文へ移動」を持つため）。
 
 ## CSS 変数
@@ -95,9 +96,16 @@ AppShell(props: AppShellProps, main?: Content): Renderable // 管理画面の枠
 - `--vj-app-shell-sidebar-bg`: サイドバーの背景（既定 `var(--vj-color-surface)`）
 - `--vj-app-shell-sidebar-width`: サイドバーの幅（既定 `16rem`）
 - `--vj-app-shell-sidebar-collapsed-width`: サイドバーの幅（細い表示）（既定 `4rem`）
+- `--vj-app-shell-main-bg`: 本文の背景（透明なら外枠の色）（既定 `transparent`）
 - `--vj-app-shell-main-padding`: 本文の余白（すべての画面幅）（既定 `1.5rem`）
 
 色・角丸などの全体のトークン（`--vj-color-*`・`--vj-radius-*`）は `@hidemikimura/vanji-ui/tokens.css` にあります。
+
+## 公開クラス
+
+- `vj-app-shell`: `AppShell` のいちばん外側の要素
+
+変数の範囲を絞る・外側の配置を決める・テストで部品を探すのに使えます。中の要素・タグ名・並び順は保証しません（llms.txt の「見た目を変える」）。
 
 ## 使い分け
 

@@ -61,13 +61,33 @@ PageHeader(props: PageHeaderProps, children?: Content): Renderable // ページ�
 
 ## カスタマイズ
 
-見出しの太さは `--vj-page-header-heading-weight`（既定 600）で変えられます（[テーマ](https://hidemikimura.github.io/vanji-ui/guide/theming/)）。
+見出しの大きさ・行の高さ・字間・太さは `--vj-page-header-heading-size`・`--vj-page-header-heading-line-height`・`--vj-page-header-heading-letter-spacing`・`--vj-page-header-heading-weight`、説明の大きさ・行の高さは `--vj-page-header-description-size`・`--vj-page-header-description-line-height` で変えられます（[テーマ](https://hidemikimura.github.io/vanji-ui/guide/theming/)）。
+
+狭い画面だけ変えるときは、`@media` の中で同じ変数を上書きします。
+
+```css
+:root { --vj-page-header-heading-size: 1.5rem; }
+@media (max-width: 767px) {
+  :root { --vj-page-header-heading-size: 1.25rem; }
+}
+```
 
 ## CSS 変数
 
 - `--vj-page-header-heading-weight`: 見出しの太さ（既定 `600`）
+- `--vj-page-header-heading-size`: 見出しの大きさ（既定 `var(--vj-font-size-xl)`）
+- `--vj-page-header-heading-line-height`: 見出しの行の高さ（既定 `1.4`）
+- `--vj-page-header-heading-letter-spacing`: 見出しの字間（既定 `normal`）
+- `--vj-page-header-description-size`: 説明の大きさ（既定 `var(--vj-font-size-sm)`）
+- `--vj-page-header-description-line-height`: 説明の行の高さ（既定 `calc(1.25 / 0.875)`）
 
 色・角丸などの全体のトークン（`--vj-color-*`・`--vj-radius-*`）は `@hidemikimura/vanji-ui/tokens.css` にあります。
+
+## 公開クラス
+
+- `vj-page-header`: `PageHeader` のいちばん外側の要素
+
+変数の範囲を絞る・外側の配置を決める・テストで部品を探すのに使えます。中の要素・タグ名・並び順は保証しません（llms.txt の「見た目を変える」）。
 
 ## 使い分け
 

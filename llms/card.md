@@ -49,7 +49,7 @@ Card(props: CardProps = {}, children?: Content): Renderable // 関連する情�
 
 | 名前 | 型 | 読む時 | 説明 |
 | --- | --- | --- | --- |
-| `header` | `Content` | 中身 | 上の帯の中身（見出しなど）。下に区切り線が付く。 |
+| `header` | `Content` | 中身 | 上の帯の中身（見出しなど）。下に区切り線が付く。中の h1〜h6・strong・b の太さは --vj-card-heading-weight で変える。 |
 | `footer` | `Content` | 中身 | 下の帯の中身（操作のボタンなど）。上に区切り線が付く。 |
 | `stickyHeader` | `boolean` | 作成時 | スクロールしてもヘッダーを上に残す。 |
 | `stickyFooter` | `boolean` | 作成時 | スクロールしてもフッターを下に残す。 |
@@ -65,6 +65,8 @@ Card(props: CardProps = {}, children?: Content): Renderable // 関連する情�
 
 `--vj-card-radius`・`--vj-card-padding`・`--vj-card-shadow`、固定したヘッダー・フッターの背景 `--vj-card-sticky-bg` と上下の位置 `--vj-card-sticky-offset` で変えられます（[テーマ](https://hidemikimura.github.io/vanji-ui/guide/theming/)）。
 
+`header` に渡した見出しの太さは `--vj-card-heading-weight` で変えます。効くのは `h1`〜`h6`・`strong`・`b` です。文字をそのまま渡したときや、見出しの横の補足には効きません。指定しないときは、`h2` などはまわりと同じ太さ、`strong`・`b` は太字です。
+
 ## CSS 変数
 
 - `--vj-card-padding`: カードの余白（既定 `calc(var(--vj-spacing) * 4)`）
@@ -72,8 +74,15 @@ Card(props: CardProps = {}, children?: Content): Renderable // 関連する情�
 - `--vj-card-shadow`: カードの影（既定 `var(--vj-shadow-sm)`）
 - `--vj-card-sticky-bg`: 固定したヘッダー・フッターの背景（既定 `var(--vj-color-surface)`）
 - `--vj-card-sticky-offset`: 固定したヘッダーの位置（既定 `0`）
+- `--vj-card-heading-weight`: ヘッダーの見出しの太さ（h1〜h6・strong・b）（既定 `inherit（strong・b は bolder）`）
 
 色・角丸などの全体のトークン（`--vj-color-*`・`--vj-radius-*`）は `@hidemikimura/vanji-ui/tokens.css` にあります。
+
+## 公開クラス
+
+- `vj-card`: `Card` のいちばん外側の要素
+
+変数の範囲を絞る・外側の配置を決める・テストで部品を探すのに使えます。中の要素・タグ名・並び順は保証しません（llms.txt の「見た目を変える」）。
 
 ## 使い分け
 

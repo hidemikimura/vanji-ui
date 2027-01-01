@@ -25,6 +25,8 @@ description: 関連する情報をまとめる面
 
 `--vj-card-radius`・`--vj-card-padding`・`--vj-card-shadow`、固定したヘッダー・フッターの背景 `--vj-card-sticky-bg` と上下の位置 `--vj-card-sticky-offset` で変えられます（[テーマ](../../guide/theming/)）。
 
+`header` に渡した見出しの太さは `--vj-card-heading-weight` で変えます。効くのは `h1`〜`h6`・`strong`・`b` です。文字をそのまま渡したときや、見出しの横の補足には効きません。指定しないときは、`h2` などはまわりと同じ太さ、`strong`・`b` は太字です。
+
 ## Do / Don't
 
 ::dos card

@@ -110,6 +110,13 @@ type StackJustify = 'start' | 'center' | 'end' | 'between';
 - `columns` で列の数を決めます（既定 1）。`minColumnWidth` があれば、そちらを優先します。`columns` だけのときは、狭い画面でも列の数は変わりません。
 - `columns`・`minColumnWidth`・`gap` は、シグナル・getter を渡すと切り替えられます。
 
+## 公開クラス
+
+- `vj-stack`: `Stack` のいちばん外側の要素
+- `vj-grid`: `Grid` のいちばん外側の要素
+
+変数の範囲を絞る・外側の配置を決める・テストで部品を探すのに使えます。中の要素・タグ名・並び順は保証しません（llms.txt の「見た目を変える」）。
+
 ## 使い分け
 
 **する**

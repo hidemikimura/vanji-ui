@@ -1,0 +1,11 @@
+:root {
+  --vj-app-shell-main-bg: #eef2f7;
+  --vj-page-header-heading-size: 1.5rem;
+  --vj-page-header-heading-line-height: 1.4;
+  --vj-page-header-heading-letter-spacing: -0.025em;
+  --vj-page-header-description-size: 0.8125rem;
+  --vj-page-header-description-line-height: 1.7;
+}
+@media (max-width: 767px) {
+  :root { --vj-page-header-heading-size: 1.25rem; }
+}

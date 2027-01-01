@@ -10,7 +10,7 @@ vanji-ui の見た目は、すべて CSS 変数（`--vj-*`）で決まってい�
 2. **部品ごとの変数**（`--vj-button-radius`・`--vj-card-padding` など）。その部品だけに効きます。
 3. **`class`**。どの部品にも `class` を渡せ、外側の要素に付きます。
 
-内部のクラス名（Tailwind のユーティリティ）は公開の API ではありません。それを狙った CSS は、更新で効かなくなることがあります。まず既製のテーマから選び、足りないところをトークンで変えるのが手早い方法です。
+部品の内側の形（中の要素・タグ名・並び順・Tailwind のユーティリティ）は公開の API ではありません。それを狙った CSS は、更新で効かなくなることがあります。セレクタに使ってよいクラスは、下の「公開クラス」にあります。まず既製のテーマから選び、足りないところをトークンで変えるのが手早い方法です。
 
 ## トークンで変える
 
@@ -62,11 +62,52 @@ Button({ variant: 'primary', class: 'round' }, '保存');
 | 部品 | 変数 |
 | --- | --- |
 | Button | `--vj-button-radius`・`--vj-button-height`・`--vj-button-padding-x`・`--vj-button-font-weight`・`--vj-button-shadow`・`--vj-button-{primary,secondary,danger,ghost}-bg` / `-bg-hover` |
-| Card | `--vj-card-radius`・`--vj-card-padding`・`--vj-card-shadow` |
+| Card | `--vj-card-radius`・`--vj-card-padding`・`--vj-card-shadow`・`--vj-card-heading-weight` |
+| PageHeader | `--vj-page-header-heading-size`・`--vj-page-header-heading-line-height`・`--vj-page-header-heading-letter-spacing`・`--vj-page-header-heading-weight`・`--vj-page-header-description-size`・`--vj-page-header-description-line-height` |
 | Badge / Tag | `--vj-badge-radius`・`--vj-badge-bg`・`--vj-badge-text`・`--vj-tag-radius` |
 | Dialog / Drawer | `--vj-dialog-radius`・`--vj-dialog-padding`・`--vj-drawer-radius`・`--vj-backdrop-opacity` |
 | Tooltip / Popover / メニュー / 通知 | `--vj-tooltip-bg`・`--vj-tooltip-text`・`--vj-popover-width`・`--vj-menu-radius`・`--vj-toast-radius` |
-| AppShell / SidebarNav | `--vj-app-shell-header-bg`・`--vj-app-shell-sidebar-width`・`--vj-sidebar-nav-current-bg` など |
+| AppShell / SidebarNav | `--vj-app-shell-header-bg`・`--vj-app-shell-main-bg`・`--vj-app-shell-sidebar-width`・`--vj-sidebar-nav-current-bg` など |
+
+### 内側のセレクタを変数に書き直す
+
+`.vj-app-shell > main` や `.vj-page-header [role="heading"]` のように、部品の内側の形を狙った CSS は、次のように変数だけで書けます。画面幅で変えるときは、`@media` の中で同じ変数を上書きします。
+
+```css
+:root {
+  --vj-app-shell-main-bg: #eef2f7;
+  --vj-page-header-heading-size: 1.5rem;
+  --vj-page-header-heading-line-height: 1.4;
+  --vj-page-header-heading-letter-spacing: -0.025em;
+  --vj-page-header-description-size: 0.8125rem;
+  --vj-page-header-description-line-height: 1.7;
+}
+@media (max-width: 767px) {
+  :root { --vj-page-header-heading-size: 1.25rem; }
+}
+```
+
+Card の `header` に渡した見出し（`h1`〜`h6`・`strong`・`b`）の太さは `--vj-card-heading-weight` で変えます。`header` に文字をそのまま渡したときは効かないので、`<h2>` などで囲みます。
+
+前からあるセレクタの上書きも、そのまま効きます。両方を書くと、セレクタのほうが勝ちます。
+
+### 公開クラス
+
+部品のいちばん外側の要素には、`vj-card`・`vj-page-header`・`vj-app-shell` のような `vj-<部品名>` のクラスが付きます。**このクラスは公開の目印として保証します。** 名前を変える・外すときは、破壊的な変更として CHANGELOG に書きます。
+
+次のことに使えます。
+
+- 変数の範囲を絞る（`.orders .vj-card { --vj-card-padding: 0; }`）。
+- 部品の外側の余白や配置を決める。
+- テストで部品を探す。
+
+次のものは保証しません。
+
+- 中の要素・タグ名・`role`・並び順（`.vj-app-shell > main` など）。
+- 内側の要素や、開いたパネルに付くクラス（`vj-menu`・`vj-popover-panel`・`vj-tooltip` など）と、Tailwind のユーティリティ。
+- 業務機能（`/filter`・`/data-table` など）の部品のクラス。
+
+保証するクラスは、パッケージに入っている `llms/<部品>.md` の「公開クラス」にすべて載っています。
 
 ### 全体の倍率
 

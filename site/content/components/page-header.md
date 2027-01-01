@@ -23,7 +23,16 @@ description: ページの見出し領域（パンくず・見出し・説明・�
 
 ## カスタマイズ
 
-見出しの太さは `--vj-page-header-heading-weight`（既定 600）で変えられます（[テーマ](../../guide/theming/)）。
+見出しの大きさ・行の高さ・字間・太さは `--vj-page-header-heading-size`・`--vj-page-header-heading-line-height`・`--vj-page-header-heading-letter-spacing`・`--vj-page-header-heading-weight`、説明の大きさ・行の高さは `--vj-page-header-description-size`・`--vj-page-header-description-line-height` で変えられます（[テーマ](../../guide/theming/)）。
+
+狭い画面だけ変えるときは、`@media` の中で同じ変数を上書きします。
+
+```css
+:root { --vj-page-header-heading-size: 1.5rem; }
+@media (max-width: 767px) {
+  :root { --vj-page-header-heading-size: 1.25rem; }
+}
+```
 
 ## Do / Don't
 

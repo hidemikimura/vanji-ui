@@ -103,6 +103,12 @@ Tabs(props: TabsProps): Renderable // タブ。`Tabs({ items: [{ value: 'all', l
 | Home / End | 最初 / 最後のタブへ |
 | Enter / Space | （`manual` のとき）フォーカスのあるタブに切り替える |
 
+## 公開クラス
+
+- `vj-tabs`: `Tabs` のいちばん外側の要素
+
+変数の範囲を絞る・外側の配置を決める・テストで部品を探すのに使えます。中の要素・タグ名・並び順は保証しません（llms.txt の「見た目を変える」）。
+
 ## 使い分け
 
 **する**

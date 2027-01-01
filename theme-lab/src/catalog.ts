@@ -51,6 +51,7 @@ interface Extra {
   def?: string;
   opt?: boolean;
   hint?: string;
+  transparent?: boolean;
 }
 const c = (name: string, label: string, extra: Extra = {}): Entry => ({ name, label, kind: 'color', transparent: TRANSPARENT_OK.test(name), ...extra });
 const len = (name: string, label: string, extra: Extra = {}): Entry => ({ name, label, kind: 'length', ...extra });
@@ -248,6 +249,7 @@ export const CATALOG: Group[] = [
       shadow('--vj-card-shadow', 'カードの影', { def: 'var(--vj-shadow-sm)' }),
       c('--vj-card-sticky-bg', '固定したヘッダー・フッターの背景', { def: 'var(--vj-color-surface)' }),
       len('--vj-card-sticky-offset', '固定したヘッダーの位置', { def: '0' }),
+      { ...weight('--vj-card-heading-weight', 'ヘッダーの見出しの太さ（h1〜h6・strong・b）', 'inherit（strong・b は bolder）'), opt: true },
       len('--vj-table-max-height', '仮想スクロールの表の高さ', { def: '24rem' }),
     ],
   },
@@ -313,6 +315,11 @@ export const CATALOG: Group[] = [
     note: '',
     entries: [
       weight('--vj-page-header-heading-weight', '見出しの太さ', '600'),
+      len('--vj-page-header-heading-size', '見出しの大きさ', { def: 'var(--vj-font-size-xl)' }),
+      num('--vj-page-header-heading-line-height', '見出しの行の高さ', { def: '1.4', hint: '例: 1.4・2rem' }),
+      len('--vj-page-header-heading-letter-spacing', '見出しの字間', { def: 'normal', hint: '例: -0.025em' }),
+      len('--vj-page-header-description-size', '説明の大きさ', { def: 'var(--vj-font-size-sm)' }),
+      num('--vj-page-header-description-line-height', '説明の行の高さ', { def: 'calc(1.25 / 0.875)', hint: '例: 1.7・1.5rem' }),
       { name: '--vj-breadcrumb-justify', label: 'パンくずの寄せ', kind: 'select', options: ['flex-start', 'center', 'flex-end'], def: 'flex-start' },
     ],
   },
@@ -332,6 +339,7 @@ export const CATALOG: Group[] = [
       c('--vj-sidebar-nav-current-text', '現在のページの文字', { def: 'var(--vj-color-text-accent)' }),
       c('--vj-sidebar-nav-icon-color', 'アイコン', { def: 'var(--vj-color-text-muted)' }),
       c('--vj-sidebar-nav-ring-focus', 'フォーカスの輪郭', { def: 'var(--vj-color-ring-focus)' }),
+      c('--vj-app-shell-main-bg', '本文の背景（透明なら外枠の色）', { def: 'transparent', transparent: true }),
       len('--vj-app-shell-main-padding', '本文の余白（すべての画面幅）', { opt: true, def: '1.5rem' }),
     ],
   },

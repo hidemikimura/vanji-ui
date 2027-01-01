@@ -86,6 +86,7 @@ AppShell(props: AppShellProps, main?: Content): Renderable // 管理画面の枠
 - 細い表示の状態は `sidebarCollapsed` に渡したシグナルに入ります。覚えておくなら `onSidebarToggle` で保存します。
 - サイドバーだけを濃い色にするときは、`sidebarScheme: 'dark'` を渡します。背景の色は `--vj-app-shell-sidebar-bg` で変えられます。中身だけを `data-vj-scheme` で囲むと、狭い画面の閉じるボタンが見えにくくなります。
 - 本文の背景は `--vj-app-shell-main-bg` で変えられます。指定しないときは透明で、外枠の色（`--vj-color-surface-muted`）が見えます。
+- サイドバーの中身は 1 つだけ作られ、ふだんはサイドバーに、狭い画面でドロワーを開いている間だけドロワーに入ります。狭い画面のテストでは、「メニューを開く」を押してから、ドロワーの中の項目を探します。
 - 1 つのページに 1 つだけ置きます（本文の `<main>` と「本文へ移動」を持つため）。
 
 ## CSS 変数

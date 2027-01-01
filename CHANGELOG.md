@@ -1,5 +1,15 @@
 # Changelog
 
+## 未リリース
+
+
+### 修正
+
+* AppShell: 広い画面で、サイドバーが一瞬空になることがあるのを直した。細い表示（`sidebarCollapsed`）も、最初から細く出る
+* AppShell: 狭い画面でドロワーを閉じている間の、メニューの DOM の位置が変わった。これまでは閉じた `<dialog>` の中、これからは非表示のサイドバー（`#vj-app-shell-sidebar`）の中にあり、ドロワーを開いている間だけ `<dialog>` に移る。閉じたままドロワーの中のメニューを探しているテストは、先に「メニューを開く」を押す。`sidebarCollapsed` が true なら、閉じている間は `compact()` も true になる（開いている間は、これまでどおり false）
+* AppShell: 狭い画面で `sidebarOpen: true` から始めると、例外が出て画面が表示されないのを直した
+* AppShell: `sidebarOpen` を閉じてすぐ開き直すと、ドロワーが閉じ、ページのスクロールも止まったままになるのを直した
+
 ## [0.6.0](https://github.com/hidemikimura/vanji-ui/compare/v0.5.0...v0.6.0) (2027-01-01)
 
 

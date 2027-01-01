@@ -10,6 +10,16 @@
 * AppShell: 狭い画面で `sidebarOpen: true` から始めると、例外が出て画面が表示されないのを直した
 * AppShell: `sidebarOpen` を閉じてすぐ開き直すと、ドロワーが閉じ、ページのスクロールも止まったままになるのを直した
 
+## [0.6.1](https://github.com/hidemikimura/vanji-ui/compare/v0.6.0...v0.6.1) (2027-01-01)
+
+
+### 修正
+
+* AppShell のサイドバーが、画面幅の判定の遅れで空にならないように ([ec5e05e](https://github.com/hidemikimura/vanji-ui/commit/ec5e05eba730cf4a475643059ae711f04491201f))
+* AppShell のサイドバーが、画面幅の判定の遅れで空にならないように ([42750aa](https://github.com/hidemikimura/vanji-ui/commit/42750aab74f61dff3434cc7320c707c72658bbfb))
+* Dialog / Drawer を閉じてすぐ開き直しても、閉じたりスクロールが止まったままになったりしないように ([b340b98](https://github.com/hidemikimura/vanji-ui/commit/b340b988a995e834c4127501b1e57f11dbee1645))
+* Dialog / Drawer を閉じてすぐ開き直しても、開いたままになるように ([9df0377](https://github.com/hidemikimura/vanji-ui/commit/9df037766e152972775b3bb0f1aecff095a6d57b))
+
 ## [0.6.0](https://github.com/hidemikimura/vanji-ui/compare/v0.5.0...v0.6.0) (2027-01-01)
 
 

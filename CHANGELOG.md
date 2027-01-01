@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.6.0](https://github.com/hidemikimura/vanji-ui/compare/v0.5.0...v0.6.0) (2027-01-01)
+
+
+### 追加
+
+* add variables for the PageHeader text, the AppShell main background and the Card heading weight ([dfb90fb](https://github.com/hidemikimura/vanji-ui/commit/dfb90fb23c5eb8527cb550fd8703fa333b20af6e))
+* テーマを変数だけで書けるよう、PageHeader・AppShell・Card に変数を足す ([d2b8878](https://github.com/hidemikimura/vanji-ui/commit/d2b8878733e650300dcce16a97f6b501cbb62a50))
+
+
+### ドキュメント
+
+* guarantee the vj-&lt;component&gt; class on the outermost element of each component ([dfb90fb](https://github.com/hidemikimura/vanji-ui/commit/dfb90fb23c5eb8527cb550fd8703fa333b20af6e))
+
 ## [0.5.0](https://github.com/hidemikimura/vanji-ui/compare/v0.4.1...v0.5.0) (2026-12-31)
 
 

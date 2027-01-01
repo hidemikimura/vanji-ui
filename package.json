@@ -1,6 +1,6 @@
 {
   "name": "@hidemikimura/vanji-ui",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "管理画面向け UI コンポーネントライブラリ（vanji + Tailwind CSS v4）。jimble-ui の vanji 版",
   "license": "MIT",
   "author": "hidemikimura",

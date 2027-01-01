@@ -1,8 +1,9 @@
-import { signal } from '@hidemikimura/vanji';
-import { afterEach, describe, expect, test, vi } from 'vitest';
+import { effect, signal } from '@hidemikimura/vanji';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { $, render } from '../test-utils';
 import { Button } from './button/button';
 import { Dialog } from './dialog/dialog';
+import { Drawer } from './drawer/drawer';
 import { toast } from './toast/toast';
 import { Tooltip, tooltipPosition } from './tooltip/tooltip';
 
@@ -67,6 +68,120 @@ describe('Dialog', () => {
     dialog.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
     dialog.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     expect(open()).toBe(false);
+  });
+});
+
+// 実ブラウザの <dialog> は、close() のあと close イベントが遅れて届く（jsdom には showModal / close がない）
+describe.each([['Dialog', Dialog], ['Drawer', Drawer]] as const)('%s reopened before the close event arrives', (_name, Part) => {
+  const proto = HTMLDialogElement.prototype;
+  const original = { showModal: Object.getOwnPropertyDescriptor(proto, 'showModal'), close: Object.getOwnPropertyDescriptor(proto, 'close') };
+  let opener: HTMLButtonElement;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    opener = document.body.appendChild(document.createElement('button'));
+    opener.focus();
+    const previous = new WeakMap<HTMLDialogElement, HTMLElement>();
+    const showModal = function (this: HTMLDialogElement) {
+      previous.set(this, document.activeElement as HTMLElement);
+      this.setAttribute('open', '');
+      this.querySelector('button')?.focus();
+    };
+    const close = function (this: HTMLDialogElement) {
+      if (!this.hasAttribute('open')) return;
+      this.removeAttribute('open');
+      previous.get(this)?.focus();
+      setTimeout(() => this.dispatchEvent(new Event('close')));
+    };
+    Object.defineProperty(proto, 'showModal', { configurable: true, value: showModal });
+    Object.defineProperty(proto, 'close', { configurable: true, value: close });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    opener.remove();
+    for (const key of ['showModal', 'close'] as const) {
+      if (original[key]) Object.defineProperty(proto, key, original[key]);
+      else Reflect.deleteProperty(proto, key);
+    }
+  });
+
+  const setup = (onClose: (reason: string) => void = () => {}) => {
+    const open = signal(false);
+    const dialog = $<HTMLDialogElement>(render(() => Part({ open, heading: 'x', onClose }, '')), 'dialog');
+    open.set(true);
+    return { open, dialog };
+  };
+  const overflow = () => document.documentElement.style.overflow;
+
+  test('stays open, and closing it later restores the scroll and the focus', async () => {
+    const onClose = vi.fn();
+    const { open, dialog } = setup(onClose);
+    open.set(false);
+    open.set(true);
+    await vi.runAllTimersAsync();
+    expect(open()).toBe(true);
+    expect(dialog.open).toBe(true);
+    expect(overflow()).toBe('hidden');
+    expect(dialog.contains(document.activeElement)).toBe(true);
+    expect(onClose.mock.calls).toEqual([['api']]);
+
+    open.set(false);
+    await vi.runAllTimersAsync();
+    expect(overflow()).toBe('');
+    expect(document.activeElement).toBe(opener);
+    expect(onClose.mock.calls).toEqual([['api'], ['api']]);
+  });
+
+  test('reports each close once with its own reason', async () => {
+    const onClose = vi.fn();
+    const { open, dialog } = setup(onClose);
+    dialog.dispatchEvent(new Event('cancel', { cancelable: true }));
+    open.set(true);
+    $<HTMLButtonElement>(dialog, 'button[aria-label="閉じる"]').click();
+    open.set(true);
+    open.set(false);
+    await vi.runAllTimersAsync();
+    expect(onClose.mock.calls).toEqual([['escape'], ['action'], ['api']]);
+    expect(open()).toBe(false);
+    expect(overflow()).toBe('');
+  });
+
+  test('stays closed when onClose of the previous close writes false', async () => {
+    const { open, dialog } = setup(() => open.set(false));
+    open.set(false);
+    open.set(true);
+    await vi.runAllTimersAsync();
+    expect(open()).toBe(false);
+    expect(dialog.open).toBe(false);
+    expect(overflow()).toBe('');
+  });
+
+  test('keeps the scroll locked when an effect reopens it on a native close', async () => {
+    const { open, dialog } = setup();
+    let reopened = false;
+    const stop = effect(() => {
+      if (open() || reopened) return;
+      reopened = true;
+      open.set(true);
+    });
+    dialog.close(); // form method="dialog" と同じく、open は true のまま閉じる
+    await vi.runAllTimersAsync();
+    stop();
+    expect(dialog.open).toBe(true);
+    expect(overflow()).toBe('hidden');
+    open.set(false);
+    await vi.runAllTimersAsync();
+    expect(overflow()).toBe('');
+    expect(document.activeElement).toBe(opener);
+  });
+
+  test('calls onClose after the close event when it is not reopened', async () => {
+    const onClose = vi.fn();
+    const { open } = setup(onClose);
+    open.set(false);
+    expect(onClose).not.toHaveBeenCalled();
+    await vi.runAllTimersAsync();
+    expect(onClose.mock.calls).toEqual([['api']]);
   });
 });
 

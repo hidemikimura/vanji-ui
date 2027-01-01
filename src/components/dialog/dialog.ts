@@ -1,4 +1,4 @@
-import { effect, html, onCleanup } from '@hidemikimura/vanji';
+import { effect, html, onCleanup, untrack } from '@hidemikimura/vanji';
 import { xMark } from '../../icons/heroicons';
 import { renderIcon } from '../../icons/render';
 import { checkHeld } from '../../internal/diagnostics';
@@ -76,6 +76,8 @@ export function modal(props: DialogProps, children: Content | undefined, look: M
   let composing = false;
   let pressedOnBackdrop = false;
 
+  const isShown = () => dialog.open || dialog.hasAttribute('open');
+
   const requestClose = (why: DialogCloseReason) => {
     if (!read(props.open)) return;
     if (props.onCloseRequest?.(why) === false) return;
@@ -85,6 +87,11 @@ export function modal(props: DialogProps, children: Content | undefined, look: M
   };
 
   const show = () => {
+    // 前に閉じたときの close イベントがまだ届いていなければ、その後始末を先に済ませる
+    if (releaseScroll) {
+      untrack(() => finish());
+      if (!read(props.open)) return; // onClose の中で閉じた
+    }
     restoreFocus = activeElement();
     if (typeof dialog.showModal === 'function') dialog.showModal();
     else dialog.setAttribute('open', '');
@@ -97,19 +104,23 @@ export function modal(props: DialogProps, children: Content | undefined, look: M
     if (typeof dialog.close === 'function') dialog.close();
     else dialog.removeAttribute('open');
   };
-  // ネイティブの close（hide・form method="dialog" など）の後始末
-  const finish = () => {
+  // 閉じたあとの後始末。beforeNotify は、片付けてから onClose を呼ぶまでの間に行う
+  const finish = (beforeNotify?: () => void) => {
     if (!releaseScroll) return;
     releaseScroll();
     releaseScroll = null;
     removeModal(dialog);
-    writeBack(props.open, false);
     const target = restoreFocus;
     restoreFocus = null;
-    queueMicrotask(() => target?.isConnected && target.focus());
     const why = reason;
     reason = 'api';
+    beforeNotify?.();
+    queueMicrotask(() => target?.isConnected && !isShown() && target.focus());
     props.onClose?.(why);
+  };
+  // ネイティブの close（hide・form method="dialog" など）。遅れて届くので、開き直したあとなら何もしない
+  const onNativeClose = () => {
+    if (!isShown()) finish(() => writeBack(props.open, false));
   };
 
   const onCancel = (event: Event) => {
@@ -144,7 +155,7 @@ export function modal(props: DialogProps, children: Content | undefined, look: M
     aria-describedby=${props.alert ? bodyId : null}
     ref=${(el: HTMLDialogElement) => (dialog = el)}
     @cancel=${onCancel}
-    @close=${finish}
+    @close=${onNativeClose}
     @pointerdown=${onPointerDown}
     @click=${onClick}
     @compositionstart=${() => (composing = true)}
@@ -159,7 +170,7 @@ export function modal(props: DialogProps, children: Content | undefined, look: M
 
   effect(() => {
     const open = !!read(props.open);
-    const isOpen = dialog.open || dialog.hasAttribute('open');
+    const isOpen = isShown();
     if (open && !isOpen) {
       if (dialog.isConnected) show();
       else queueMicrotask(() => read(props.open) && !dialog.open && show());

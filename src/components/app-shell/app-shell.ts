@@ -57,8 +57,14 @@ export function AppShell(props: AppShellProps, main?: Content) {
   const collapsed = model(props.sidebarCollapsed, false);
   const drawerOpen = model(props.sidebarOpen, false);
   const peek = signal(false);
-  const isCollapsed = () => wide() && !!props.sidebarCollapsible && collapsed();
-  const compact = () => isCollapsed() && !peek();
+  const drawerShown = () => drawerOpen() && !wide();
+  // メニューと dialog を決まった順に動かすため、drawerShown を 2 つに分けて持つ（下の effect が書く）
+  const menuInDrawer = signal(false);
+  const dialogShown = signal(false);
+  const firstFrame = signal(false);
+  // 列の幅は CSS（md:）が画面幅で出し分けるので、ここでは画面幅を見ない（判定が遅れても、最初から細く出る）
+  const isCollapsed = () => !!props.sidebarCollapsible && collapsed();
+  const compact = () => isCollapsed() && !peek() && !menuInDrawer();
 
   let sidebarBox!: HTMLElement;
   let sidebarHost!: HTMLElement;
@@ -69,6 +75,7 @@ export function AppShell(props: AppShellProps, main?: Content) {
   let peekTimer: ReturnType<typeof setTimeout> | undefined;
   let restoreFocus: HTMLElement | null = null;
   let releaseScroll: (() => void) | null = null;
+  let frame = 0;
 
   const onMediaChange = () => {
     wide.set(media?.matches ?? true);
@@ -78,6 +85,7 @@ export function AppShell(props: AppShellProps, main?: Content) {
   onCleanup(() => {
     media?.removeEventListener('change', onMediaChange);
     clearTimeout(peekTimer);
+    cancelAnimationFrame(frame);
     finishDrawer();
   });
 
@@ -97,6 +105,7 @@ export function AppShell(props: AppShellProps, main?: Content) {
     props.onSidebarToggle?.(collapsed());
   };
 
+  const isDrawerOpen = () => drawer.open || drawer.hasAttribute('open');
   const finishDrawer = () => {
     if (!releaseScroll) return;
     releaseScroll();
@@ -105,7 +114,11 @@ export function AppShell(props: AppShellProps, main?: Content) {
     drawerOpen.set(false);
     const target = restoreFocus;
     restoreFocus = null;
-    queueMicrotask(() => target?.isConnected && target.focus());
+    queueMicrotask(() => target?.isConnected && !isDrawerOpen() && target.focus());
+  };
+  // close イベントは遅れて届く。その前に開き直していたら、前に閉じたときのものなので何もしない
+  const onDrawerClose = () => {
+    if (!isDrawerOpen()) finishDrawer();
   };
   const onDrawerClick = (event: MouseEvent) => {
     const fromLink = (event.target as Element).closest?.('a[href]');
@@ -144,7 +157,7 @@ export function AppShell(props: AppShellProps, main?: Content) {
       class="m-0 h-dvh max-h-none w-[min(20rem,calc(100vw-3rem))] max-w-none overflow-auto border-0 p-0 text-fg shadow-overlay backdrop:bg-backdrop [background-color:var(--vj-app-shell-sidebar-bg,var(--vj-color-surface))]"
       ref=${(el: HTMLDialogElement) => (drawer = el)}
       @cancel=${(e: Event) => (e.preventDefault(), drawerOpen.set(false))}
-      @close=${finishDrawer}
+      @close=${onDrawerClose}
       @click=${onDrawerClick}
     >
       <div class="flex h-full flex-col">
@@ -154,9 +167,23 @@ export function AppShell(props: AppShellProps, main?: Content) {
     </dialog>
   </div>`;
 
-  // サイドバーの中身は 1 つだけ作り、広い画面では左の列、狭い画面ではドロワーへ移す
+  // 開くときはメニューを移してから dialog を出し、閉じるときは dialog を閉じてからメニューを戻す
+  // （フォーカスの移る先と読み上げが、いつも中身のそろったドロワー・開いたボタンになる）
   effect(() => {
-    const host = wide() ? sidebarHost : drawerHost;
+    const shown = drawerShown();
+    firstFrame();
+    // 最初から開くときは、まだ document に無く showModal できない。次の描画まで待つ
+    // （遅れた画面幅の判定もその前に届くので、広い画面で一瞬開くこともない）
+    if (shown && !drawer.isConnected) {
+      frame = requestAnimationFrame(() => firstFrame.set(true));
+      return;
+    }
+    for (const step of shown ? [menuInDrawer, dialogShown] : [dialogShown, menuInDrawer]) step.set(shown);
+  });
+  // サイドバーの中身は 1 つだけ作り、ふだんは左の列に置く。ドロワーを開いている間だけドロワーへ移す。
+  // matchMedia の判定は遅れることがあるので、画面幅だけでは置き場所を決めない
+  effect(() => {
+    const host = menuInDrawer() ? drawerHost : sidebarHost;
     if (sidebarNode.parentElement !== host) host.append(sidebarNode);
   });
   effect(() => {
@@ -165,8 +192,8 @@ export function AppShell(props: AppShellProps, main?: Content) {
     updatePeek();
   });
   effect(() => {
-    const open = drawerOpen() && !wide();
-    const isOpen = drawer.open || drawer.hasAttribute('open');
+    const open = dialogShown();
+    const isOpen = isDrawerOpen();
     if (open && !isOpen) {
       restoreFocus = activeElement();
       if (typeof drawer.showModal === 'function') drawer.showModal();
@@ -175,10 +202,8 @@ export function AppShell(props: AppShellProps, main?: Content) {
       pushModal(drawer);
     } else if (!open && isOpen) {
       if (typeof drawer.close === 'function') drawer.close();
-      else {
-        drawer.removeAttribute('open');
-        finishDrawer();
-      }
+      else drawer.removeAttribute('open');
+      finishDrawer();
     }
   });
   return node;
